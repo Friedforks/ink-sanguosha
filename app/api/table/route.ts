@@ -39,7 +39,7 @@ export async function POST(req:Request){
     if(data.op==='chat' && room.chatReplyPending){
       // Start the first reply even for an already-open tab running the older client.
       // A simultaneous browser chatTick competes for the same revision-guarded job.
-      waitUntil(handleTable(database,uid,{op:'chatTick',code:room.code},options).catch(err=>{
+      waitUntil(handleTable(database,uid,{op:'chatTick',code:room.code,matchNumber:room.matchNumber},options).catch(err=>{
         if(!(err instanceof TableError))console.error('Room chat dispatch failed');
       }));
     }

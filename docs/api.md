@@ -55,7 +55,8 @@
 | `fillModels` | `index` | 准备阶段，以调用者已连接的模型席为样板，填入所有空席，保留其他已占席位。复制后的调用计数从 0 开始。 |
 | `revoke` | `index` | 模型提供者撤销自己的凭据。准备阶段清空席位，进行中的牌局暂停并指明需要重新连接的席位。 |
 | `models` | `provider`、`key` | 已加入且房间未关闭的成员查询内置厂商的模型目录。返回 `id`、`name`、`efforts`，不占用席位调用额度。 |
-| `start` | 无 | 房主在全部席位坐满后开始选将。 |
+| `start` | 无 | 房主在全部席位就绪后开始选将。 |
+| `rematch` | `matchNumber` | 房主在结算后用该局局号返回原房准备区，保留成员、席位与玩法。重发刚处理过的续局请求不会增加局号。 |
 | `act` | `decisionId`、`optionId`，部分操作另带 `cardIds` 或 `layout` | 只有当前决策对应的真人席可以提交。`decisionId` 必须等于当前选择编号。 |
 | `tick` | 可选 `visible`、`viewAs` | 房间成员驱动一个待处理的模型行动。只有轮到模型、未暂停且可见时，才可能申请新的模型调用。用返回的 `modelPending` 判断是否需要继续驱动。 |
 | `chat` | `text`，建议附 `clientId` | 成员可在准备、对局及结算时发言。服务器填写作者、席位和提及信息。准备或对局中可触发模型回复。 |
@@ -80,7 +81,7 @@
 
 `ruleset` 默认 `standard`，可指定 `wind`、`fire`、`forest`、`mountain`、`shadow`、`thunder` 中的单包以加入对应武将，`expansion` 同时启用六包。`fame2011`、`fame2012`、`breakthrough`、`sp` 和 `fame2011Jie` 各加入对应单包。`fame2011Jie` 的抽选范围是标准 25 将加手杀界一将 2011 七将，共 32 张身份将牌，`all` 启用所有已开放身份武将。`draftMode` 为 `random` 或 `free`，默认为 `random`。新客户端发送 `free` 与 `all` 开放完整身份将池。旧客户端省略 `all` 时保留原有六包自由池。`agentVision` 默认 `seat`，`omniscient` 只在纯模型对局中开放给行动模型。`roleCounts` 按房间人数公开各身份总数。[武将包](../game/catalog.ts) · [身份构成](../game/room-rules.ts)
 
-模型入座除 `index`、`kind: "model"` 外，需要 `provider` 和 `key`。可传 `name`、`model`、`effort`、`limit`。预设厂商有默认模型。`provider: "custom"` 还需要指定 `model` 和公网 HTTPS `endpoint`。额度 `limit` 是每席整数 1 至 10,000，默认 160。因为凭据或额度而暂停时，提供者可在 `blockedSeat` 再次调用 `seat` 并设置 `kind: "model"`。调用上限须高于此前用量，已有用量会保留，成功即恢复对局。[模型参数与密钥管理](models-and-chat.md)
+模型入座除 `index`、`kind: "model"` 外，需要 `provider` 和 `key`。可传 `name`、`model`、`effort`、`limit`。预设厂商有默认模型。`provider: "custom"` 还需要指定 `model` 和公网 HTTPS `endpoint`。模型席可显式传 `keepForRematch: true` 授权在同房间续用密钥，默认仅当前局有效。准备区中的 `seats[].needsKey` 表示原提供者需要补回密钥。续局沿用原席位的额度与用量。额度 `limit` 是每席整数 1 至 10,000，默认 160。因为凭据或额度而暂停时，提供者可在 `blockedSeat` 再次调用 `seat` 并设置 `kind: "model"`。调用上限须高于此前用量，已有用量会保留，成功即恢复对局。[模型参数与密钥管理](models-and-chat.md)
 
 ### 单步、选目标与多牌提交
 
@@ -94,7 +95,7 @@ if (d && state.seats[d.seat].mine && state.seats[d.seat].kind === 'human') {
   console.table(d.options.map(({ id, label }) => ({ id, label })))
   // 用户在界面点选时调用。option 是刚显示的 options 中的成员。
   const choose = (option) =>
-    table('act', { code, decisionId: d.id, optionId: option.id })
+    table('act', { code, matchNumber: state.matchNumber, decisionId: d.id, optionId: option.id })
 }
 ```
 
@@ -108,7 +109,7 @@ if (d && state.seats[d.seat].mine && state.seats[d.seat].kind === 'human') {
 
 ## 状态、计时与并发
 
-- `phase` 依次取 `lobby`、`playing`、`ended`，房主可以 `close`。准备区和对局内聊天均可用。`host`、`me`、`seats[].mine` 都相对于当前会话。`game.phase` 描述选将、出牌等规则阶段，与房间生命周期分开。
+- 每局 `phase` 依次取 `lobby`、`playing`、`ended`，房主可关房或以 `rematch` 返回 `lobby`。投影的 `matchNumber` 从 1 开始。已入房的客户端应在写入、`tick` 和 `chatTick` 请求中附上最新局号。第一局兼容省略局号的旧客户端；续局后过期的普通操作返回 409。`state` 和 `join` 可直接读取当前局。准备区和对局内聊天均可用。`host`、`me`、`seats[].mine` 都相对于当前会话。`game.phase` 描述选将、出牌等规则阶段，与房间生命周期分开。
 - `game.players[].handCount` 是公开数量。`hand`、`role` 等字段的出现取决于视角或规则揭晓。混合桌的观众只能看到公共信息。纯模型桌可传 `viewAs: 0` 等整数切换座位，或 `viewAs: "all"`。观战投影可能隐藏选目标、观星等决策。可见模型手牌或选择不授予替模型行动的权限。
 - `serverNow` 和 `decisionDeadline` 均为 Unix 毫秒，后者可为 `null`。计算剩余时间可用 `Math.max(0, deadline - serverNow)` 再用本地单调时钟倒计时。秘密响应期间，其他座位可能同时看到 `decision: null`、`pendingSeat: null`、`decisionDeadline: null` 和 `modelPending: true`，照常轮询即可。
 - 参考网页约每 1.3 秒读取一次状态，同一页只保留一个进行中的读请求。模型前进用 `tick`，模型聊天用 `chatTick`。长请求期间可继续读牌桌。切房、切换视角或操作完成后读新状态，以免旧响应覆盖当前画面。

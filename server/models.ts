@@ -8,6 +8,7 @@ export const presets: Record<string, {url:string;model:string}> = {
 };
 export interface ModelSeat {
   provider:string; model:string; endpoint:string; cipher:string; calls:number; limit:number; effort?:Effort;
+  keepForRematch?:boolean;
 }
 export class TableError extends Error { constructor(message:string, public status=400){super(message);} }
 export function fail(message:string,status=400):never { throw new TableError(message,status); }

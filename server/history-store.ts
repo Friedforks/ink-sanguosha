@@ -23,7 +23,7 @@ export function historyWrite(
         .prepare(
           'INSERT INTO match_history(room,start,payload) SELECT code,?,? FROM rooms WHERE code=? AND rev=? AND expires>?',
         )
-        .bind(memory.archived + i, values, room.code, rev, now),
+        .bind((room.historyBase ?? 0) + memory.archived + i, values, room.code, rev, now),
     )
   }
   const next = {
@@ -50,6 +50,7 @@ export async function readHistory(
   db: D1Database,
   code: string,
   until: number,
+  base = 0,
 ): Promise<MemoryRow[]> {
   const full: MemoryRow[] = []
   while (full.length < until) {
@@ -57,11 +58,11 @@ export async function readHistory(
       .prepare(
         'SELECT start,payload FROM match_history WHERE room=? AND start>=? AND start<? ORDER BY start LIMIT 16',
       )
-      .bind(code, full.length, until)
+      .bind(code, base + full.length, base + until)
       .all<{ start: number; payload: string }>()
     if (!result.results.length) throw new Error('Missing match history page')
     for (const part of result.results) {
-      if (part.start !== full.length)
+      if (part.start !== base + full.length)
         throw new Error('Discontinuous match history')
       full.push(...(JSON.parse(part.payload) as MemoryRow[]))
     }

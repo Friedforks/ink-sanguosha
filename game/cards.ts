@@ -204,9 +204,10 @@ function cardCommit(g:Game,t:Task) {
   if(['南蛮入侵','万箭齐发','桃园结义','五谷丰登'].includes(name))
     shownTargets=order(g,from).filter(i=>(i!==from || name==='桃园结义' || name==='五谷丰登')&&trickEligible(g,i,name,costs)&&shadowTarget(g,from,i));
   if(name==='杀'||name==='铁索连环')shownTargets=order(g,g.active).filter(i=>chosen.includes(i));
-  const title=t.nature==='fire'&&name==='杀'?'火杀':t.nature==='thunder'&&name==='杀'?'雷杀':name;
+  const nature=t.nature??(name==='杀'?dragonNature(g,from,costs):undefined);
+  const title=nature==='fire'&&name==='杀'?'火杀':nature==='thunder'&&name==='杀'?'雷杀':name;
   const playId=openPlay(g,from,title,shownTargets,name==='借刀杀人'?chosen[1]:null);
-  const base={from,name,card:costs[0],physicals:costs,black:costs.every((id:number)=>!red(g,id)),playId,nature:t.nature??(name==='杀'?dragonNature(g,from,costs):undefined)};
+  const base={from,name,card:costs[0],physicals:costs,black:costs.every((id:number)=>!red(g,id)),playId,nature};
   const invasionSource=name==='南蛮入侵'?(order(g,g.active).find(i=>skill(g,i,'祸首'))??from):from;
   const shadow=shadowUse(g,from,name,shownTargets,costs);
   const steps:Task[]=[...shadow.before];
@@ -258,7 +259,7 @@ function cardCommit(g:Game,t:Task) {
   g.lastCard=costs[0];
   announceCard(g,from,title,shownTargets);
   committedThunder(g,t,playId,shownTargets);
-  log(g,g.players[from].name+' 使用了'+name+(costs.length?'〔'+costs.map((id:number)=>label(g,id)).join('、')+'〕':'')+(chosen.length?' → '+chosen.map((i:number)=>g.players[i].name).join('、'):'')+'。');
+  log(g,g.players[from].name+' 使用了'+title+(costs.length?'〔'+costs.map((id:number)=>label(g,id)).join('、')+'〕':'')+(chosen.length?' → '+chosen.map((i:number)=>g.players[i].name).join('、'):'')+'。');
 }
 
 export function announceCard(g:Game,from:number,name:string,targets:number[]) {

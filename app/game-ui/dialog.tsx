@@ -20,6 +20,7 @@ const providers: Record<string, string> = {
   custom: '自定义兼容服务',
 }
 const confirmations: Record<string, [string, string, string]> = {
+  rematch: ['再来一局', '全桌将回到准备房间，保留座位和房间设置。本局战报和聊天将清空，由房主再次开局。', '返回准备房间'],
   close: ['解散房间', '房间将关闭，所有玩家都会离开这桌。', '解散房间'],
   leave: [
     '离开房间',
@@ -64,7 +65,8 @@ export function Modal({
   const [provider, setProvider] = useState(s?.provider || 'deepseek')
   const [model, setModel] = useState(s?.model || defaults.deepseek)
   const [key, setKey] = useState('')
-  const [endpoint, setEndpoint] = useState('')
+  const [endpoint, setEndpoint] = useState(s?.endpoint || '')
+  const [keepForRematch, setKeepForRematch] = useState(s?.keepForRematch ?? false)
   const [limit, setLimit] = useState(String(s?.limit || 160))
   const [effort, setEffort] = useState<Effort>(s?.effort ?? defaultEffort(provider))
   const [models, setModels] = useState<ModelChoice[]>([])
@@ -124,6 +126,7 @@ export function Modal({
         name,
         provider,
         model,
+        keepForRematch,
         effort:selectedEffort,
         endpoint: provider === 'custom' ? endpoint : undefined,
         key,
@@ -341,11 +344,11 @@ export function Modal({
                     />}
                   </label>
                   <label className="field">
-                    本局调用上限
+                    该席调用上限
                     <input
                       required
                       type="number"
-                      min={room?.phase === 'playing' ? (s?.calls || 0) + 1 : 1}
+                      min={(s?.calls ?? 0) + 1}
                       max={10000}
                       value={limit}
                       onChange={(e) => setLimit(e.target.value)}
@@ -368,6 +371,11 @@ export function Modal({
                     placeholder={model || '模型昵称'}
                   />
                 </label>
+                <label className="rematch-consent">
+                  <input type="checkbox" checked={keepForRematch} onChange={e=>setKeepForRematch(e.target.checked)} />
+                  同意此席在本房续局时沿用 API Key
+                </label>
+                <p className="form-hint">默认每局结束清除密钥。勾选后，密钥保留到撤销席位或房间关闭。续局沿用该席剩余的调用次数。</p>
                 <p className="form-hint">
                   出牌请求包含该席可见的身份、手牌和合法动作。桌聊回复单独请求，只提供公开信息。两者都计入调用上限，由你的 API 账户计费。
                 </p>

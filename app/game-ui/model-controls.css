@@ -3,3 +3,6 @@
 .model-lookup button:disabled {opacity:.55;}
 .model-lookup span {width:100%; color:#5e6052; font-size:.85rem; overflow-wrap:anywhere;}
 .ink-dialog select {max-width:100%; min-width:0;}
+.rematch-consent {display:flex;align-items:center;gap:8px;margin-top:14px;font-size:14px;cursor:pointer}
+.rematch-consent input {accent-color:var(--red)}
+.model-setup-note {display:block;color:var(--red);font-size:13px}

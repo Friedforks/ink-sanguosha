@@ -37,6 +37,11 @@ def main(origin):
                 request(op="reset", size=5, scenario="chain" + variant)
                 page.goto(origin.rstrip("/") + "/?room=TARGET")
                 face = page.locator(".personal-hand .hand-card.legal .printed-card").first
+                name = "火杀" if variant == "Fire" else "雷杀"
+                expect(face.locator(".printed-name")).to_have_text(name)
+                hand_art = face.locator(".printed-art")
+                hand_art.evaluate("img => img.decode()")
+                source = hand_art.get_attribute("src")
                 face.click()
                 page.locator('.round-seat[data-seat="1"][data-targetable="true"]').click()
                 observed = []
@@ -50,6 +55,9 @@ def main(origin):
                     if reduced:
                         assert arrow.evaluate("el => getComputedStyle(el).animationName") == "none"
                     observed.append(f"{sender+1}→{target+1}")
+                table_art = page.locator(".resolution-card-art:visible, .felt-piles .discard-art:visible").first
+                expect(table_art).to_have_attribute("src", source, timeout=12000)
+                table_art.evaluate("img => img.decode()")
                 print(f"{variant}, {size}px, reduced={reduced}: " + ", ".join(observed), flush=True)
                 context.close()
             assert not errors, errors

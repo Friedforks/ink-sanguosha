@@ -7,7 +7,7 @@ import { describeCard, journal } from '../game/match-memory'
 import { log, emit } from '../game/shared'
 import { modelTable } from '../server/model-context'
 import { d1Store } from '../server/table'
-import { makeRoom, project } from '../server/room'
+import { change, makeRoom, project } from '../server/room'
 
 function fixture() {
   const g = table()
@@ -150,6 +150,20 @@ test('真实SQLite分段、旧版本竞争、读取及过期清理与房间事�
   const past = await store.history!(room.code, restored.game!.memory!.archived)
   assert.deepEqual([...past, ...restored.game!.memory!.rows], expected)
   assert.ok(!('memory' in project(restored, 'owner', null, 12).game!))
+  // Both matches use local archive position zero. Their D1 ranges stay disjoint,
+  // including reads by a model request that began before the rematch.
+  restored.phase='ended'
+  restored.game!.winner='反贼胜利'
+  await change(restored,'owner',{op:'rematch',matchNumber:1},'',13)
+  assert.equal(restored.historyBase,past.length)
+  assert.equal(restored.lobbyHistory,undefined)
+  const messages=Array.from({length:106},(_,i)=>[-1,'log','下一局准备 '+i] as const)
+  restored.lobbyHistory={start:'deal',archived:0,rows:messages.map(row=>[...row])}
+  assert.ok(await store.save(restored,1,14))
+  const next=(await store.load(restored.code,15))!.room
+  const second=await store.history!(next.code,next.lobbyHistory!.archived,next.historyBase)
+  assert.deepEqual([...second,...next.lobbyHistory!.rows],messages)
+  assert.deepEqual(await store.history!(room.code,past.length,0),past)
   assert.equal(
     await store.insert(
       makeRoom('ZZZZZZ', 'owner', { size: 6 }, 90000000),

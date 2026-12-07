@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { heroes } from '../../game/catalog'
 import { sideOf, type MatchStats } from '../../game/match-report'
 import type { Game, Player } from './types'
@@ -44,7 +44,8 @@ function Relations({ game, stats }: { game: Game; stats: MatchStats }) {
   </section>
 }
 
-export function Endgame({ game, personal, code, back, inspect }: {
+export function Endgame({ game, personal, code, back, inspect, children }: {
+  children: ReactNode
   game: Game; personal?: number; code: string; back: () => void; inspect: (p: Player) => void
 }) {
   const stats = game.report?.stats
@@ -62,6 +63,7 @@ export function Endgame({ game, personal, code, back, inspect }: {
         <h1>{draw ? '和局' : winner+'获胜'}</h1>
         <p>{draw ? '本局无人获胜' : '胜方席位　'+victors.map(p=>p.name).join('、')}</p>
         <span className="folio-time">{game.players.length} 人{game.mode==='kingdoms'?'国战':'身份场'}　·　第 {game.round} 轮{game.report && '　·　共 '+game.report.turns+' 个回合'}</span>
+        <div className="folio-rematch">{children}</div>
       </div>
       <span className="folio-seal" aria-hidden="true">{draw?'和':'胜'}</span>
     </header>

@@ -8,7 +8,7 @@ import test from 'node:test'
 import {table as gameTable,give,run} from '../game/card-test-support'
 import {modelTable} from '../server/model-context'
 import {TableError} from '../server/models'
-import {project,type Data} from '../server/room'
+import {endIfWon,project,type Data} from '../server/room'
 import {d1Store,handleTable} from '../server/table'
 
 /** Run the same revision-guarded D1 statements on SQLite and drive the API over an actual local HTTP socket. */
@@ -136,6 +136,41 @@ test('正在另一真人的秘密无懈窗口也可聊天；暂停期间可回�
     x.step(1300);const next=(await x.db.load(x.code,x.clock()))!;next.room.paused='等待另一席恢复';await x.db.save(next.room,next.rev,x.clock())
     await x.op('visitor',{op:'chat',text:'再问一次'});const paused=await x.op('visitor',{op:'chatTick'})
     assert.equal(paused.paused,'等待另一席恢复');assert.equal(paused.chat.at(-1)?.kind,'model');assert.equal(x.calls(),2)
+  }finally{release.resolve();await x.close()}
+})
+
+test('实际HTTP桌聊：上一局在途发言不能写入重开的房间，新一局仍可提及同一模型',async()=>{
+  const started=defer(),release=defer(),inputs:any[]=[]
+  const x=await fixture(async input=>{
+    inputs.push(input)
+    if(inputs.length===1){started.resolve();await release.promise;return {reply:'旧局回音'}}
+    return {reply:'新局见。'}
+  })
+  try{
+    await x.op(host,{...addModel(0),keepForRematch:true})
+    await x.op(host,{op:'fillModels',index:0})
+    await x.op(host,{op:'start'})
+    await x.op(host,{op:'chat',text:'@1号 上一局问题',clientId:'same-message'})
+    assert.ok(await x.db.seenChat!(x.code,{member:host,id:'same-message'}))
+    const pending=x.op(host,{op:'chatTick',matchNumber:1})
+    await started.promise
+    const saved=(await x.db.load(x.code,x.clock()))!
+    saved.room.game!.winner='反贼胜利';saved.room.game!.decision=null
+    endIfWon(saved.room);await x.db.save(saved.room,saved.rev,x.clock())
+    await x.op(host,{op:'rematch',matchNumber:1});await x.op(host,{op:'start',matchNumber:2})
+    release.resolve()
+    assert.deepEqual((await pending).chat,[])
+    const nextChat={op:'chat',text:'@1号 本局准备好了么',clientId:'same-message',matchNumber:2}
+    const posted=await x.op(host,nextChat)
+    assert.deepEqual(posted.chat.map(m=>m.text),[nextChat.text])
+    assert.ok(await x.db.seenChat!(x.code,{member:host,id:'2/same-message'}))
+    const retried=await x.op(host,nextChat)
+    assert.deepEqual(retried.chat,posted.chat)
+    assert.deepEqual(retried.chatReplies,posted.chatReplies)
+    const fresh=await x.op(host,{op:'chatTick',matchNumber:2})
+    assert.equal(fresh.chat.at(-1)?.text,'新局见。')
+    assert.doesNotMatch(JSON.stringify(inputs[1]),/上一局问题|旧局回音/)
+    assert.equal(x.calls(),2)
   }finally{release.resolve();await x.close()}
 })
 

@@ -83,6 +83,9 @@ python -m pip install playwright
 python -m playwright install chromium
 python -X utf8 tests/browser/live-table.py http://127.0.0.1:8787
 python -X utf8 tests/browser/live-multi-discard.py http://127.0.0.1:8787
+python -X utf8 tests/browser/private-role-notes.py http://127.0.0.1:8787
+python -X utf8 tests/browser/kingdom-role-notes.py http://127.0.0.1:8787
+python -X utf8 tests/browser/rematch.py http://127.0.0.1:8787
 ```
 
 Windows 的这两个脚本会优先检测本机 Edge。也可将环境变量 `PLAYWRIGHT_CHROMIUM_EXECUTABLE` 设为兼容浏览器的可执行文件绝对路径。macOS/Linux 只有 `python3` 命令时，可用它替换 `python`。五人房脚本走真实 HTTP、Cookie、数据库及规则结算，在退出时关闭自己创建的测试房。交互回归还可按功能选择 [目标与判定](../tests/browser/targeting.py)、[多牌选择](../tests/browser/multi-cards.py)和[装备弹窗](../tests/browser/zone-dialog.py)；这些脚本使用固定牌局，接受本地地址。

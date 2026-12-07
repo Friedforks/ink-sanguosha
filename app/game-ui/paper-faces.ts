@@ -8,6 +8,7 @@ const cardInk: Record<CardType, string> = {
   基本: '#934b37', 锦囊: '#49624e', 延时: '#685b75', 武器: '#495b63',
   防具: '#816232', '+1马': '#786149', '-1马': '#894f39',
 }
+const elementalInk: Record<string, string> = { 火杀: '#b34425', 雷杀: '#344e83' }
 
 function xml(text: string): string {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
@@ -31,6 +32,8 @@ const typeMark: Record<CardType, string> = {
 // Paths share a small seal-sized coordinate system and stay legible on the hand rail.
 const cardMark: Record<string, string> = {
   杀: 'M-17 17 11 -17 23 -23 16 -10 -12 22Z M-24 9 -7 24 M-17 17 -25 27',
+  火杀: 'M-13 15Q7 5 26 -20Q21 0 9 11Q0 19 -10 21Z M-19 11 -6 24 M-13 18 -20 24 M-19 26A3 3 0 1 1 -25 26A3 3 0 1 1 -19 26 M-19 5Q-27 -4 -18 -15Q-20 -5 -14 -3Q-15 -14 -4 -28Q-6 -16 2 -11Q7 -7 5 -3',
+  雷杀: 'M-12 -9 -8 -13 12 11 17 23 5 15Z M-8 -8 12 15 M-17 -7 -7 -16 M-12 -13 -20 -23 M-23 -23 -20 -26 -18 -23 M-27 -18 -22 -7 -16 -10 -12 1 M18 -21 10 -5 19 -11 17 -3 28 12 M9 24 14 22 20 25 27 21',
   闪: 'M-25 8Q-4 6 9 -19L29 -21Q14 1 -5 13L-19 18 M-29 0 -13 -4 M-17 -12 -3 -16',
   桃: 'M0 -10C-15 -23 -31 -4 -19 10Q-14 20 0 25Q24 11 23 -2Q22 -17 5 -13 M1 -9Q1 -24 18 -26Q15 -15 1 -13',
   酒: 'M-8 -21H8L6 -14V-8Q22 0 17 17Q10 25 0 24Q-11 25 -17 17Q-22 0 -6 -8V-14Z M-14 4H13',
@@ -55,7 +58,7 @@ export function paperCardImage(name: string): string | undefined {
   const info = Object.hasOwn(cardMeta, name) ? cardMeta[name] :
     Object.hasOwn(militaryRules, name) ? militaryRules[name] : undefined
   if (!info) return undefined
-  const ink = cardInk[info.type]
+  const ink = elementalInk[name] ?? cardInk[info.type]
   return image(160, 224, `
     <title>${xml(name)}</title>
     <rect width="160" height="224" fill="#ece2c7"/>

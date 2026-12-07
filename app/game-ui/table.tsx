@@ -48,6 +48,8 @@ function TableHeading({ room, copy }: { room: Room; copy: () => void }) {
 export function Lobby({ room, run, open, busy, copy }: TableProps) {
   const filled = room.seats.filter((s) => s.kind !== 'empty').length
   const human = room.seats.some((s) => s.mine && s.kind === 'human')
+  const needsBudget = (s: Room['seats'][number]) => s.kind === 'model' && s.limit !== undefined && (s.calls ?? 0) >= s.limit
+  const pendingModels = room.seats.filter(s=>s.needsKey || needsBudget(s))
   return (
     <div className="page-in">
       <TableHeading room={room} copy={copy} />
@@ -57,8 +59,8 @@ export function Lobby({ room, run, open, busy, copy }: TableProps) {
             <span />
             入席
           </span>
-          <h2>{filled === room.size ? '全员就位' : '虚席以待'}</h2>
-          <p>邀请好友落座，或接入自己的 AI 模型。</p>
+          <h2>{pendingModels.length ? '等待模型就绪' : filled === room.size ? '全员就位' : '虚席以待'}</h2>
+          <p>{pendingModels.length ? '请由席位提供者补全模型配置后开局。' : '邀请好友落座，或接入自己的 AI 模型。'}</p>
         </div>
         <div className="seat-meter">
           <b>{filled}</b>
@@ -90,6 +92,8 @@ export function Lobby({ room, run, open, busy, copy }: TableProps) {
                 <>
                   {s.model}
                   <br />由 {s.ownerName} 提供
+                  {s.needsKey && <strong className="model-setup-note">待补 API Key</strong>}
+                  {needsBudget(s) && <strong className="model-setup-note">调用次数已用完</strong>}
                 </>
               ) : s.kind === 'human' ? (
                 '真人玩家'
@@ -123,7 +127,7 @@ export function Lobby({ room, run, open, busy, copy }: TableProps) {
                     <button
                       onClick={() => open({ type: 'model', index: s.index })}
                     >
-                      配置
+                      {s.needsKey ? '重新接入' : needsBudget(s) ? '调整调用上限' : '配置'}
                     </button>
                   )}
                   <button
@@ -143,7 +147,7 @@ export function Lobby({ room, run, open, busy, copy }: TableProps) {
                 <span>已入座</span>
               )}
             </div>
-            {s.kind === 'model' && s.mine && filled < room.size && (
+            {s.kind === 'model' && s.mine && !s.needsKey && filled < room.size && (
               <div className="fill-model-seats">
                 <button type="button" disabled={busy}
                   onClick={() => run('fillModels', { index: s.index })}>
@@ -164,7 +168,7 @@ export function Lobby({ room, run, open, busy, copy }: TableProps) {
         {room.host ? (
           <button
             className="btn primary"
-            disabled={busy || filled !== room.size}
+            disabled={busy || filled !== room.size || pendingModels.length > 0}
             onClick={() => run('start')}
           >
             <Icon name="play" size={16} />
@@ -229,8 +233,14 @@ export function Battle({
   function inspectPlayer(player: Player) {
     open({ type: 'player', index: player.seat })
   }
+  const rematch = room.host ? (
+    <button className="btn primary compact" type="button" disabled={busy}
+      onClick={() => open({type:'confirm',op:'rematch'})}>
+      <Icon name="play" size={15}/>再来一局
+    </button>
+  ) : <span className="rematch-wait">等待房主决定是否再来一局</span>
   if (room.phase === 'ended' && g.winner && reviewTable !== room.code) {
-    return <Endgame game={g} code={room.code} personal={my?.index} back={() => setReviewTable(room.code)} inspect={inspectPlayer}/>
+    return <Endgame game={g} code={room.code} personal={my?.index} back={() => setReviewTable(room.code)} inspect={inspectPlayer}>{rematch}</Endgame>
   }
   return (
     <div className="battle-page page-in">
@@ -265,6 +275,7 @@ export function Battle({
           战报
         </button>
         {room.phase==='ended' && <button className="text-action" onClick={()=>setReviewTable(null)}><Icon name="flag" size={17}/>查看终局战报</button>}
+        {room.phase==='ended' && rematch}
       </div>
       {room.paused && (
         <div className="pause-banner" role="status">

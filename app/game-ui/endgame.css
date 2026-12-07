@@ -12,6 +12,11 @@
 .folio-banner h1 {margin:9px 0 6px;font:700 clamp(32px,5.2vw,66px)/1.2 var(--serif);color:inherit;letter-spacing:.025em}
 .folio-banner p {margin:0 0 15px;font-size:14px;overflow-wrap:anywhere}
 .folio-time {color:#e6dfc9;font-size:12px}
+.folio-rematch {margin-top:16px}
+.folio-rematch .btn.primary {background:#efe3c5;color:#342e23;border:1px solid #ecce97}
+.folio-rematch .btn.primary:hover:enabled {background:#fff3d2}
+.rematch-wait {font-size:13px}
+.folio-rematch .rematch-wait {color:#eee3c9}
 .folio-seal {display:grid;place-items:center;border:3px double #d6aa67;padding:.08em;color:#ead4a3;opacity:.88;transform:rotate(-5deg);font:700 clamp(40px,6.8vw,83px)/1.1 var(--serif)}
 .folio-tabs {gap:18px;border-bottom:1px solid var(--line);margin:16px 0 0}
 .folio-tabs button {padding:12px 3px;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font-weight:600}

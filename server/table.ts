@@ -17,7 +17,7 @@ export interface Store {
   load(code:string,now:number):Promise<{room:Room;rev:number}|null>;
   save(room:Room,oldRev:number,now:number,request?:ChatRequest):Promise<boolean>;
   insert(room:Room,now:number):Promise<boolean>;
-  history?(code:string,until:number):Promise<MemoryRow[]>;
+  history?(code:string,until:number,base?:number):Promise<MemoryRow[]>;
 }
 export function d1Store(db:D1Database):Store {
  const expires=(now:number)=>now+24*60*60*1000;
@@ -26,7 +26,7 @@ export function d1Store(db:D1Database):Store {
    const row=await db.prepare("SELECT 1 AS found FROM chat_requests WHERE room=? AND member=? AND request=?").bind(code,request.member,request.id).first();
    return !!row;
  },
- history:(code,until)=>readHistory(db,code,until),
+ history:(code,until,base)=>readHistory(db,code,until,base),
  async load(code,now){
    const row=await db.prepare("SELECT rev,payload FROM rooms WHERE code=? AND expires>?").bind(code,now).first<{rev:number;payload:string}>();
    return row?{rev:row.rev,room:JSON.parse(row.payload) as Room}:null;
@@ -83,11 +83,15 @@ export async function handleTable(db:Store,uid:string,b:Data,opts:Options) {
    const {room:r,rev}=entry;const current=time();
    if(b.op!=="join"&&!r.members[uid])fail("请先输入昵称加入房间。",403);
    if(r.phase==="closed")fail("房间已关闭。",410);
+   if(!['state','join','rematch'].includes(String(b.op))&&(b.matchNumber??1)!==(r.matchNumber??1))
+     fail('牌局已更新，请刷新牌桌。',409);
    if(b.op==='emote'){
      if(sendTableEmote(r,uid,b,current) && !await db.save(r,rev,current))continue;
      return resultFor(r);
    }
-   const chatRequest=b.op==='chat'&&typeof b.clientId==='string'&&/^[-A-Za-z0-9_:.]{1,96}$/.test(b.clientId)?{member:uid,id:b.clientId}:undefined;
+   // Preserve durable first-match receipts. A slash cannot occur in a client-supplied ID.
+   const receiptPrefix=(r.matchNumber??1)>1?r.matchNumber+'/':'';
+   const chatRequest=b.op==='chat'&&typeof b.clientId==='string'&&/^[-A-Za-z0-9_:.]{1,96}$/.test(b.clientId)?{member:uid,id:receiptPrefix+b.clientId}:undefined;
    if(chatRequest&&await db.seenChat?.(roomCode,chatRequest))return resultFor(r);
    if(b.op==='chatTick'){
      if(b.visible===false)return resultFor(r);
@@ -98,7 +102,7 @@ export async function handleTable(db:Store,uid:string,b:Data,opts:Options) {
      let reply:Awaited<ReturnType<typeof callPublicChat>>;
      try{
        const archived=r.game?.memory?.archived??r.lobbyHistory?.archived??0;
-       const archive=await db.history?.(r.code,archived)??[];
+       const archive=await db.history?.(r.code,archived,r.historyBase)??[];
        const input=publicChatInput(r,job.seat,job.trigger,archive.filter(row=>row[0]===-1));
        reply=await callPublicChat(seat.ai!,opts.master,modelScope(r,job.seat),input,opts.request);
      }catch{reply={type:'error',reason:'暂时无法取得桌聊回复，请稍后重试。'};}
@@ -148,13 +152,13 @@ export async function handleTable(db:Store,uid:string,b:Data,opts:Options) {
      if(!await commit(r,rev,current))continue;return resultFor(r);
    }
    if(!ai.cipher||ai.calls>=ai.limit){
-     r.paused=!ai.cipher?"请提供者重新连接模型。":"该模型已达到本局调用上限。";r.blocked=d.seat;
+     r.paused=!ai.cipher?"请提供者重新连接模型。":"该模型席已达到调用上限。";r.blocked=d.seat;
      if(!await commit(r,rev,current))continue;return resultFor(r);
    }
    const lease=crypto.randomUUID(),deadline=current+modelWaitMs(ai.effort,ai.provider);
    r.lease={id:lease,decision:d.id,deadline,until:deadline+15000};r.timer={id:d.id,expires:deadline};ai.calls++;r.watch=current;
    if(!await commit(r,rev,current))continue;
-   const archive=await db.history?.(r.code,r.game.memory?.archived??0)??[];
+   const archive=await db.history?.(r.code,r.game.memory?.archived??0,r.historyBase)??[];
    const context=modelTable(r.game,d.seat,r.agentVision==='omniscient'&&pure(r),archive);
    const multiCards=cardBatch(r.game)?.ui;
    const modelDecision={...d,options:d.options.map(({id,label})=>({id,label})),...(multiCards?{multiCards}:{})};

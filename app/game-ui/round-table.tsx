@@ -14,6 +14,7 @@ import {
   type SeatMark,
 } from './targeting-view'
 import { advanceHistory, snapshotHistory } from './target-history'
+import { canMarkRole, useRoleMarks } from './role-notes'
 import { elementalImpact } from './elemental-impact'
 import type { PublicResolution } from '../../game/types'
 import type { Action, Game, Player, Room } from './types'
@@ -346,6 +347,7 @@ function EventFlights({ event, points }: { event: Frame; points: Point[] }) {
 }
 function PlayerSeat({
   player,
+  roleGuess,
   point,
   me,
   turn,
@@ -361,6 +363,7 @@ function PlayerSeat({
   openZone,
 }: {
   player: Player
+  roleGuess?: string
   point: Point
   me: boolean
   turn: boolean
@@ -424,7 +427,7 @@ function PlayerSeat({
           player.name +
           ' ' +
           (h ? h.name + (pickable ? '，选择为目标' : '，查看技能') : '待选武将') +
-          (player.flipped?'，已翻面':'')
+          (player.flipped?'，已翻面':'') + (roleGuess ? '，私人标记：疑似' + roleGuess : '')
         }
         onPointerEnter={(ev) => {
           if (ev.pointerType !== 'touch' && pickable) preview(true)
@@ -444,8 +447,8 @@ function PlayerSeat({
               <Icon name="fan" size={30} />
             )}
           </span><span className="seat-card-back" aria-hidden="true"><i>令</i><b>已翻面</b></span></span>
-          <span className="round-role">
-            {player.role || seatNumerals[player.seat] + '席'}
+          <span className={'round-role' + (roleGuess ? ' private-role-badge' : '')} title={roleGuess ? '私人标记 · 疑似' + roleGuess : undefined}>
+            {player.role || (roleGuess ? '疑·' + roleGuess : seatNumerals[player.seat] + '席')}
           </span>
           {me && <span className="seat-self">我</span>}
           <span className="round-name">{player.kingdom?[player.kingdom.head??'暗将',player.kingdom.deputy??'暗将'].join(' · '):player.hero || '待选武将'}</span>
@@ -543,6 +546,7 @@ export function RoundTable({
   viewKey: string
 }) {
   const g = room.game!
+  const roleMarks = useRoleMarks()
   const [openZone,setOpenZone]=useState<{seat:number;zone:SeatZone;cardId?:number}|null>(null)
   const emote=useSeatEmote(room,viewKey)
   const watchingLiveChoice =
@@ -709,6 +713,7 @@ export function RoundTable({
             <PlayerSeat
               key={p.seat}
               player={p}
+              roleGuess={canMarkRole(room, p) ? roleMarks[p.seat] : undefined}
               point={positions[p.seat]}
               me={personal === p.seat}
               turn={g.active === p.seat && !g.winner}

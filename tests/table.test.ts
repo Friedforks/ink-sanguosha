@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {handleTable,type Store} from "../server/table";
-import {makeRoom,project,type Room,type Data} from "../server/room";
+import {endIfWon,makeRoom,project,type Room,type Data} from "../server/room";
 import {give,play,run as runRules,table as deal} from "../game/card-test-support";
 import {endpointURL,callModel,seal,seatKeyScope,unseal} from "../server/models";
 import {createServer} from "node:http";
@@ -15,6 +15,100 @@ class Memory implements Store {
  async insert(r:Room){if(this.entries.has(r.code))return false;this.entries.set(r.code,{room:structuredClone(r),rev:0});return true;}
  async save(r:Room,rev:number){if(this.entries.get(r.code)?.rev!==rev)return false;this.entries.set(r.code,{room:structuredClone(r),rev:rev+1});return true;}
 }
+async function finishFixture(db:Memory,code:string){
+ const entry=(await db.load(code))!,g=entry.room.game!;
+ g.winner='反贼胜利';g.decision=null;endIfWon(entry.room);
+ assert.ok(await db.save(entry.room,entry.rev));
+}
+test('房主可以原房再开：同一请求重复或并发只重置一次，旧请求不能推进新局',async()=>{
+ const {op,db,code}=await setup(5,'human');
+ const first=await op('u0',{op:'state'}),firstSeat=first.pendingSeat!;
+ const old=(await op('u'+firstSeat,{op:'state'})).decision!;
+ assert.equal(first.matchNumber,1);
+ await assert.rejects(op('u0',{op:'rematch',matchNumber:1}),/结算后/);
+ await op('u0',{op:'chat',text:'上一局的讨论',clientId:'first-game'});
+ const saved=(await db.load(code))!;
+ saved.room.emoteFeed={seq:1,recent:[],senders:{}};
+ saved.room.lease={id:'old',decision:old.id,until:1};saved.room.retry=old.id;
+ saved.room.game!.counter=84;
+ await db.save(saved.room,saved.rev);await finishFixture(db,code);
+ await assert.rejects(op('u1',{op:'rematch',matchNumber:1}),/仅房主/);
+ const [a,b]=await Promise.all([op('u0',{op:'rematch',matchNumber:1}),op('u0',{op:'rematch',matchNumber:1})]);
+ assert.deepEqual(a,b);assert.equal(a.phase,'lobby');assert.equal(a.matchNumber,2);assert.equal(a.code,code);
+ assert.deepEqual(a.seats,first.seats);assert.equal(a.game,null);assert.equal(a.decisionDeadline,null);
+ assert.deepEqual(a.chat,[]);assert.deepEqual(a.emotes,[]);assert.equal(a.chatReplyPending,false);
+ assert.equal(a.mode,first.mode);assert.equal(a.ruleset,first.ruleset);assert.equal(a.draftMode,first.draftMode);
+ const ready=(await db.load(code))!.room;
+ assert.equal(ready.lease,null);assert.equal(ready.retry,null);assert.equal(ready.lobbyHistory,undefined);
+ await assert.rejects(op('u0',{op:'start',matchNumber:1}),/已更新/);
+ await assert.rejects(op('u0',{op:'start'}),/已更新/);
+ const second=await op('u0',{op:'start',matchNumber:2}),seat=second.pendingSeat!;
+ const next=(await op('u'+seat,{op:'state'})).decision!;
+ assert.equal(second.game!.phase,'选将');assert.equal(second.game!.report,undefined);
+ assert.ok(Number(next.id)>84);assert.equal(second.game!.players.filter(p=>p.hero).length,0);
+ await assert.rejects(op('u'+seat,{op:'act',matchNumber:2,decisionId:old.id,optionId:next.options[0].id}),/过期/);
+ const retry=await op('u0',{op:'rematch',matchNumber:1});
+ assert.equal(retry.phase,'playing');assert.equal(retry.matchNumber,2);
+ await finishFixture(db,code);
+ assert.equal((await op('u0',{op:'rematch',matchNumber:1})).phase,'ended');
+ assert.equal((await op('u0',{op:'rematch',matchNumber:2})).matchNumber,3);
+});
+test('模型留钥须由提供者选择，原房续局使用剩余额度；撤销、关房、旧房缺钥均可处理',async()=>{
+ const db=new Memory(),opts={master,clock:()=>123000};
+ const {code}=await handleTable(db,'host',{op:'create',size:5,name:'甲'},opts);
+ const op=(uid:string,action:string,data:Data={})=>handleTable(db,uid,{code,op:action,...data},opts);
+ await op('host','seat',{index:0,kind:'human'});
+ await op('guest','join',{name:'乙'});
+ const configured={kind:'model',provider:'custom',endpoint:'https://models.example.org/v1',model:'example',limit:8,key:'fixture-key'};
+ await op('guest','seat',{...configured,index:1});
+ await op('host','seat',{...configured,index:2,keepForRematch:true});
+ await op('host','fillModels',{index:2});
+ await op('host','start');
+ const first=(await db.load(code))!;
+ first.room.seats[1].ai!.calls=2;first.room.seats[2].ai!.calls=8;
+ await db.save(first.room,first.rev);await finishFixture(db,code);
+ const ended=(await db.load(code))!.room;
+ assert.equal(ended.seats[1].ai!.cipher,'');
+ for(const i of [2,3,4]){
+   assert.equal(ended.seats[i].ai!.keepForRematch,true);
+   assert.equal(await unseal(master,seatKeyScope(code,i,'host'),ended.seats[i].ai!.cipher),'fixture-key');
+ }
+ const lobby=await op('host','rematch',{matchNumber:1});
+ assert.equal(lobby.seats[1].needsKey,true);assert.equal(lobby.seats[2].needsKey,false);
+ assert.equal(lobby.seats[1].endpoint,undefined);assert.equal(lobby.seats[2].endpoint,endpointURL(String(configured.endpoint)));
+ assert.equal(lobby.seats[1].calls,2);assert.equal(lobby.seats[2].calls,8);
+ assert.doesNotMatch(JSON.stringify(lobby),/fixture-key|cipher/);
+ await assert.rejects(op('host','start',{matchNumber:2}),/2号模型席/);
+ await assert.rejects(op('host','seat',{...configured,index:1,matchNumber:2}),/属于另一名玩家/);
+ await op('guest','seat',{...configured,index:1,matchNumber:2});
+ await assert.rejects(op('host','start',{matchNumber:2}),/3号模型席/);
+ await assert.rejects(op('host','seat',{...configured,index:2,matchNumber:2}),/高于已使用/);
+ await op('host','seat',{...configured,index:2,matchNumber:2,limit:9,keepForRematch:true});
+ const second=await op('host','start',{matchNumber:2});assert.equal(second.phase,'playing');
+ assert.equal(second.seats[2].calls,8);
+ await op('host','revoke',{matchNumber:2,index:2});
+ assert.equal((await db.load(code))!.room.seats[2].ai!.cipher,'');
+ await op('host','close',{matchNumber:2});
+ assert.ok((await db.load(code))!.room.seats.every(s=>!s.ai?.cipher));
+});
+test('重开后上一局在途的模型回复和过期轮询不会调用新席位或代选新武将',async()=>{
+ const fake=holdFirstModelCall(),{op,db,code}=await setup(5,'model',fake.transport);
+ const before=(await db.load(code))!;
+ for(const s of before.room.seats)s.ai!.keepForRematch=true;
+ await db.save(before.room,before.rev);
+ const pending=op('watch',{op:'tick',matchNumber:1});
+ try{
+   await Promise.race([fake.started,pending.then(()=>{throw Error('旧请求应已发出')})]);
+   await finishFixture(db,code);
+   await op('u0',{op:'rematch',matchNumber:1});
+   await op('u0',{op:'start',matchNumber:2});
+   await assert.rejects(op('watch',{op:'tick',matchNumber:1}),/已更新/);
+   await assert.rejects(op('watch',{op:'chatTick'}),/已更新/);
+ }finally{fake.release()}
+ const after=await pending;
+ assert.equal(after.matchNumber,2);assert.equal(after.phase,'playing');
+ assert.equal(after.game!.players.filter(p=>p.hero).length,0);assert.equal(fake.calls(),1);
+});
 test('自由选将同一席的并发确认只生效一次，重新连接和下一席均以已提交结果为准',async()=>{
   const db=new Memory(), opts={master}
   const created=await handleTable(db,'u0',{op:'create',size:5,draftMode:'free'},opts)
@@ -225,6 +319,13 @@ for(const [n,mode] of [[5,"human"],[6,"mixed"],[7,"model"],[8,"mixed"]] as const
    assert.equal(r.phase,"ended");assert.ok(r.game?.winner);assert.equal(r.modelPending,false);
    const finalView=await op("watch",{op:"state"});
    for(const s of finalView.seats.filter(s=>s.kind==="model"))assert.ok(typeof s.calls==="number"&&s.calls>0);
+   const lobby=await op("u0",{op:"rematch",matchNumber:r.matchNumber});
+   assert.equal(lobby.phase,"lobby");assert.equal(lobby.matchNumber,2);
+   assert.deepEqual(lobby.seats.map(s=>[s.kind,s.name]),finalView.seats.map(s=>[s.kind,s.name]));
+   if(mode==="human"){
+     const again=await op("u0",{op:"start",matchNumber:2});
+     assert.equal(again.game!.phase,"选将");assert.ok(again.pendingSeat!==null);
+   }
  });
 }
 test("同一模型决策只调用一次，关页暂停、回来续局、撤销密钥",async()=>{

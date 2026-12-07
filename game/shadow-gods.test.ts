@@ -12,12 +12,14 @@ test('神刘备 龙怒交替失血/减上限，火杀跨座传导，雷杀无次
   run(g,{k:'playPhase',seat:0});assert.equal(p.hp,5);assert.equal(g.turn.dragonMode,'fire')
   const opt=cardOptions(g,0).find(o=>o.id==='card:'+red)!;assert.equal(opt.next[0].name,'杀')
   pick(g,'card:'+red);pick(g,'seat:2')
+  assert.equal(g.lastPlay?.name,'火杀');assert.equal(g.lastResolution?.name,'火杀')
   assert.equal(g.players[2].hp,3);assert.equal(g.players[3].hp,3);assert.ok(!g.players[2].flags.chained)
   pick(g,'end')
   g.turn={slashes:1};const trick=give(g,0,'决斗')
   run(g,{k:'playPhase',seat:0});assert.equal(p.maxHp,5);assert.equal(g.turn.dragonMode,'thunder')
   assert.ok(!cardOptions(g,0).some(o=>o.id==='card:'+ordinary))
   pick(g,'card:'+trick);pick(g,'seat:1');assert.equal(g.players[1].hp,3)
+  assert.equal(g.lastPlay?.name,'雷杀');assert.equal(g.lastResolution?.name,'雷杀')
 })
 test('神刘备 结营始终横置、结束时指定一人、所有横置角色手牌上限加二',()=>{
   const g=table();g.ruleset='shadow';g.players[0].hero='神刘备';g.players[0].flags.chained=true

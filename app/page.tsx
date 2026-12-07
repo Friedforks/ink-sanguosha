@@ -3,6 +3,7 @@ import { rulesetName } from '../game/catalog'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Battle, Lobby } from './game-ui/table'
+import { RoleNotesProvider } from './game-ui/role-notes'
 import { Home, Library, Rulebook } from './game-ui/library'
 import { Emblem, Icon, type IconName } from './game-ui/visuals'
 import { Modal } from './game-ui/dialog'
@@ -85,9 +86,21 @@ export default function GameApp() {
   exposed.current = page === 'table'
   const store = useCallback((r: Room | null) => {
     const previous = current.current
+    if (r && previous?.code === r.code) {
+      const before = previous.matchNumber ?? 1, next = r.matchNumber ?? 1
+      if (next < before) return
+      if (next > before) {
+        epoch.current++
+        setDialog(d => d && (['player','card','model'].includes(d.type) || d.type==='confirm') ? null : d)
+        setError('')
+        setToast('')
+        setChatNetwork('')
+        if (exposed.current) window.scrollTo({top:0, behavior:'instant'})
+      }
+    }
     const receivedDeadline = r?.decisionDeadline && Number.isFinite(r.serverNow)
       ? performance.now() + r.decisionDeadline - r.serverNow : Infinity
-    deadline.current = r && previous?.code === r.code && previous.decision?.id === r.decision?.id &&
+    deadline.current = r && previous?.code === r.code && previous.matchNumber === r.matchNumber && previous.decision?.id === r.decision?.id &&
       previous.decisionDeadline === r.decisionDeadline
       ? Math.min(deadline.current, receivedDeadline) : receivedDeadline
     current.current = r
@@ -155,6 +168,8 @@ export default function GameApp() {
   }, [toast])
   const roomCode = room?.code
   const roomMember = room?.me
+  const matchNumber = room?.matchNumber ?? 1
+  const matchKey = roomCode + '/' + matchNumber
   useEffect(() => {
     setChatNetwork('')
     if (!roomCode || !roomMember) return
@@ -162,7 +177,7 @@ export default function GameApp() {
     const driver = {code:roomCode, me:roomMember, kick}
     chatDriver.current = driver
     function stillHere() {
-      return chatDriver.current === driver && current.current?.code === roomCode && current.current?.me === roomMember
+      return chatDriver.current === driver && current.current?.code === roomCode && current.current?.me === roomMember && (current.current?.matchNumber ?? 1) === matchNumber
     }
     function kick(observed:Room, justSent = false) {
       const pendingSeats = new Set(observed.chatReplies?.filter(r=>r.state!=='failed').map(r=>r.seat))
@@ -171,7 +186,7 @@ export default function GameApp() {
           (performance.now() < nextAttempt && (!justSent || failures > 0))) return
       inFlight++
       nextAttempt = performance.now() + 900
-      void request('chatTick', {code:roomCode}).then(() => {
+      void request('chatTick', {code:roomCode,matchNumber}).then(() => {
         if (!stillHere()) return
         failures = 0
         nextAttempt = performance.now() + 900
@@ -186,7 +201,7 @@ export default function GameApp() {
       }).finally(() => { inFlight-- })
     }
     return () => { if (chatDriver.current === driver) chatDriver.current = null }
-  }, [roomCode, roomMember])
+  }, [roomCode, roomMember, matchNumber])
   useEffect(() => {
     if (room && hasChatWork(room)) chatDriver.current?.kick(room)
     else setChatNetwork('')
@@ -226,7 +241,7 @@ export default function GameApp() {
           (r.modelPending ?? (r.pendingSeat !== null && r.seats[r.pendingSeat]?.kind === 'model'))
         ) {
           ticking = true
-          void request('tick', fields())
+          void request('tick', {...fields(),matchNumber:r.matchNumber??1})
             .catch((e) => {
               if (!gone && started === epoch.current) setNetwork(message(e))
             })
@@ -268,7 +283,7 @@ export default function GameApp() {
   const sendSocial: Action = async (op, fields = {}) => {
     const driver = chatDriver.current
     if (!['chat','emote'].includes(op) || !driver) return false
-    const result = await request(op, {code:driver.code, ...fields})
+    const result = await request(op, {code:driver.code, matchNumber:current.current?.matchNumber??1, ...fields})
     if (chatDriver.current !== driver || current.current?.code !== driver.code || current.current.me !== driver.me) return false
     if (op==='chat' && hasChatWork(result)) driver.kick(result,true)
     refreshState.current?.()
@@ -285,6 +300,7 @@ export default function GameApp() {
       const vf = viewRef.current
       const r = await request(op, {
         code: current.current?.code,
+        matchNumber: fresh ? undefined : current.current?.matchNumber ?? 1,
         viewAs:
           !fresh && vf !== '' ? (vf === 'all' ? 'all' : Number(vf)) : undefined,
         ...fields,
@@ -375,7 +391,7 @@ export default function GameApp() {
       : navigation.find((n) => n.page === page)?.label || '对战大厅'
   const props = room ? { room, run, open, busy, copy } : null
   return (
-    <div
+    <RoleNotesProvider room={room}><div
       className={
         'ink-app' +
         (menu ? ' menu-open' : '') +
@@ -474,11 +490,11 @@ export default function GameApp() {
             <i>/</i>
             <b>{section}</b>
           </span>
-          {room && room.phase !== 'closed' && <TableChat key={room.code + ':' + room.me}
+          {room && room.phase !== 'closed' && <TableChat key={matchKey + ':' + room.me}
             room={room} send={sendSocial} chatNetwork={chatNetwork}/>}
           <div className="music-slot">
             <BackgroundMusic scene={page === 'table' && room?.phase === 'playing' ? 'battle' : 'lobby'}
-              roomCode={page === 'table' && room?.game ? room.code : undefined}
+              roomCode={page === 'table' && room?.game ? matchKey : undefined}
               events={room?.game?.events} winner={room?.game?.winner}/>
           </div>
           <span className="top-edition">
@@ -515,7 +531,7 @@ export default function GameApp() {
               {props.room.phase === 'lobby' ? (
                 <Lobby {...props} />
               ) : props.room.game ? (
-                <Battle {...props} viewAs={view} setView={changeView} />
+                <Battle key={matchKey} {...props} viewAs={view} setView={changeView} />
               ) : (
                 <p>房间已关闭</p>
               )}
@@ -560,6 +576,6 @@ export default function GameApp() {
           {toast}
         </div>
       )}
-    </div>
+    </div></RoleNotesProvider>
   )
 }

@@ -33,14 +33,14 @@ import type { Game, Player, Task } from './types';
 import { currentStargaze, validStargaze, type DecisionView } from './skill-ui';
 export type { Game } from './types';
 
-export function createGame(names: string[], seed?: number,ruleset:Ruleset='standard',draftMode:DraftMode='random',mode:TableMode='identity'): Game {
+export function createGame(names: string[], seed?: number,ruleset:Ruleset='standard',draftMode:DraftMode='random',mode:TableMode='identity',initialDecisionCounter=0): Game {
   if(!validModeSize(mode,names.length))throw new Error('当前玩法不支持该人数');
   const identities = mode==='kingdoms'?[]:roleDeck(names.length);
   const physical=mode==='kingdoms'?kingdomDeck:mode==='standard'?deck:[...deck,...militaryDeck];
   const g: Game = {
     ...(mode==='kingdoms'?{}:{godZhaoyunVersion:'mobile'}),
     mode,players: [], cards: physical.map((c,i)=>({...c,id:i})), pile: [], discard: [], table: [], stack: [],
-    memory:{start:'deal',archived:0,rows:[]},ruleset:draftMode==='free'&&ruleset!=='all'?'expansion':ruleset,draftMode, active: 0, phase:'选将', round:0, turns:0, turn:{}, counter:0,
+    memory:{start:'deal',archived:0,rows:[]},ruleset:draftMode==='free'&&ruleset!=='all'?'expansion':ruleset,draftMode, active: 0, phase:'选将', round:0, turns:0, turn:{}, counter:initialDecisionCounter,
     rng: ((seed ?? 1) >>> 0) || 0x9e3779b9, secureRandom:seed===undefined,
     log:[], winner:null, decision:null, lastCard:null, stats:newMatchStats(names.length,null),
   };

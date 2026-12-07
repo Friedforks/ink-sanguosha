@@ -29,7 +29,7 @@
 | 返回给浏览器的视图 | 可见身份和手牌、各席公开区域、当前公开结算、经授权的决策、房间级聊天和倒计时 | [游戏视图](../game/engine.ts) · [房间视图](../server/room.ts) · [前端类型](../app/game-ui/types.ts) |
 | 发给模型的输入 | 决策用的本席牌桌、合法行动和完整可见时间线，或发言用的公共牌桌和公共聊天 | [出牌上下文](../server/model-context.ts) · [桌聊上下文](../server/public-chat.ts) |
 
-`Room.phase` 在 `lobby`、`playing`、`ended`、`closed` 之间变化。`Game.phase` 则用于选将和游戏内阶段。模型额度不足时 `Room.paused` 会记录原因，发出请求的阶段和未完成决策仍留在快照里。房主关闭房间时 `game` 被清掉。对局正常结束时会保留战报并清掉各模型席的密钥密文。[房间生命周期](../server/room.ts) · [终局统计](../game/match-report.ts)
+`Room.phase` 在 `lobby`、`playing`、`ended`、`closed` 之间变化。`Game.phase` 则用于选将和游戏内阶段。模型额度不足时 `Room.paused` 会记录原因，发出请求的阶段和未完成决策仍留在快照里。房主关闭房间时 `game` 被清掉。正常结束时保留战报并清除未授权跨局使用的模型密钥。房主确认 `rematch` 后，`matchNumber` 加一，全桌回到准备区并保留座位。新局的决策编号从上局末尾继续，归档从新的 `historyBase` 开始。阶段请求检查局号，模型回包另校验租约，旧响应不能推进新局。[房间生命周期](../server/room.ts) · [终局统计](../game/match-report.ts)
 
 ## 可暂停的规则结算
 

@@ -33,9 +33,12 @@ export type Seat = {
   mine: boolean
   model?: string
   provider?: string
+  endpoint?: string
   effort?: Effort
   calls?: number
   limit?: number
+  needsKey?: boolean
+  keepForRematch?: boolean
 }
 export type Decision = {
   id: string
@@ -77,6 +80,7 @@ export type Game = {
   } | null
 }
 export type Room = {
+  matchNumber?: number
   mode?: import('../../game/room-rules').TableMode
   emotes?: import('../../lib/table-emotes').TableEmote[]
   chat?: ChatMessage[]

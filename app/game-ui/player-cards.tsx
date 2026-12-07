@@ -1,3 +1,4 @@
+import { RoleNoteEditor } from './role-notes'
 import { cardOrigin } from './card-sources'
 import { cardMeta } from '../../game/catalog'
 import { militaryRules } from '../../game/derived-card-rules'
@@ -364,6 +365,7 @@ export function PlayerDetail({
           )}
         </div>
       </div>
+      <RoleNoteEditor room={room} player={player} />
       <section className="read-section dossier-skills">
         <h3>武将技能</h3>
         {player.silenced && <p>断肠生效，武将技能已失去。</p>}

@@ -1,0 +1,8 @@
+.private-role-editor h3 small { margin-left: .65rem; font: 500 .78rem/1.4 var(--sans, sans-serif); color: #616956; }
+.role-note-choices { display: flex; flex-wrap: wrap; gap: .4rem; }
+.role-note-choices button { min-height: 38px; padding: .35rem .85rem; border: 1px solid #b7b69b; border-radius: .35rem; background: #f7f5e9; color: #384934; font: inherit; font-size: .9rem; cursor: pointer; }
+.role-note-choices button[aria-pressed="true"] { background: #435744; border-color: #435744; color: white; box-shadow: inset 0 0 0 1px #d9c48d; }
+.role-note-choices button:focus-visible { outline: 2px solid #8d4c2d; outline-offset: 2px; }
+.role-note-choices .clear-role-note { background: transparent; }
+.role-note-choices button:disabled { opacity: .48; cursor: default; }
+.round-role.private-role-badge { border: 1px dashed #d3b780; color: #fff0cc; background: #493b2e; }

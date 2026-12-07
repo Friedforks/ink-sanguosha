@@ -21,3 +21,9 @@ test('每种实体牌和技能衍生牌自带可区分的纸面和独立效果�
   assert.equal(faces.size, Object.keys(all).length)
   assert.equal(paperCardImage('__proto__'), undefined)
 })
+
+test('普通杀、火杀与雷杀在隐藏文字和颜色时仍有各自的轮廓', () => {
+  const shapes = ['杀', '火杀', '雷杀'].map(name =>
+    decodeURIComponent(paperCardImage(name)!).replace(/<title>.*?<\/title>/, '').replace(/#[a-f\d]{6}/gi, '#000000'))
+  assert.equal(new Set(shapes).size, 3)
+})

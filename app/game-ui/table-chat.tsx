@@ -147,7 +147,7 @@ export default function TableChat({
   chatNetwork: string
 }) {
   const id = useId()
-  const key = 'ink-chat/' + room.code + '/' + room.me
+  const key = 'ink-chat/' + room.code + '/' + room.me + ((room.matchNumber ?? 1) > 1 ? '/match-' + room.matchNumber : '')
   const history = room.chat || []
   const last = history.at(-1)?.seq || 0
   const [read, setRead] = useState(() =>
