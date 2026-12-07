@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { table } from '../game/card-test-support'
+import { createGame } from '../game/engine'
+import { showKingdom } from '../game/kingdoms'
+import { handleKingdomCard } from '../game/kingdoms-cards'
 import { journal, type MemoryRow } from '../game/match-memory'
 import type { ChatMessage } from '../lib/table-chat'
 import { publicChatInput, callPublicChat } from '../server/public-chat'
@@ -110,6 +113,42 @@ test('公屏的实际 API 正文只来自旁观者能看到的信息，全知设
     },
   )
   assert.deepEqual(reply, { type: 'speech', text: '在呢，有什么想聊的？' })
+})
+
+test('桌聊能解释公开武将的技能，知道公示的失效与获得状态', () => {
+  const {room,g}=fixture()
+  g.phase='出牌阶段'
+  g.players[0].flags.stolenSilence=['奸雄']
+  g.players[0].flags.gainedSkills=['急袭']
+  const skills=publicChatInput(room,1,msg).table!.players[0].skills!
+  const interrupted=skills.find(s=>s.name==='奸雄')!
+  assert.ok(interrupted.description)
+  assert.match(interrupted.status??'',/失效/)
+  assert.match(skills.find(s=>s.name==='急袭')!.description,/顺手牵羊/)
+})
+
+test('桌聊知道已明置的技能，本席私看过的另一席副将仍然保密', () => {
+  const {room}=fixture()
+  const g=room.game=createGame(['甲','乙','丙','丁','戊'],42,'standard','random','kingdoms')
+  const pairs=[['夏侯惇','司马懿'],['刘备','关羽'],['孙权','周泰'],['张飞','赵云'],['吕布','貂蝉']]
+  for(const [i,p] of g.players.entries()){
+    const [head,deputy]=pairs[i]
+    p.kingdom={head,deputy,headShown:false,deputyShown:false}
+    delete p.flags.kingdomDraft
+  }
+  g.phase='出牌阶段';g.stack=[];g.decision=null
+  journal(g).rows=[]
+  showKingdom(g,0,['head'],true)
+  handleKingdomCard(g,{k:'kingdomSurvey',from:1,to:0,zone:'deputy'})
+  const chat=publicChatInput(room,1,{...msg, seat:0, kind:'human', name:'甲', text:'我的技能是什么？'})
+  assert.equal(chat.speaker.seatLabel,'2号席')
+  assert.equal(chat.trigger!.seatLabel,'1号席')
+  assert.equal(chat.trigger!.hero,'夏侯惇')
+  assert.deepEqual(chat.trigger!.skillNames,['刚烈'])
+  assert.equal(chat.table!.players[0].seatLabel,'1号席')
+  assert.deepEqual(chat.table!.players[0].skills?.map(s=>s.name),['刚烈'])
+  assert.match(chat.table!.players[0].skills![0].description,/非红桃/)
+  assert.doesNotMatch(JSON.stringify(chat),/司马懿|鬼才|反馈/)
 })
 
 test('私有决策即使夹带自曝身份也只返回合法动作，公聊违规回复给出安全答复', async () => {

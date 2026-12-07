@@ -14,24 +14,20 @@ function relation(mine: string | null, projected: string | null, other: string |
   return mine ? '同势力' : '若现在明置则同势力'
 }
 
-function surveyedFactions(g: Game, actor: number, timeline: readonly MemoryRow[]) {
-  const factions = new Map<number, KingdomFaction>()
-  for (const row of timeline) {
-    if (row[0] !== actor || row[1] !== 'look' || !row[3]?.startsWith('知己知彼 · ')) continue
-    // A glance at a hand records card names with suits and ranks, never a general.
-    const general = row[2].length === 1 ? kingdomHero(row[2][0]) : undefined
-    if (!general) continue
-    let target = row[4]?.seat
-    if (target === undefined) {
-      // Old saves identify the observed seat only by its display name.
-      const name = row[3].slice('知己知彼 · '.length)
-      const matches = g.players.flatMap((p, i) => p.name === name ? [i] : [])
-      if (matches.length !== 1) continue
-      target = matches[0]
-    }
-    if (target !== actor && g.players[target]) factions.set(target, general.faction)
+export function surveyedGeneral(g: Game, actor: number | null, row: MemoryRow) {
+  if (row[0] !== actor || row[1] !== 'look' || !row[3]?.startsWith('知己知彼 · ')) return
+  // A glance at a hand records card names with suits and ranks, never a general.
+  const general = row[2].length === 1 ? kingdomHero(row[2][0]) : undefined
+  if (!general) return
+  let seat = row[4]?.seat
+  if (seat === undefined) {
+    // Old saves identify the observed seat only by its display name.
+    const name = row[3].slice('知己知彼 · '.length)
+    const matches = g.players.flatMap((p, i) => p.name === name ? [i] : [])
+    if (matches.length !== 1) return
+    seat = matches[0]
   }
-  return factions
+  if (seat !== actor && g.players[seat]) return {seat, slot:row[4]?.slot, general}
 }
 
 /** Private decision context. Opponents' concealed generals never enter the calculation. */
@@ -41,7 +37,11 @@ export function kingdomPerspective(g: Game, seat: number, timeline: readonly Mem
   const generalFaction = pair ? kingdomHero(pair.head)?.faction ?? null : null
   const publicSide = knownSide(g, seat) || null
   const sideIfRevealedNow = publicSide ?? (generalFaction ? kingdomSideOnShow(g, seat, 'head') : null)
-  const surveyed = surveyedFactions(g, seat, timeline)
+  const surveyed = new Map<number, KingdomFaction>()
+  for (const row of timeline) {
+    const seen = surveyedGeneral(g,seat,row)
+    if (seen) surveyed.set(seen.seat,seen.general.faction)
+  }
   return {
     generalFaction, publicSide, sideIfRevealedNow,
     players: g.players.map((_p, i) => {

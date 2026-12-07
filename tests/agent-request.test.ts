@@ -4,6 +4,7 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { test, type TestContext } from 'node:test'
 import { give, pick, play, run, table } from '../game/card-test-support'
+import { heroes } from '../game/catalog'
 import { createGame } from '../game/engine'
 import { showKingdom } from '../game/kingdoms'
 import type { Game } from '../game/types'
@@ -19,7 +20,12 @@ const actor = 3
 
 type Payload = {
   table: ReturnType<typeof modelTable>
-  decision: {id:string; seat:number; options:{id:string; label:string; target?:{seat:number;relation:string}}[]}
+  decision: {
+    id:string
+    seat:number
+    options:{id:string; label:string; target?:{seat:number;relation?:string}}[]
+    skillFocus?:{seat:number; skills:string[]; roles?:string[]}[]
+  }
 }
 type Received = {
   payload: Payload
@@ -123,6 +129,8 @@ for(const [pure,vision,all] of [[false,'omniscient',false],[true,'seat',false],[
     assert.equal(payload.decision.id,initial)
     assert.equal(payload.decision.seat,actor)
     assert.equal(payload.table.yourSeat,actor)
+    assert.equal(payload.decision.skillFocus?.some(p=>p.roles?.includes('出牌者')),false)
+    assert.equal(payload.decision.skillFocus?.some(p=>p.roles?.includes('应答者')),false)
     assert.equal(payload.table.perspective,all?'全知纯模型局':'按席位可见')
     assert.deepEqual(f.reads,[f.archived.length])
     const timeline=payload.table.history.timeline
@@ -144,9 +152,57 @@ for(const [pure,vision,all] of [[false,'omniscient',false],[true,'seat',false],[
   })
 }
 
+test('选杀与连续打闪的模型 HTTP 均含全桌技能、完整牌文和当前交手者', async t => {
+  const names=['司马懿','郭嘉','诸葛亮','吕布','夏侯惇']
+  const http=await endpoint(t, ({table,decision}) => {
+    if(decision.seat!==actor)return decision.options.find(o=>o.id.startsWith('card:'))?.id ?? 'pass'
+    const safeTarget=decision.options.find(o=>o.target &&
+      !table.players[o.target.seat].skills?.some(skill=>skill.name==='刚烈'))
+    return safeTarget?.id ?? 'cancel'
+  })
+  const r=await seatedRoom(true,'seat')
+  const g=table()
+  g.active=actor
+  for(const [i,p] of g.players.entries())p.hero=names[i]
+  g.players[2].name=g.players[4].name='邻座'
+  give(g,2,'闪');give(g,2,'闪')
+  play(g,give(g,actor,'杀'),actor)
+  const state=start(r,g,http.request)
+  for(const expectedActor of [actor,2,2]){
+    assert.equal(state.stored().game!.decision?.seat, expectedActor)
+    await state.op({op:'tick'})
+    const {table:board,decision}=http.received.at(-1)!.payload
+    assert.equal(board.yourSeat,expectedActor)
+    assert.equal(decision.skillFocus?.length,names.length)
+    for(const [i,name] of names.entries()){
+      const expected=heroes.find(h=>h.name===name)!.skills.map(({name,description})=>({name,description}))
+      const player=board.players[i]
+      assert.deepEqual(player.skills?.map(({name,description})=>({name,description})),expected)
+      assert.deepEqual(decision.skillFocus?.find(p=>p.seat===i)?.skills,expected.map(s=>s.name))
+      if(i!==expectedActor)assert.equal(player.hand,undefined)
+    }
+    const roles=(seat:number)=>decision.skillFocus?.find(p=>p.seat===seat)?.roles??[]
+    assert.ok(roles(expectedActor).includes('本席'))
+    if(expectedActor===actor){
+      for(const seat of [2,4]){
+        assert.ok(roles(seat).includes('备选目标'))
+        assert.equal(decision.options.find(o=>o.id==='seat:'+seat)?.target?.seat,seat)
+      }
+    }else{
+      assert.ok(roles(actor).includes('出牌者'))
+      assert.ok(roles(2).includes('当前目标'))
+    }
+  }
+  const after=state.stored().game!
+  assert.equal(after.players[2].hp,4)
+  assert.equal(after.players[2].hand.length,0)
+  assert.equal(http.received.length,3)
+})
+
 for (const revealed of [false,true]) {
   test('国战模型选杀收到本席势力与逐席敌友，暗将仍保密 · '+(revealed?'本席已亮':'本席未亮'), async t => {
     const http=await endpoint(t, payload => {
+      if(payload.decision.seat!==actor)return 'pass'
       return payload.decision.options.find(o=>o.target?.relation==='异势力')?.id ?? 'cancel'
     })
     const r=await seatedRoom(true,'omniscient','kingdoms')
@@ -164,9 +220,17 @@ for (const revealed of [false,true]) {
     }
     showKingdom(g,2,['head'],true)
     showKingdom(g,4,['head'],true)
-    if(revealed)showKingdom(g,actor,['head'],true)
+    if(revealed){
+      showKingdom(g,actor,['head'],true)
+      run(g,{k:'kingdomSurvey',from:actor,to:0,zone:'head'})
+      pick(g,'ok')
+      give(g,4,'闪')
+    }
+    const memory=journal(g)
+    const archive=memory.rows.splice(0)
+    memory.archived=archive.length
     play(g,give(g,actor,'杀'),actor)
-    const state=start(r,g,http.request)
+    const state=start(r,g,http.request,archive)
     const response=await state.op({op:'tick',viewAs:'all'})
     assert.equal(response.paused,null)
     assert.equal(http.received.length,1)
@@ -183,7 +247,22 @@ for (const revealed of [false,true]) {
     assert.equal(sides.players[0].relation,'未确定')
     assert.deepEqual(payload.table.players[0].kingdom,{head:null,deputy:null,headShown:false,deputyShown:false})
     assert.equal(payload.table.players[0].hand,undefined)
-    assert.doesNotMatch(raw,/貂蝉|吕布/)
+    const listed=(seat:number)=>payload.table.players[seat].skills?.map(s=>s.name)??[]
+    assert.deepEqual(listed(0),revealed?['离间','闭月']:[])
+    assert.deepEqual(listed(2),['咆哮'])
+    assert.ok(['仁德','淑慎'].every(skill=>listed(actor).includes(skill)))
+    assert.doesNotMatch(raw,/吕布/)
+    assert.doesNotMatch(JSON.stringify(payload),/无双|武圣|突袭/)
+    if(revealed){
+      await state.op({op:'tick'})
+      assert.equal(http.received.length,2)
+      const response=http.received[1].payload
+      assert.equal(response.decision.seat,4)
+      assert.deepEqual(response.table.players[0].skills,[])
+      assert.doesNotMatch(JSON.stringify(response),/貂蝉|吕布|离间|闭月|无双/)
+    }else{
+      assert.doesNotMatch(JSON.stringify(payload),/貂蝉|离间|闭月/)
+    }
     const after=state.stored().game!
     assert.equal(after.players[2].hp,4)
     assert.equal(after.players[4].hp,3)

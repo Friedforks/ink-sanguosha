@@ -1,7 +1,7 @@
 import {heroes} from '../game/catalog'
 import {heroInEdition} from '../game/god-zhaoyun-version'
 import {kingdomHero} from '../game/kingdoms-catalog'
-import {seatHero} from '../game/seat-skills'
+import {modelSkillRoster} from './model-skills'
 import {view,getDecision} from '../game/engine'
 import {humanDecision} from '../game/skill-ui'
 import {journal,type MemoryRow} from '../game/match-memory'
@@ -15,6 +15,7 @@ export function modelTable(g:Game,seat:number,all:boolean,archive:MemoryRow[]=[]
   const timeline=visibleHistory([...archive,...memory.rows],seat,all)
   const kingdom=kingdomPerspective(g,seat,timeline)
   const {events,log,reveals,resolution,resolutionStack,...board}=view(g,seat,all)
+  const roster=modelSkillRoster(g,board.players,seat,timeline)
   const decision=g.decision?.seat===seat ? getDecision(g) : null
   const current=decision ? humanDecision(g,decision).skillUI : undefined
   const draft=g.decision?.seat===seat&&g.phase==='选将'
@@ -31,6 +32,6 @@ export function modelTable(g:Game,seat:number,all:boolean,archive:MemoryRow[]=[]
     ...(kingdom?{kingdomPerspective:kingdom}:{}),
     ...(draft.length?{draft}:{}),
     ...(current && current.mode!=='menu' ? {currentSkill:current} : {}),
-    players:board.players.map(p=>({...p,skills:seatHero(p)?.skills})),
+    players:board.players.map(p=>({...p,skills:roster[p.seat]})),
   }
 }

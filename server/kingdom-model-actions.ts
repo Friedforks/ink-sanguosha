@@ -5,17 +5,14 @@ import { defaultOption } from './room'
 
 type Perspective = ReturnType<typeof kingdomPerspective>
 
-/** Only attach the relation the acting seat can see to a legal target option. */
+/** Seat numbers link legal targets to their skill text, even for identically named players. */
 export function modelOptions(d: DecisionView, perspective?: Perspective) {
   return d.options.map(({ id, label, targetSeat }) => {
-    if (perspective) {
-      // A concealed range skill can offer the target together with revealing its general.
-      const wrapped = /^kgRange:(?:head|deputy):(\d+)$/.exec(id)
-      const seat = targetSeat ?? (wrapped ? Number(wrapped[1]) : undefined)
-      const target = seat === undefined ? undefined : perspective.players.find(p => p.seat === seat)
-      if (target) return { id, label, target }
-    }
-    return { id, label }
+    // A concealed range skill can offer the target together with revealing its general.
+    const wrapped = perspective && /^kgRange:(?:head|deputy):(\d+)$/.exec(id)
+    const seat = targetSeat ?? (wrapped ? Number(wrapped[1]) : undefined)
+    if (seat === undefined) return { id, label }
+    return { id, label, target: { ...perspective?.players.find(p => p.seat === seat), seat } }
   })
 }
 
