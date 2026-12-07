@@ -20,6 +20,8 @@ export type DirectedEffects = {
   to: number
   hits: number
   damage: number
+  alliedHits?: number
+  alliedDamage?: number
   placed: number
   skipped: number
   shortages?: number
@@ -73,6 +75,10 @@ export function countOutcome(g: Game, e: Omit<PublicEvent, 'seq'>) {
       const direction = pair(stats, e.from, e.to)
       direction.hits++
       direction.damage += amount
+      if(g.mode==='kingdoms' && e.from!==e.to && g.players[e.from].role && g.players[e.from].role===g.players[e.to].role){
+        direction.alliedHits=(direction.alliedHits??0)+1
+        direction.alliedDamage=(direction.alliedDamage??0)+amount
+      }
     }
   } else if (e.type === 'death' && actor && e.from !== e.to) actor.kills++
   else if (e.type === 'heal' && actor) actor.healed += amount

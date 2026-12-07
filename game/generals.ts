@@ -28,8 +28,9 @@ function physicals(g:Game,seat:number,s:string){
 
 export function generalOptions(g:Game,seat:number):Option[]{
   const p=g.players[seat];
-  return activeSkills.filter(s=>skill(g,seat,s)&&(!once.includes(s)||!g.turn[s])).filter(s=>{
-    if(s==='苦肉')return true;
+  const replaced:Record<string,string>={界黄盖:'苦肉',界周瑜:'反间',界华佗:'青囊'};
+  return activeSkills.filter(s=>s!==replaced[p.hero]&&skill(g,seat,s)&&(!once.includes(s)||!g.turn[s])).filter(s=>{
+    if(s==='苦肉')return !p.kingdom||p.hp>0;
     const people=targets(g,seat,s,[]);
     if(s==='激将') return !g.turn.failedJijiang && people.length>0 && (g.turn.slashes<1||p.equip.some(id=>g.cards[id].name==='诸葛连弩'))
        && order(g,seat).some(i=>i!==seat&&g.players[i].faction==='蜀');
@@ -45,7 +46,7 @@ export function handleGeneral(g:Game,t:Task):boolean{
     case 'genBuild':{
       const s:string=t.s,ids:number[]=t.ids,chosen:number[]=t.chosen;
       const min=s==='结姻'?2:['仁德','制衡','离间','青囊'].includes(s)?1:0;
-      const max=s==='制衡'?physicals(g,seat,s).length:min;
+      const max=s==='制衡'?Math.min(physicals(g,seat,s).length,p.kingdom?p.maxHp:Infinity):min;
       const needed=s==='离间'?2:['制衡','苦肉'].includes(s)?0:1;
       if(!t.paid&&ids.length<max){
         const choices=physicals(g,seat,s).filter(id=>!ids.includes(id)).map(id=>
@@ -71,7 +72,8 @@ export function handleGeneral(g:Game,t:Task):boolean{
         for(const id of ids){moveToHand(g,to,id);}
         const previous=g.turn.rende??0;
         g.turn.rende=previous+ids.length;
-        if(previous<2&&g.turn.rende>=2)push(g,{k:'heal',from:seat,to:seat,n:1});
+        const threshold=p.kingdom?3:2;
+        if(previous<threshold&&g.turn.rende>=threshold)push(g,{k:'heal',from:seat,to:seat,n:1});
       }else if(s==='反间'){
         ask(g,to,'反间 · 猜测牌的花色',['黑桃','红桃','梅花','方块'].map(suit=>
           opt('suit:'+suit,suit,{k:'guessSuit',seat,to,suit})),{skill:'反间'});
@@ -126,8 +128,16 @@ export function handleGeneral(g:Game,t:Task):boolean{
       ask(g,seat,'观星 · 按摸取先后排列，或将牌置底',choices,{skill:'观星'});break;
     }
     case 'luoshen':
-      ask(g,seat,'是否发动洛神进行判定？',[opt('invoke','洛神 · 判定',{k:'skillEvent',seat,name:'洛神'},{k:'judge',seat,then:{k:'luoshenResult',seat}}),opt('pass','结束洛神')],{skill:'洛神'});break;
+      ask(g,seat,'是否发动洛神进行判定？',[opt('invoke','洛神 · 判定',{k:'skillEvent',seat,name:'洛神'},{k:'judge',seat,then:{k:'luoshenResult',seat}}),
+        opt('pass','结束洛神',...(p.kingdom?[{k:'kgLuoshenEnd',seat}]:[]))],{skill:'洛神'});break;
     case 'luoshenResult':
+      if(p.kingdom){
+        if(t.card!=null&&!red(g,t.card,seat)){
+          if(g.table.includes(t.card)){remove(g,t.card);(p.flags.kgLuoshenReserve??=[]).push(t.card);}
+          push(g,{k:'luoshen',seat});
+        }else push(g,{k:'kgLuoshenEnd',seat});
+        break;
+      }
       if(t.card!=null&&!red(g,t.card,seat)&&g.table.includes(t.card)){moveToHand(g,seat,t.card);push(g,{k:'luoshen',seat});}break;
     default:return false;
   }

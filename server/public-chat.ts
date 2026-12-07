@@ -18,7 +18,7 @@ function publicBoard(room: Room) {
   return {
     phase: board.phase,
     round: board.round,
-    roleCounts: board.roleCounts,
+    mode:board.mode,roleCounts: board.roleCounts,
     draftMode: board.draftMode,
     active: board.active,
     winner: board.winner,
@@ -29,7 +29,7 @@ function publicBoard(room: Room) {
       handCount: p.handCount,
       ...(p.hero
         ? {
-            hero: p.hero,
+            hero: p.hero,...(p.kingdom?{kingdom:p.kingdom}:{}),
             faction: p.faction,
             hp: p.hp,
             maxHp: p.maxHp,

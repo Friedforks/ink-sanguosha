@@ -1,0 +1,17 @@
+.kingdom-pair {position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr}
+.kingdom-half {position:relative;display:grid;place-items:center;min-width:0;overflow:hidden;background:linear-gradient(145deg,#304637,#526655);color:#e2d2ab;font:700 1.25rem KaiTi,serif}
+.kingdom-half + .kingdom-half {border-left:1px solid #c4a778}
+.kingdom-half .portrait {width:100%;height:100%;display:block}
+.kingdom-half.hidden-slot .portrait {filter:saturate(.55) brightness(.74)}
+.kingdom-half small {position:absolute;top:.16rem;right:.15rem;color:#f1ead9;background:#252e26dc;padding:0 .2rem;border-radius:2px;font:600 .6rem/1.35 sans-serif}
+.kingdom-draft {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:.6rem}
+.kingdom-draft-card {display:flex;flex-direction:column;gap:.45rem;justify-content:space-between;background:#f9f4e8;color:#332f26;border:1px solid #b9a482;border-radius:6px;padding:.65rem}
+.kingdom-draft-card header {display:flex;gap:.6rem;align-items:center}
+.kingdom-draft-card header .portrait {width:40px;height:54px;flex:none}
+.kingdom-draft-card header strong,.kingdom-draft-card header small {display:block}
+.kingdom-draft-card header small {font-size:.76rem;color:#5c5949}
+.kingdom-draft-card summary {cursor:pointer;font-size:.9rem}
+.kingdom-draft-card p {font-size:.85rem;margin:.45rem 0;line-height:1.5}
+.kingdom-draft-card button {border:1px solid #4c6247;border-radius:4px;background:#42583e;color:white;padding:.4rem}
+.kingdom-draft-card.unavailable {border-style:dashed}
+.kingdom-draft-card button:disabled {background:#e4ded1;color:#655f53;border-color:#b8b1a3}

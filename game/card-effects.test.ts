@@ -217,7 +217,7 @@ test('逐项核对32种牌的全部108张花色点数，且每个牌名均注册
   }
   assert.equal(expected.length,108);
   assert.deepEqual(deck.map(c=>[c.name,c.suit,c.rank].join('/')).sort(),expected.sort());
-  assert.equal(namesWithBehavior.size,32);assert.deepEqual([...namesWithBehavior].sort(),Object.keys(cardMeta).sort());
+  assert.equal(namesWithBehavior.size,32);assert.deepEqual(namesWithBehavior,new Set(deck.map(card=>card.name)));
 });
 
 test('青龙追击忽略距离，但诸葛亮打出最后一张闪后不再是合法目标',()=>{

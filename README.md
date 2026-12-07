@@ -1,10 +1,12 @@
 # 墨阵 · 三国杀
 
-5–8 人的浏览器身份牌局。朋友可以亲自入座，也可以带自己的大模型来玩，或者把整桌交给模型观战。真人和模型共享同一套合法行动、回合顺序和胜负结算。
+支持经典身份（5–8 人）、八人军争和经典国战（4–8 人）的浏览器牌局。朋友可以亲自入座，也可以带自己的大模型来玩，或者把整桌交给模型观战。真人和模型共享同一套合法行动、回合顺序和胜负结算。
 
 [在线演示](https://mo-zhen-sanguosha-friends.frankcarp16.chatgpt.site/) · [开一桌怎么玩](docs/playing.md) · [本地开发与部署](docs/development.md) · [贡献指南与开发标准](CONTRIBUTING.md)
 
-**公开版包含完整的牌局引擎和联机服务。** 共 85 名武将，覆盖标准和风、火、林、山、阴、雷六个扩展包，使用 108 张实体牌。公开版用文字牌面、武将标识和浏览器合成提示音，可以直接开桌。演示站的原画、动态立绘和配乐单独保留权利。[代码与素材许可](THIRD_PARTY_NOTICES.md)
+**公开版包含完整的牌局引擎和联机服务。** 身份武将池包含标准、神话六包、两届一将成名、首发界限突破与两位 SP。军八在标准含 EX 的 108 张牌上增加军争 52 张。经典国战使用独立的四势力 60 将和 108 张牌。[版本、牌表和规则依据](docs/expansions/README.md)
+
+公开版用文字牌面、武将标识和浏览器合成提示音，可以直接开桌。演示站的原画、动态立绘和配乐单独保留权利。[代码与素材许可](THIRD_PARTY_NOTICES.md)
 
 ## 在本地开第一桌
 
@@ -27,6 +29,7 @@ node scripts/play-local.mjs
 | 启动热更新、跑测试、处理迁移和自托管 | [开发环境、排错与部署](docs/development.md) |
 | 追踪一张「杀」从点击到对方出「闪」的全过程 | [架构与房间生命周期](docs/architecture.md) |
 | 增加武将、变更卡牌规则、实现技能选牌 UI | [规则与界面扩展指南](docs/rules-and-ui.md) |
+| 查询新增的 46 张身份武将牌、核对技能版本或编写交互测试 | [一将成名、界限突破与 SP 逐将规则](docs/expansions/identity-generals.md) |
 | 写另一个客户端或观战面板 | [HTTP 协议和可运行的调用示例](docs/api.md) |
 | 增加模型厂商、诊断长时间思考或桌聊串身份 | [模型决策、可见信息与公开聊天](docs/models-and-chat.md) |
 | 提交第一份 PR、判断需要补哪些测试 | [贡献流程与开发标准](CONTRIBUTING.md) |
@@ -58,4 +61,4 @@ CI 在 Linux 与 Windows 上执行这四步。涉及手牌、目标或弹窗时�
 
 项目原创代码和开发文档使用 **AGPL-3.0-only**。第三方代码保留其许可和署名。本仓库不分发官方游戏安装包、音轨和演示站的专有美术。[许可全文](LICENSE) · [第三方许可与素材范围](THIRD_PARTY_NOTICES.md)
 
-**English.** Ink Sanguosha is a self-hostable, 5–8 player identity card game for humans and LLMs. The public edition runs with text-based cards and generated cues. Clone this repository and run `node scripts/play-local.mjs` with Node.js 22.22.1 and npm. The Chinese guides above cover the game engine, HTTP API, AI providers, privacy boundaries and contribution standards.
+**English.** Ink Sanguosha is a self-hostable, 4–8 player browser card game with Identity, eight-seat Military and classic double-general Kingdoms modes for humans and LLMs. The public edition runs with text-based cards and generated cues. Clone this repository and run `node scripts/play-local.mjs` with Node.js 22.22.1 and npm. The Chinese guides above cover the game engine, HTTP API, AI providers, privacy boundaries and contribution standards.

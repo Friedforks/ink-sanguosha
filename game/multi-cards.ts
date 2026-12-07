@@ -71,7 +71,11 @@ export function cardBatch(g:Game):{ui:MultiCards;task:Task;kind:string}|null {
     case 'genBuild':
       if(first.id.startsWith('add:'))return null // recipient selection after paying the cost
       if(t.s==='结姻'){min=max=3-t.ids.length;label='弃置'}
-      else if(t.s==='仁德'||t.s==='制衡'){min=d.options.some(o=>o.id==='done')?0:1;max=ids.length;label=t.s==='仁德'?'交给':'弃置'}
+      else if(t.s==='仁德'||t.s==='制衡'){
+        min=d.options.some(o=>o.id==='done')?0:1
+        max=t.s==='制衡'&&p.kingdom?Math.min(ids.length,p.maxHp-t.ids.length+1):ids.length
+        label=t.s==='仁德'?'交给':'弃置'
+      }
       else return null
       break
     case 'forestPickCards':

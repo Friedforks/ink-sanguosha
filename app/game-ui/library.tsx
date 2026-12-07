@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { cardMeta, deck, heroes, expansionNames, rulesetName, type Ruleset } from '../../game/catalog'
+import { kingdomHeroes, type KingdomHero } from '../../game/kingdoms-catalog'
+import { mobileIdentityRoster } from '../../game/expansions/identity-mobile.roster'
 import { Heading, Icon, Portrait } from './visuals'
 import CardArt from './card-art'
 import { militaryRules } from '../../game/derived-card-rules'
@@ -8,6 +10,10 @@ import type { Dialog } from './types'
 
 type Open = (value: Dialog) => void
 const packSources = {
+  fame2011:'https://www.sanguosha.com/news/20150423_2773_1118',
+  fame2012:'https://www.sanguosha.com/news/20150723_5319_3515',
+  breakthrough:'https://www.sanguosha.cn/hero-list.html',
+  sp:'https://www.sanguosha.cn/hero-list.html',
   wind:'https://ks3-cn-beijing.ksyun.com/attachment/74ad98665ac744c138ba8c988d85d149#page=10',
   fire:'https://ks3-cn-beijing.ksyun.com/attachment/74ad98665ac744c138ba8c988d85d149#page=14',
   forest:'https://ks3-cn-beijing.ksyun.com/attachment/74ad98665ac744c138ba8c988d85d149#page=16',
@@ -36,15 +42,17 @@ export function Camp({ faction }: { faction: string }) {
 function GeneralCard({
   hero,
   open,
+  kingdoms = false,
 }: {
-  hero: (typeof heroes)[number]
+  hero: (typeof heroes)[number] | KingdomHero
   open: Open
+  kingdoms?: boolean
 }) {
   return (
     <button
       className="general-card"
-      onClick={() => open({ type: 'hero', index: hero.portrait })}
-      aria-label={'查看' + hero.name + '的技能'}
+      onClick={() => open({ type: 'hero', index: hero.portrait, kingdomName: kingdoms ? hero.name : undefined })}
+      aria-label={'查看' + (kingdoms ? '国战' : '') + hero.name + '的技能'}
     >
       <Portrait index={hero.portrait} />
       <span className="general-shade" />
@@ -55,7 +63,7 @@ function GeneralCard({
       <span className="general-caption">
         <span className="general-name">{hero.name}</span>
         <span className="general-title">
-          {titles[hero.name] || hero.skills.map((s) => s.name).join(' · ')}
+          {kingdoms ? hero.hp + ' 阴阳鱼 · ' + hero.skills.map(s=>s.name).join(' · ') : titles[hero.name] || hero.skills.map((s) => s.name).join(' · ')}
         </span>
       </span>
     </button>
@@ -87,7 +95,7 @@ export function Home({
         <div className="campaign-content">
           <div className="campaign-label">
             <span className="label-mark">戰</span>
-            <span>经典身份场</span>
+            <span>身份 · 军八 · 国战</span>
           </div>
           <h2>群雄逐鹿</h2>
           <p>
@@ -119,17 +127,17 @@ export function Home({
       <div className="home-stat">
         <span>
           <Icon name="users" />
-          <strong>5–8</strong> 人对局
+          <strong>4–8</strong> 人对局
         </span>
         <i />
         <span>
           <Icon name="fan" />
-          <strong>{heroes.length}</strong> 位武将
+          <strong>{heroes.length}</strong> 位身份武将
         </span>
         <i />
         <span>
           <Icon name="cards" />
-          <strong>{deck.length}</strong> 张游戏牌
+          <strong>{deck.length} / 160</strong> 张牌堆
         </span>
       </div>
       <section className="featured">
@@ -154,11 +162,12 @@ export function Home({
 }
 export function Library({ open }: { open: Open }) {
   const [faction, setFaction] = useState('全势力')
-  const [pack, setPack] = useState<Ruleset | 'all'>('all')
+  const [pack, setPack] = useState<Ruleset | 'kingdoms'>('all')
   const [query, setQuery] = useState('')
-  const matches = heroes.filter(
+  const kingdoms = pack === 'kingdoms'
+  const pool = kingdoms ? kingdomHeroes : heroes.filter(h => pack === 'all' || h.pack === pack)
+  const matches = pool.filter(
     (h) =>
-      (pack === 'all' || h.pack === pack) &&
       (faction === '全势力' || faction === h.faction) &&
       (h.name + h.skills.map((s) => s.name).join('')).includes(query.trim()),
   )
@@ -173,14 +182,19 @@ export function Library({ open }: { open: Open }) {
       </div>
       <div className="library-tools">
         <label className="pack-filter">
-          <select aria-label="筛选武将版本" value={pack} onChange={e => setPack(e.target.value as Ruleset | 'all')}>
-            <option value="all">全部武将包</option>
+          <select aria-label="筛选武将版本" value={pack} onChange={e => {
+            const selected=e.target.value as Ruleset | 'kingdoms'
+            setPack(selected)
+            if(selected==='kingdoms' && faction==='神')setFaction('全势力')
+          }}>
+            <option value="all">全部身份武将</option>
+            <option value="kingdoms">经典国战 · 四势力基础版</option>
             <option value="standard">标准版</option>
             {Object.keys(expansionNames).map(key => <option key={key} value={key}>{rulesetName(key as Ruleset)}</option>)}
           </select>
         </label>
         <div className="filters">
-          {['全势力', '魏', '蜀', '吴', '群', '神'].map((f) => (
+          {(kingdoms ? ['全势力','魏','蜀','吴','群'] : ['全势力', '魏', '蜀', '吴', '群', '神']).map((f) => (
             <button
               key={f}
               aria-pressed={f === faction}
@@ -203,7 +217,7 @@ export function Library({ open }: { open: Open }) {
       </div>
       <div className="feature-grid catalogue">
         {matches.map((hero) => (
-          <GeneralCard key={hero.name} hero={hero} open={open} />
+          <GeneralCard key={hero.name} hero={hero} open={open} kingdoms={kingdoms} />
         ))}
       </div>
       {!matches.length && (
@@ -212,8 +226,12 @@ export function Library({ open }: { open: Open }) {
     </div>
   )
 }
-export function HeroDetail({ index }: { index: number }) {
-  const h = heroes.find((hero) => hero.portrait === index) || heroes[0]
+export function HeroDetail({ index, kingdomName }: { index: number; kingdomName?:string }) {
+  const h = kingdomName ? kingdomHeroes.find(hero=>hero.name===kingdomName) : heroes.find(hero=>hero.portrait===index)
+  if(!h)return null
+  const identityPack = 'pack' in h ? h.pack : undefined
+  const mobile = identityPack ? mobileIdentityRoster.find(row=>row.entry[1]===h.name) : undefined
+  const source = kingdomName ? 'https://guozhan.sanguosha.com/prince_brand/' : mobile ? 'https://www.sanguosha.cn/index.php/pc/hero-detail-'+mobile.id+'.html' : identityPack && identityPack!=='standard' ? packSources[identityPack] : undefined
   return (
     <div className="hero-detail">
       <div className="hero-art">
@@ -224,10 +242,10 @@ export function HeroDetail({ index }: { index: number }) {
           <Camp faction={h.faction} />
           {factionName[h.faction]}
           <span>·</span>
-          {h.hp} 点体力 <span>·</span> {rulesetName(h.pack)}
+          {h.hp} {kingdomName?'阴阳鱼':'点体力'} <span>·</span> {identityPack ? '身份 · '+rulesetName(identityPack) : '经典国战'}
         </div>
         <h2 id="dialog-title">{h.name}</h2>
-        {h.pack !== 'standard' && <a className="rules-source" href={packSources[h.pack]} target="_blank" rel="noreferrer">查阅此包规则出处 ↗</a>}
+        {source && <a className="rules-source" href={source} target="_blank" rel="noreferrer">{kingdomName?'游卡国战武将图鉴':mobile?'移动版身份场武将图鉴':'查阅此包规则出处'} ↗</a>}
         {h.skills.map((s) => (
           <div className="skill" key={s.name}>
             <h3>{s.name}</h3>
@@ -242,12 +260,20 @@ const guide = [
   {
     icon: 'hall',
     title: '从建房到开战',
-    text: '建房时选择人数和选将方式。标准抽选可用标准 25 将、标准加单包或完整六包。自由选将开放全部武将，主公先选，之后按座次公开锁定，每将限一席。玩家可旁观、亲自落座或带模型入席，坐满后由房主开战。',
+    text: '建房时先选经典身份、八人军争或经典国战。身份场可选标准、神话六包、一将成名、首发界限突破或 SP。自由选将开放全部武将，主公先选，之后按座次公开锁定，每将限一席。玩家可旁观、亲自落座或带模型入席，坐满后由房主开战。',
   },
   {
     icon: 'flag',
     title: '身份与胜负',
     text: '主公开局亮明身份，其他人阵亡时亮身份。反贼和内奸都阵亡，主公与忠臣获胜。主公阵亡时，如果只剩内奸一人存活，内奸获胜，否则反贼获胜。打满 120 轮仍未分胜负则和局。',
+  },
+  {
+    icon:'flag',title:'经典国战 · 四势力基础版',
+    text:'4–8 人，每人私看四名候选，依次锁定同势力的主将和副将。两将均暗置开局，准备阶段或发动技能时可明置。先明置的一方决定势力，超过开局总人数一半时，后来明置者成为各自独立的野心家。场上已确定势力且只剩同一方存活时，该方获胜。',
+  },
+  {
+    icon:'cards',title:'八人军争 · 160 张',
+    text:'主公一人、忠臣两人、反贼四人、内奸一人。108 张标准含 EX 游戏牌加入军争篇 52 张。火杀与雷杀共用出杀次数，酒可加强下一张杀，铁索让属性伤害传导给其他横置角色。',
   },
   {
     icon: 'cards',

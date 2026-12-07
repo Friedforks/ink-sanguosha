@@ -23,6 +23,12 @@ export function seatStatus(g: Game, seat: number, canSeePrivate: boolean): strin
   cardZone('星', f.stars, canSeePrivate)
   cardZone('荣', f.rong, canSeePrivate)
   cardZone('箜声', f.kong, canSeePrivate)
+  cardZone('清俭', f.btReserve, canSeePrivate)
+  cardZone('谦逊', f.btHidden, canSeePrivate)
+  if (f.btSubstitute) status.push('替身 · 未造成伤害的杀可收回')
+  if (f.btNaked) status.push('裸衣 · 杀与决斗伤害增加')
+  if (g.turn.btOath?.[seat] !== undefined) status.push('义绝 · 本回合禁用手牌')
+  if (g.turn.btSilenced?.[seat]) status.push('本回合非锁定技失效')
   if (f.avatars?.length) {
     status.push('化身 · ' + (canSeePrivate ? f.avatars.join('、') : f.avatars.length + ' 张'))
     if (f.avatarHero) status.push('当前化身 · ' + f.avatarHero + '／' + f.avatarSkill)

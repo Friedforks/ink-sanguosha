@@ -30,6 +30,35 @@
   --route: #fff09b;
   --mark: #695c24;
 }
+.ink-fire {
+  --route: #ffab69;
+  --mark: #873c28;
+}
+.ink-thunder {
+  --route: #c3beff;
+  --mark: #514476;
+}
+.ink-route.ink-fire .route-line,
+.ink-route.ink-thunder .route-line {
+  stroke-width: 3.6;
+}
+.ink-route.ink-thunder .route-line {
+  stroke-dasharray: 10 4 2 4;
+}
+.round-seat.marked.ink-fire .seat-frame,
+.round-seat.marked.ink-thunder .seat-frame {
+  box-shadow: 0 0 0 2px var(--mark), 0 0 0 4px var(--route);
+}
+.elemental-heading > strong, .elemental-heading > small {
+  color: var(--route);
+}
+.round-board .seat-effect.impact-fire { background: #8c3929; }
+.round-board .seat-effect.impact-thunder { background: #514079; }
+@media (prefers-reduced-motion: no-preference) {
+  .ink-route.ink-fire .route-line,
+  .ink-route.ink-thunder .route-line { animation: route-emerge .32s ease-out; }
+}
+.reduce-motion .ink-route .route-line { animation: none; }
 .ink-arrows {
   position: absolute;
   pointer-events: none;

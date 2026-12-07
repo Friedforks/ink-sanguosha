@@ -2,6 +2,12 @@ export const roles = ['主公', '忠臣', '反贼', '内奸'] as const
 export type Role = (typeof roles)[number]
 export type RoleCounts = Record<Role, number>
 export type DraftMode = 'random' | 'free'
+export type TableMode = 'identity' | 'military8' | 'kingdoms'
+export const tableModes = { identity:'经典身份', military8:'八人军争', kingdoms:'经典国战' } as const
+
+export function validModeSize(mode: TableMode, size: number) {
+  return Number.isInteger(size) && (mode === 'military8' ? size === 8 : size >= (mode === 'kingdoms' ? 4 : 5) && size <= 8)
+}
 
 const composition: Record<number, RoleCounts> = {
   5: { 主公: 1, 忠臣: 1, 反贼: 2, 内奸: 1 },

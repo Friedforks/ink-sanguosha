@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {heroes,heroesForRuleset,standardHeroes,type Ruleset} from '../game/catalog'
+import {mythologyHeroes as heroes,heroesForRuleset,standardHeroes,type Ruleset} from '../game/catalog'
 import {act,createGame,getDecision,view} from '../game/engine'
 import {humanDecision} from '../game/skill-ui'
 import type {DecisionView} from '../game/skill-ui'

@@ -1,3 +1,4 @@
+import {identityResponse} from './expansions/identity-mobile';
 import {stealAfterDamage,recoverEquipment} from './expansions/thunder-gods';
 import {noResponse,thunderDamage} from './expansions/thunder';
 import {addToHand, ask, discard, draw, emit, label, log, opt, order, push, random, red, remove, skill, takeTop } from './shared';
@@ -8,6 +9,10 @@ import { armyDamage,dragonNature } from './expansions/shadow-gods';
 import { survivesWounds, windDying, windPreDamage, windResponse, wounds } from './expansions/wind';
 import {cardMeta} from './catalog';
 import {spreadElement} from './military';
+import {slashNature} from './military-deck';
+import {breakthroughAfterDamage} from './expansions/mobile-breakthrough';
+import {kingdomCounterOptions} from './kingdoms-cards';
+import { hasPrinted, kingdomDyingSkills, scheduleKingdomSkill } from './kingdoms-generals';
 import {forestSourceDamage} from './forest';
 import {onGodDeath,divineWeather,divineBattleDamage} from './expansions/fire-forest-gods';
 import { openPlay, recordResponse, targetResult } from './resolution';
@@ -24,30 +29,49 @@ function answer(g:Game,t:Task){
   if(noResponse(g,t)){push(g,...t.failure);return;}
   const seat:number=t.seat,p=g.players[seat],name:string=t.name;
   if(!p?.alive||(name==='杀'&&seat===g.active&&g.turn.tianyi==='lost'&&t.success.some((s:Task)=>s.k==='cardFollowSlash'))){push(g,...t.failure);return;}
-  const handLocked=g.turn.xiongluanTo===seat;
+  if(name==='杀'&&seat===g.active&&g.turn.mobileUseNoSlash&&t.useSlashTo!==undefined){push(g,...t.failure);return;}
+  const build=()=>responseOptions(g,t);
+  const options=build();
+  options.push(...kingdomRevealOptions(g,seat,options,build));
+  if(!options.length){push(g,...t.failure);return;}
+  options.push(opt('pass','放弃响应',...t.failure));
+  ask(g,seat,t.prompt??('请打出'+name),options,t.assist?{skill:t.assist}:undefined);
+  if(name==='无懈可击'||name==='桃')g.decision!.privateResponse=true;
+}
+function responseOptions(g:Game,t:Task):Option[]{
+  const seat:number=t.seat,p=g.players[seat],name:string=t.name;
+  const handLocked=g.turn.xiongluanTo===seat||g.turn.btOath?.[seat]!==undefined;
   const options:Option[]=handLocked?[]:windResponse(g,t);
+  if(!handLocked)options.push(...identityResponse(g,t));
   options.push(...soulOptions(g,seat,{...t,handLocked}));
   for(const id of [...p.hand,...p.equip]){
     const c=g.cards[id],hand=p.hand.includes(id);
-    if(hand && g.turn.xiongluanTo===seat)continue;
+    if(hand && handLocked)continue;
+    if(hand && name==='无懈可击' && c.name==='无懈可击·国'){
+      options.push(...kingdomCounterOptions(g,t,id));
+      continue;
+    }
     const wushen=hand&&skill(g,seat,'武神')&&effectiveSuit(g,seat,id)==='红桃';
     const dragon=hand&&dragonNature(g,seat,[id]);
-    const native=hand&&!wushen&&!dragon&&c.name===name;
+    const native=hand&&!wushen&&!dragon&&(c.name===name||name==='杀'&&!!slashNature(c.name));
+    const wineSelf=hand&&!wushen&&!dragon&&name==='桃'&&t.dyingSeat===seat&&c.name==='酒'&&!skill(g,seat,'禁酒');
+    if(wineSelf)options.push(opt('card:'+id,label(g,id)+' · 自救',{k:'payResponse',req:{...t,name:'酒'},ids:[id]}));
     let converted='';
     if(name==='杀'){
+      if(hand&&c.name==='酒'&&skill(g,seat,'禁酒'))converted='禁酒';
       if(wushen)converted='武神';
       if(dragon)converted='龙怒';
-      if(skill(g,seat,'武圣')&&red(g,id))converted='武圣';
+      if(skill(g,seat,'武圣')&&(!p.kingdom||hand)&&red(g,id))converted='武圣';
       if(skill(g,seat,'龙胆')&&hand&&c.name==='闪')converted='龙胆';
     }else if(name==='闪'){
-      if(skill(g,seat,'龙胆')&&hand&&c.name==='杀')converted='龙胆';
+      if(skill(g,seat,'龙胆')&&hand&&(c.name==='杀'||slashNature(c.name)))converted='龙胆';
       if(skill(g,seat,'倾国')&&hand&&!red(g,id))converted='倾国';
     }else if(name==='无懈可击'&&hand&&skill(g,seat,'看破')&&!red(g,id))converted='看破';
     else if(name==='桃'&&skill(g,seat,'急救')&&g.active!==seat&&red(g,id))converted='急救';
     if(name==='桃'&&hand&&t.dyingSeat===seat&&skill(g,seat,'酒池')&&c.suit==='黑桃')
       options.push(opt('jiuchi:'+id,'酒池 · '+label(g,id)+' 作酒自救',{k:'payResponse',req:{...t,name:'酒'},ids:[id],skill:'酒池'}));
     if(t.useSlashTo!==undefined&&!canSlash(g,seat,t.useSlashTo,[id]))continue;
-    if(native||converted)options.push(opt('card:'+id,(native?'':converted+' · ')+label(g,id),{k:'payResponse',req:t,ids:[id],skill:native?'':converted}));
+    if(native||converted)options.push(opt((wineSelf?'jijiu:':'card:')+id,(native?'':converted+' · ')+label(g,id),{k:'payResponse',req:t,ids:[id],skill:native?'':converted}));
   }
   if(!handLocked&&name==='杀'&&p.hand.length>=2&&p.equip.some(id=>g.cards[id].name==='丈八蛇矛'))
     options.push(opt('spear','丈八蛇矛 · 两张手牌当杀',{k:'spearPayment',req:t,ids:[]}));
@@ -63,59 +87,92 @@ function answer(g:Game,t:Task){
     if(allies.length)options.push(opt('lord',lordSkill+' · 请同势力响应',{k:'skillEvent',seat,name:lordSkill},
       {k:'lordAssist',seat,name,allies,success:t.success,failure:[{...t,triedLord:true}],playId:t.playId,targetKey:t.targetKey}));
   }
-  if(!options.length){push(g,...t.failure);return;}
-  options.push(opt('pass','放弃响应',...t.failure));
-  ask(g,seat,t.prompt??('请打出'+name),options,t.assist?{skill:t.assist}:undefined);
-  if(name==='无懈可击'||name==='桃')g.decision!.privateResponse=true;
+  return options;
+}
+
+function canUseKingdomAfterSkill(g:Game,t:Task,name:string){
+  const source=t.from==null?undefined:g.players[t.from];
+  if(name==='奸雄')return (t.physicals?.length?t.physicals:[t.card]).some((id:number)=>g.table.includes(id));
+  if(name==='反馈')return !!source?.alive&&!!(source.equip.length||source.hand.length);
+  return name!=='刚烈'||!!source?.alive;
 }
 
 function afterDamage(g:Game,t:Task){
   const to:number=t.to,from:number|null=t.from,p=g.players[to];
   if(!p.alive)return;
-  mountainInjured(g,t);shadowHurt(g,t);
+  if(!t.afterSkill){mountainInjured(g,t);shadowHurt(g,t);}
+  if(p.kingdom&&!t.afterSkill){
+    const eligible=['奸雄','反馈','刚烈','节命','放逐','遗计'].filter(name=>(skill(g,to,name)||hiddenKingdomSlot(g,to,name))&&canUseKingdomAfterSkill(g,t,name))
+    if(eligible.length>1){
+      const options=eligible.map(name=>{
+        const hidden=hiddenKingdomSlot(g,to,name)
+        const tasks=eligible.filter(other=>other!==name).map(afterSkill=>({...t,k:'kgAfterSkill',afterSkill}))
+        return opt(hidden??'skill:'+name,'先结算'+name,{...t,k:'kgAfterSkill',afterSkill:name},...tasks)
+      })
+      ask(g,to,'受到伤害后 · 选择先结算的技能',[...options,opt('pass','本次均不发动')])
+      if(eligible.some(name=>hiddenKingdomSlot(g,to,name)))g.decision!.privateToActor=true
+    }else if(eligible.length)push(g,{...t,k:'kgAfterSkill',afterSkill:eligible[0]})
+    return;
+  }
+  const handles=(name:string)=>(skill(g,to,name)||t.afterSkill===name&&!!hiddenKingdomSlot(g,to,name))&&(!t.afterSkill||t.afterSkill===name);
+  if(breakthroughAfterDamage(g,t))return;
   const attacker=from==null?undefined:g.players[from];
   const cards:number[]=(t.physicals?.length?t.physicals:t.card==null?[]:[t.card]).filter((id:number)=>g.table.includes(id));
-  if(skill(g,to,'奸雄')&&cards.length){
+  if(handles('奸雄')&&cards.length){
     ask(g,to,'是否以奸雄获得伤害牌？',[opt('invoke','奸雄 · 获得'+cards.map(id=>label(g,id)).join('、'),{k:'skillEvent',seat:to,name:'奸雄'},{k:'moveHand',to,cards}),opt('pass','放弃发动')],{skill:'奸雄',revealed:cards});
-  }else if(skill(g,to,'反馈')&&attacker?.alive&&(attacker.hand.length||attacker.equip.length)){
+  }else if(handles('反馈')&&attacker?.alive&&(attacker.hand.length||attacker.equip.length)){
     const announcement={k:'skillEvent',seat:to,to:from,name:'反馈'};
     const options=attacker.equip.map(id=>opt('equip:'+id,'反馈 · '+label(g,id),announcement,{k:'moveHand',to,card:id}));
     if(attacker.hand.length)options.unshift(opt('hand','反馈 · 随机手牌',announcement,{k:'feedback',to,from}));
     ask(g,to,'反馈 · 选择伤害来源的一张牌',[...options,opt('pass','放弃发动')],{skill:'反馈'});
-  }else if(skill(g,to,'刚烈')&&attacker?.alive){
+  }else if(handles('刚烈')&&attacker?.alive){
     ask(g,to,'是否发动刚烈？',[opt('invoke','刚烈 · 判定',{k:'skillEvent',seat:to,to:from,name:'刚烈'},{k:'judge',seat:to,then:{k:'ganglie',to,from}}),opt('pass','放弃发动')],{skill:'刚烈'});
-  }else if(skill(g,to,'节命')){
+  }else if(handles('节命')){
     push(g,...Array.from({length:t.n},()=>({k:'fireJieming',seat:to})));
-  }else if(skill(g,to,'放逐')){
+  }else if(handles('放逐')){
     push(g,{k:'forestExile',seat:to});
-  }else if(skill(g,to,'归心')){
+  }else if(handles('归心')){
     push(g,...Array.from({length:t.n},()=>({k:'godsReturn',seat:to})));
-  }else if(skill(g,to,'遗计')){
+  }else if(handles('遗计')){
     push(g,...Array.from({length:t.n},()=>({k:'yiji',seat:to})));
   }
+  if(t.afterSkill)bindKingdomDeclaration(g,to,t.afterSkill)
 }
 
+import { bindKingdomDeclaration, kingdomBurial, kingdomWinner, kingdomRevealOptions, showKingdom, hiddenKingdomSlot } from './kingdoms';
 function checkDeath(g:Game,t:Task){
   const p=g.players[t.to];
   if(!p.alive||p.hp>0&&!t.direct)return;
   const nightmare=skill(g,t.to,'武魂');
   if(t.from!=null&&t.from!==t.to&&skill(g,t.from,'连破'))g.turn.consecutive=[...new Set([...(g.turn.consecutive??[]),t.from])];
-  mountainDeath(g,t.to,t.from);
   if(t.reviewGift!==undefined)push(g,{k:'shadowReward',seat:t.reviewGift});
+  if(p.kingdom)showKingdom(g,t.to,['head','deputy'],true);
+  const deathOrder=p.kingdom?order(g,g.active):[];
+  const sever=p.kingdom&&t.from!=null&&skill(g,t.to,'断肠');
+  mountainDeath(g,t.to,t.from);
   p.alive=false;
   onGodDeath(g,t.to);
   for(const id of [...wounds(g,t.to)])discard(g,id);
   emit(g,{type:'death',from:t.from??undefined,to:t.to,label:'阵亡'});
   log(g,p.name+'（'+p.hero+'）阵亡，身份为'+p.role+'。');
   const survivors=g.players.filter(s=>s.alive);
-  if(p.role==='主公'){
+  if(g.mode==='kingdoms')kingdomWinner(g);
+  else if(p.role==='主公'){
     g.winner=survivors.length===1&&survivors[0].role==='内奸'?'内奸':'反贼';
   }else if(!survivors.some(s=>s.role==='反贼'||s.role==='内奸')){
     g.winner='主公与忠臣';
   }
   if(g.winner){for(const id of [...p.hand,...p.equip,...p.judge])discard(g,id);log(g,g.winner+' 获胜。');return;}
-  const heir=order(g,g.active).find(i=>skill(g,i,'行殇'));
   push(g,{...t,k:'forestBurial'});
+  if(p.kingdom){
+    for(const i of deathOrder.reverse()){
+      if(i===t.to){if(sever)push(g,{k:'kgSever',seat:i,to:t.from});continue;}
+      if(p.hand.length+p.equip.length)scheduleKingdomSkill(g,i,'行殇',{to:t.to});
+      kingdomDyingSkills(g,t.to,t.from,true,i);
+    }
+    return;
+  }
+  const heir=order(g,g.active).find(i=>skill(g,i,'行殇'));
   if(heir!==undefined)push(g,{k:'forestInheritance',seat:heir,to:t.to});
   if(nightmare)push(g,{k:'windNightmare',seat:t.to});
 }
@@ -124,6 +181,7 @@ function bury(g:Game,t:Task){
   for(const id of [...p.hand,...p.equip,...p.judge])discard(g,id);
   const killer=t.from==null?undefined:g.players[t.from];
   if(!killer?.alive)return;
+  if(g.mode==='kingdoms'){kingdomBurial(g,t.to,t.from);return;}
   if(p.role==='反贼'){log(g,killer.name+' 击杀反贼，摸三张牌。');draw(g,t.from,3);}
   if(p.role==='忠臣'&&killer.role==='主公'){
     log(g,'主公击杀忠臣，弃置所有手牌和装备。');
@@ -136,7 +194,13 @@ export function handleReaction(g:Game,t:Task):boolean{
   switch(t.k){
     case 'forestBurial':bury(g,t);break;
     case 'forestDeath':checkDeath(g,t);break;
-    case 'forestSourceDamage':forestSourceDamage(g,t);break;
+    case 'forestSourceDamage':
+      forestSourceDamage(g,t);
+      if(t.from!=null && t.name==='杀' && !t.chain && !t.transferred && g.players[t.to].alive){
+        if(g.players[t.from].equip.some(id=>g.cards[id].name==='三尖两刃刀'))push(g,{k:'kingdomTrident',from:t.from,to:t.to});
+        if(g.players[t.to].equip.length)scheduleKingdomSkill(g,t.from,'狂斧',{to:t.to});
+      }
+      break;
     case 'response':answer(g,t);break;
     case 'spearPayment':{
       const req:Task=t.req, ids:number[]=t.ids;
@@ -161,7 +225,8 @@ export function handleReaction(g:Game,t:Task):boolean{
       if(req.name==='杀'&&req.seat===g.active&&g.phase==='出牌阶段')g.turn.usedSlashDuringPlay=true;
       const halberd=req.useSlashTo!==undefined&&ids.length===1&&(t.bluffHalberd||p.hand.length===1&&p.hand[0]===ids[0])
         &&p.equip.some(id=>g.cards[id].name==='方天画戟');
-      const responseNature=t.soulNature??(req.name==='杀'?dragonNature(g,req.seat,ids):undefined);
+      const nativeNature=!t.skill&&!t.alreadyRevealed&&ids.length===1?slashNature(g.cards[ids[0]].name):undefined;
+      const responseNature=t.soulNature??(req.name==='杀'?dragonNature(g,req.seat,ids)??nativeNature:undefined);
       const follow:Task[]=paidNext(req.success,ids,black,req.seat).map(task=>({...task,halberd,responseNature}));
       if(rescueId!==undefined){
         const i=follow.findIndex(step=>step.k==='heal');
@@ -173,7 +238,7 @@ export function handleReaction(g:Game,t:Task):boolean{
       push(g,...shadow.before,...follow,...ids.map(card=>({k:'finishCard',card})),...shadow.after,{k:'shadowFinishResponse',seat:req.seat,name:req.name,ids});
       if(req.name==='无懈可击'&&skill(g,req.seat,'无谋'))push(g,{k:'godsRash',seat:req.seat});
       if(req.name==='闪'&&skill(g,req.seat,'雷击'))push(g,{k:'windLightning',seat:req.seat});
-      if(req.name==='无懈可击'&&skill(g,req.seat,'集智'))
+      if(req.name==='无懈可击'&&(!p.kingdom||!t.skill)&&skill(g,req.seat,'集智'))
         ask(g,req.seat,'是否发动集智摸一张牌？',[opt('invoke','发动集智',{k:'skillEvent',seat:req.seat,name:'集智'},{k:'draw',seat:req.seat,n:1}),opt('pass','放弃发动')],{skill:'集智'});
       for(const id of ids){remove(g,id);g.table.push(id);}
       if(!t.alreadyRevealed)revealUse(g,'respond',req.seat,req.name,ids,t.skill,responseNature);
@@ -199,22 +264,24 @@ export function handleReaction(g:Game,t:Task):boolean{
       if(id===undefined){g.winner='和局';log(g,'无牌可供判定，本局和局。');break;}
       g.table.push(id);log(g,g.players[seat].name+' 的判定牌为 '+label(g,id)+'。');
       const group=reveal(g,'judge',judgmentName(t.then),[id],{seat,note:'翻开牌堆顶的判定牌'});
-      push(g,{k:'rejudge',seat,card:id,then:t.then,group,judges:order(g,g.active).filter(i=>skill(g,i,'鬼才')||skill(g,i,'鬼道'))});break;
+      push(g,{k:'rejudge',seat,card:id,then:t.then,group,judges:order(g,g.active).filter(i=>skill(g,i,'鬼才')||skill(g,i,'鬼道')||hiddenKingdomSlot(g,i,'鬼才')||hiddenKingdomSlot(g,i,'鬼道'))});break;
     }
     case 'rejudge':{
       const judges:number[]=t.judges;
       if(!judges.length){push(g,{k:'judged',seat,card:t.card,then:t.then,group:t.group});break;}
       const j=judges[0],next={...t,judges:judges.slice(1)};
-      if(skill(g,j,'鬼道')){
+      const hidden=hiddenKingdomSlot(g,j,'鬼才')??hiddenKingdomSlot(g,j,'鬼道')
+      const reveal=hidden?[{k:'kgShow',seat:j,slots:[hidden]}]:[]
+      if(skill(g,j,'鬼道')||hiddenKingdomSlot(g,j,'鬼道')){
         const cards=[...g.players[j].hand,...g.players[j].equip].filter(id=>!red(g,id,j));
         if(!cards.length){push(g,next);break;}
         ask(g,j,'鬼道 · 是否以黑色牌替换 '+label(g,t.card)+'？',[opt('pass','保留判定牌',next),...cards.map(id=>opt('card:'+id,label(g,id),
-          {k:'windReplaceJudge',seat:j,card:id,prev:t.card,next:{...next,card:id}}))],{skill:'鬼道',revealed:[t.card]});break;
+          ...reveal,{k:'windReplaceJudge',seat:j,card:id,prev:t.card,next:{...next,card:id}}))],{skill:'鬼道',revealed:[t.card]});if(hidden)g.decision!.privateToActor=true;break;
       }
       if(!g.players[j].hand.length){push(g,next);break;}
       ask(g,j,'鬼才 · 是否替换 '+label(g,t.card)+'？',[
         opt('pass','保留判定牌',next),
-        ...g.players[j].hand.map(id=>opt('card:'+id,'改判 · '+label(g,id),{k:'replaceJudge',seat:j,card:id,prev:t.card,next:{...next,card:id}}))],{skill:'鬼才',revealed:[t.card]});break;
+        ...g.players[j].hand.map(id=>opt('card:'+id,(hidden?'明置鬼才 · ':'改判 · ')+label(g,id),...reveal,{k:'replaceJudge',seat:j,card:id,prev:t.card,next:{...next,card:id}}))],{skill:'鬼才',revealed:[t.card]});if(hidden)g.decision!.privateToActor=true;break;
     }
     case 'replaceJudge':
       reveal(g,'replace',judgmentName(t.next.then),[t.prev,t.card],{seat:t.next.seat,group:t.next.group,captions:['原判定','新判定'],note:g.players[seat].name+' 发动鬼才'});
@@ -245,8 +312,26 @@ export function handleReaction(g:Game,t:Task):boolean{
       const from=t.from!=null&&g.players[t.from]?.alive?t.from:null;
       const base=t.windAmount??(Number(t.n??1)+(damage&&!t.chain&&from===g.active&&g.turn.luoyi&&['杀','决斗'].includes(t.name)?1:0));
       if(damage&&windPreDamage(g,t,base))break;
-      const n=damage?divineWeather(g,t,base):base;
+      let n=damage?divineWeather(g,t,base):base;
+      const attacker=from==null?undefined:g.players[from].kingdom;
+      if(n>0 && damage && attacker && (!attacker.headShown||!attacker.deputyShown) && hasPrinted(g,t.to,'名士')){
+        if(!t.mingshiChecked && hiddenKingdomSlot(g,t.to,'名士')){
+          push(g,{k:'kgTriggerWindow',seat:t.to,skills:['名士']},{...t,windPassed:true,mingshiChecked:true});break;
+        }
+        if(skill(g,t.to,'名士')){
+          emit(g,{type:'skill',from:t.to,label:'名士'});
+          if(--n<=0){targetResult(g,t.playId,t.targetKey,'prevented','名士防止伤害',t.to);break;}
+        }
+      }
       if(!n){targetResult(g,t.playId,t.targetKey,'prevented','大雾防止伤害',t.to);break;}
+      if(damage&&!t.ignoreArmor&&!g.turn.noArmor?.includes(t.to)){
+        const armor=p.equip.map(id=>g.cards[id].name);
+        if(t.nature==='fire'&&armor.includes('藤甲')){
+          n++;emit(g,{type:'equip',from:t.to,label:'藤甲'});
+        }else if(n>1&&armor.includes('白银狮子')){
+          n=1;emit(g,{type:'equip',from:t.to,label:'白银狮子'});
+        }
+      }
       const bone=damage&&from!==null&&skill(g,from,'狂骨')&&distance(g,from,t.to)<=1;
       p.hp-=n;
       if(damage&&skill(g,t.to,'忍戒'))p.flags.endurance=(p.flags.endurance??0)+n;
@@ -258,12 +343,17 @@ export function handleReaction(g:Game,t:Task):boolean{
         emit(g,{type:'skill',from:t.to,to:from,label:'武魂',amount:n});
       }
       emit(g,{type:damage?'damage':'status',from:from??undefined,to:t.to,label:damage?(t.name??'伤害'):'失去体力',amount:n,
+        ...(damage&&t.nature?{nature:t.nature,chainOrigin:t.chain?t.chainOrigin:undefined}:{}),
         ...(t.playId===undefined?{}:{playId:t.playId,targetKey:t.targetKey})});
       if(damage)targetResult(g,t.playId,t.targetKey,'hit','受到'+n+'点伤害',t.to,from);
       log(g,p.name+(damage?' 受到'+(from==null?'无来源':g.players[from].name+'造成的'):' 失去')+n+(damage?'点伤害':'点体力')+'（'+p.hp+'/'+p.maxHp+'）。');
       if(damage){spreadElement(g,t,n);push(g,{...t,k:'forestSourceDamage',from,n},{...t,k:'afterDamage',from,n});}
       if(bone && g.players[from!].hp<g.players[from!].maxHp)push(g,{k:'skillEvent',seat:from,name:'狂骨'},{k:'heal',to:from,n,from});
       if(p.hp<=0){
+        if(p.kingdom){
+          push(g,{k:'kgDyingStart',to:t.to,from,damage,reviewGift:t.reviewGift});
+          break;
+        }
         if(windDying(g,{k:'dying',to:t.to,from,reviewGift:t.reviewGift,savers:order(g,g.active)}))break;
         emit(g,{type:'dying',from:from??undefined,to:t.to,label:'濒死'});
         log(g,p.name+' 进入濒死状态，依次求桃。');
@@ -271,6 +361,28 @@ export function handleReaction(g:Game,t:Task):boolean{
         push(g,{k:'dying',to:t.to,from,reviewGift:t.reviewGift,savers:order(g,g.active)});
       }
       break;
+    }
+    case 'kgDyingStart':{
+      const p=g.players[t.to];
+      if(!p.alive||p.hp>0)break;
+      const original={k:'dying',to:t.to,from:t.from,reviewGift:t.reviewGift,savers:order(g,g.active),kingdomDying:true,damage:t.damage};
+      if(!windDying(g,original))push(g,{k:'kgDyingAnnounce',original});
+      break;
+    }
+    case 'kgDyingAnnounce':{
+      const original:Task=t.original, {from,to}=original;
+      const p=g.players[to];
+      if(!p.alive||p.hp>0)break;
+      emit(g,{type:'dying',from:from??undefined,to,label:'濒死'});
+      log(g,p.name+' 进入濒死状态，依次求桃。');
+      push(g,{k:'kgTriggerWindow',seat:g.active,skills:['完杀']},{k:'kgStartSaves',original});
+      if(original.damage)kingdomDyingSkills(g,to,from,false);
+      break;
+    }
+    case 'kgStartSaves':{
+      if(g.players[t.original.to].hp>0)break;
+      if(skill(g,g.active,'完杀'))emit(g,{type:'skill',from:g.active,to:t.original.to,label:'完杀'});
+      push(g,t.original);break;
     }
     case 'dying':{
       const to:number=t.to,p=g.players[to],savers:number[]=t.savers;
@@ -282,6 +394,10 @@ export function handleReaction(g:Game,t:Task):boolean{
       }
       push(g,{k:'response',seat:saver,name:'桃',dyingSeat:to,prompt:'是否救 '+p.name+'（体力 '+p.hp+'）？',
         success:[...(bonus?[{k:'skillEvent',seat:to,to:saver,name:'救援'}]:[]),{k:'heal',to,from:saver,n:bonus?2:1},t],failure:[{...t,savers:savers.slice(1)}]});break;
+    }
+    case 'kgAfterSkill':{
+      if(!g.players[t.to].alive||!canUseKingdomAfterSkill(g,t,t.afterSkill))break
+      afterDamage(g,t);break
     }
     case 'afterDamage':afterDamage(g,t);break;
     case 'feedback':{
@@ -301,9 +417,11 @@ export function handleReaction(g:Game,t:Task):boolean{
       ask(g,seat,'刚烈 · 选择第 '+(ids.length+1)+' 张手牌',g.players[seat].hand.filter(id=>!ids.includes(id)).map(id=>opt('card:'+id,label(g,id),{...t,ids:[...ids,id]})),{skill:'刚烈',selectedCards:ids});break;
     }
     case 'yiji':
-      if(g.players[seat].alive)ask(g,seat,'是否发动遗计？',[opt('invoke','遗计 · 摸两张牌',{k:'yijiDraw',seat}),opt('pass','放弃发动')],{skill:'遗计'});break;
+      if(g.players[seat].alive)ask(g,seat,'是否发动遗计？',[opt('invoke',g.players[seat].kingdom?'遗计 · 查看并分配两张牌':'遗计 · 摸两张牌',{k:'yijiDraw',seat}),opt('pass','放弃发动')],{skill:'遗计'});
+      bindKingdomDeclaration(g,seat,'遗计');break;
     case 'yijiDraw':
       emit(g,{type:'skill',from:seat,label:'遗计'});
+      if(g.players[seat].kingdom){push(g,{k:'kgYijiLook',seat});break;}
       push(g,{k:'yijiGive',seat,ids:draw(g,seat,2)});break;
     case 'yijiGive':{
       const ids=(t.ids as number[]).filter(id=>g.players[seat].hand.includes(id));

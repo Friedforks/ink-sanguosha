@@ -1,3 +1,4 @@
+import { kingdomCardMeta } from '../../game/kingdoms-catalog'
 import { cardMeta } from '../../game/catalog'
 import { militaryRules } from '../../game/derived-card-rules'
 import { seatHero } from '../../game/seat-skills'
@@ -151,7 +152,7 @@ export function CardDetail({
             aria-hidden="true"
           >
             <span className="printed-top">
-              <i>{Object.hasOwn(militaryRules,catalogName)?'技能衍生':'标准版'}</i>
+              <i>{Object.hasOwn(kingdomCardMeta,catalogName)?'国战专属':Object.hasOwn(militaryRules,catalogName)?'军争篇':'标准版'}</i>
               <i>{info.type}</i>
             </span>
             <CardArt
@@ -333,10 +334,11 @@ export function PlayerDetail({
           <div className="eyebrow">
             <span />第 {seat + 1} 席 · {player.name}
           </div>
-          <h2 id="dialog-title">{hero?.name || '待选武将'}</h2>
+          <h2 id="dialog-title">{hero?.name || (player.kingdom?'双将暗置':'待选武将')}</h2>
           <div className="dossier-facts">
             {hero && <Camp faction={player.faction || hero.faction} />}
-            <b>{player.role || '身份未亮明'}</b>
+            <b>{player.role || (player.kingdom?'势力未确定':'身份未亮明')}</b>
+            {player.kingdom&&<span>主将{player.kingdom.headShown?'已明置':'暗置'} · 副将{player.kingdom.deputyShown?'已明置':'暗置'}</span>}
             <span>{playerState(player, room)}</span>
           </div>
           <p>

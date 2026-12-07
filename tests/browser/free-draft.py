@@ -32,13 +32,13 @@ def verify(url):
                     role+' '+str(count) for role,count in zip(['主公','忠臣','反贼','内奸'],counts)]
             dialog.get_by_role('button',name='5 人',exact=True).click()
             dialog.get_by_label('选将方式').select_option('free')
-            expect(dialog.get_by_text('开放标准与风、火、林、山、阴、雷全部',exact=False)).to_contain_text('85')
+            expect(dialog.get_by_text('开放当前全部',exact=False)).to_contain_text('131')
             expect(dialog.locator('input[name=ruleset]')).to_have_count(0)
             dialog.locator('input[required]').first.fill('澄江')
             with home.expect_response(lambda r:r.url.endswith('/api/table') and r.request.post_data_json.get('op')=='create') as created:
                 dialog.locator('button[type=submit]').click()
             room=created.value.json()['room'];code=room['code']
-            assert room['ruleset']=='expansion' and room['draftMode']=='free'
+            assert room['ruleset']=='all' and room['draftMode']=='free'
             expect(home.get_by_label('全桌身份构成')).to_contain_text('反贼 2')
             for seat,ctx in enumerate(contexts[:5]):
                 if seat: table(url,ctx,'join',code,name='来客'+str(seat))
@@ -49,7 +49,7 @@ def verify(url):
             actor=contexts[lord].new_page()
             actor.goto(url+'/?room='+code)
             picker=actor.get_by_label('全武将自由选将')
-            expect(picker.get_by_role('status')).to_contain_text('85')
+            expect(picker.get_by_role('status')).to_contain_text('131')
             expect(actor.get_by_label('全桌身份构成')).to_contain_text('内奸 1')
             actor.set_viewport_size({'width':360,'height':740})
             search=picker.get_by_label('搜索可选武将')
@@ -74,7 +74,7 @@ def verify(url):
             nxt=(lord+1)%5
             next_view=contexts[nxt].new_page(); next_view.goto(url+'/?room='+code)
             next_picker=next_view.get_by_label('全武将自由选将')
-            expect(next_picker.get_by_role('status')).to_contain_text('84')
+            expect(next_picker.get_by_role('status')).to_contain_text('130')
             expect(next_picker.get_by_role('button',name='查看神赵云',exact=True)).to_have_count(0)
             next_picker.get_by_label('搜索可选武将').fill('张辽')
             next_picker.get_by_role('button',name='查看张辽',exact=True).click()

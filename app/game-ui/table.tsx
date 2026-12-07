@@ -4,6 +4,9 @@ import { Endgame } from './endgame'
 import { DraftPicker, IdentityComposition } from './draft-picker'
 import { RoundTable, Timer, useDecisionSeconds } from './round-table'
 import { BatchProgress, useCardBatch } from './multi-card-picker'
+import {KingdomDraft} from './kingdom-table'
+import {seatHero} from '../../game/seat-skills'
+import {tableModes} from '../../game/room-rules'
 import { heroes, rulesetName } from '../../game/catalog'
 import { HandCard, optionCard, playerState } from './player-cards'
 import { SkillControls, skillOwnsOption } from './skill-controls'
@@ -28,10 +31,10 @@ function TableHeading({ room, copy }: { room: Room; copy: () => void }) {
       <div className="page-title">
         <div className="eyebrow">
           <span />
-          {rulesetName(room.ruleset)} · {room.size} 人 · {room.draftMode==='free'?'全武将自由选将':'标准抽选'}
+          {tableModes[room.mode??'identity']} · {room.size} 人 · {room.mode==='kingdoms'?'同势力双将':rulesetName(room.ruleset)+' · '+(room.draftMode==='free'?'自由选将':'标准抽选')}
         </div>
         <h1>{room.phase === 'lobby' ? '房间准备' : '对弈牌桌'}</h1>
-        <div className="table-identity"><IdentityComposition size={room.size} counts={room.roleCounts}/></div>
+        <div className="table-identity">{room.mode==='kingdoms'?<strong>国战专属 108 张 · 魏、蜀、吴、群与野心家</strong>:<IdentityComposition size={room.size} counts={room.roleCounts}/> }</div>
       </div>
       <button className="room-code" onClick={copy} title="复制邀请链接">
         <span>房号</span>
@@ -188,7 +191,7 @@ export function Battle({
   const seconds = useDecisionSeconds(room)
   const my = room.seats.find((s) => s.mine && s.kind === 'human')
   const p = g.players.find((player) => player.seat === my?.index)
-  const hero = heroes.find((h) => h.name === p?.hero)
+  const hero = seatHero(p)
   const decision = room.decision
   const mine =
     !!decision &&
@@ -234,7 +237,7 @@ export function Battle({
           <Icon name={my ? 'user' : 'eye'} size={16} />
           {my ? '你的席位 · ' + nums[my.index] : '旁观席'}
         </span>
-        {room.pureAI && (
+        {room.pureAI && room.mode!=='kingdoms' && (
           <label>
             观战视角{' '}
             <select
@@ -324,7 +327,8 @@ export function Battle({
               </div>
               <h3>{batch ? decision.skillUI?.name || decision.prompt.split(/[·：（(]/)[0].trim() : decision.prompt}</h3>
               {batch && <BatchProgress batch={batch}/>}
-              <div className="decision-options">
+              {g.kingdomCandidates&&decision.options[0]?.id.startsWith('kgHero:')?
+                <KingdomDraft names={g.kingdomCandidates} decision={decision} busy={busy} act={act}/>:<div className="decision-options">
                 {ordinaryOptions.map((o) => {
                   const h = o.id.startsWith('hero:')
                     ? heroes.find((item) => item.name === o.label)
@@ -341,7 +345,7 @@ export function Battle({
                     </button>
                   )
                 })}
-              </div>
+              </div>}
             </section>
           )}
           {p ? (
@@ -365,7 +369,7 @@ export function Battle({
               />
               <div className="own-status">
                 {hero && <Camp faction={hero.faction} />}
-                <strong>{p.hero || '待选武将'}</strong>
+                <strong>{p.kingdom?[p.kingdom.head??'暗置主将',p.kingdom.deputy??'暗置副将'].join(' · '):p.hero || '待选武将'}</strong>
                 <span>{p.role || '身份未亮明'}</span>
                 <span>{playerState(p, room)}</span>
               </div>
@@ -396,7 +400,7 @@ export function Battle({
                     />
                   ))
                 ) : (
-                  <p>{p.hero ? '当前没有手牌。' : '选将后发放手牌。'}</p>
+                  <p>{p.hero || p.kingdom ? '当前没有手牌。' : '选将后发放手牌。'}</p>
                 )}
               </div>
               {(p.equip.length > 0 || p.judge.length > 0) && (

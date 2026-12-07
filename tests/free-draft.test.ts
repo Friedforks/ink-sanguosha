@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { act, createGame, getDecision, view } from '../game/engine'
-import { heroes, heroesForRuleset } from '../game/catalog'
+import { mythologyHeroes as heroes, heroesForRuleset } from '../game/catalog'
 import { roleCounts, roles } from '../game/room-rules'
 import { skill } from '../game/shared'
 import { modelTable } from '../server/model-context'

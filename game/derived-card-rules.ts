@@ -1,6 +1,13 @@
-import type { cardMeta } from './catalog'
+import type { CardInfo } from './catalog'
 
-export const militaryRules: typeof cardMeta = {
+export const militaryRules: Record<string, CardInfo> = {
+  火杀: {type:'基本', description:'与普通杀共用出杀次数，命中时造成火焰伤害。'},
+  雷杀: {type:'基本', description:'与普通杀共用出杀次数，命中时造成雷电伤害。'},
+  古锭刀: {type:'武器',range:2, description:'杀对目标造成伤害时，若其没有手牌，伤害增加1点。'},
+  朱雀羽扇: {type:'武器',range:4, description:'使用普通杀时可将其改为火杀。'},
+  藤甲: {type:'防具', description:'使普通杀、南蛮入侵和万箭齐发对你无效。受到的火焰伤害增加1点。'},
+  白银狮子: {type:'防具', description:'每次受到的伤害最多为1点。失去装备区的白银狮子后回复1点体力。'},
+  骅骝: {type:'+1马', description:'其他角色计算到你的距离时增加1。'},
   火攻: {
     type: '锦囊',
     description: '目标展示一张手牌，使用者可弃一张同花色手牌造成1点火焰伤害。',

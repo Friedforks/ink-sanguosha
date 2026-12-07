@@ -26,7 +26,7 @@ export function rememberDecision(g:Game,seat:number,choice:string,extra:number[]
   const seen=[...new Set([...(d.skillContext?.revealed??[]),...extra])]
   // Some private reveals (notably choosing a draft general and a borrowed identity)
   // communicate names rather than physical cards. Keep those offers with this seat.
-  const labels=d.options.filter(o=>o.id.startsWith('hero:')||o.id.startsWith('avatar:')).map(o=>o.label)
+  const labels=d.options.filter(o=>o.id.startsWith('hero:')||o.id.startsWith('kgHero:')||o.id.startsWith('avatar:')).map(o=>o.label)
   const row:MemoryRow=[seat,'decision',d.prompt,choice]
   const known=[...seen.map(id=>describeCard(g,id)),...labels]
   if(known.length)row.push(known)

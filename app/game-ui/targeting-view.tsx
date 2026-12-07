@@ -2,11 +2,14 @@ import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { PublicEvent, PublicResolution } from '../../game/types'
 import type { Game, Player } from './types'
 import { Icon } from './visuals'
+import type { ElementalImpact } from './elemental-impact'
 import CardArt from './card-art'
 import './targeting-view.css'
 
 type Target = PublicResolution['targets'][number]
 type Ink =
+  | 'fire'
+  | 'thunder'
   | 'source'
   | 'current'
   | 'queued'
@@ -497,12 +500,14 @@ export function TargetArrows({
   preview,
   pulse,
   layout,
+  impact,
 }: {
   v: ResolutionView | null
   source: number | null
   preview: number | null
   pulse: boolean
   layout: string
+  impact?: ElementalImpact | null
 }) {
   const ref = useRef<SVGSVGElement>(null)
   const [stage, setStage] = useState<Stage | null>(null)
@@ -532,7 +537,12 @@ export function TargetArrows({
     observer.observe(el)
     return () => observer.disconnect()
   }, [layout])
-  const links = linksFor(v, source, preview)
+  const links: Link[] = impact
+    ? impact.from !== null && impact.from !== impact.to ? [{
+      from: impact.from, to: impact.to, key: 'impact-' + impact.nature + '-' + impact.to,
+      ink: impact.nature, description: impact.title + ' · ' + impact.route,
+    }] : []
+    : linksFor(v, source, preview)
   return (
     <svg
       ref={ref}
@@ -552,6 +562,8 @@ export function TargetArrows({
             'guard',
             'shift',
             'select',
+              'fire',
+              'thunder',
           ] as Ink[]
         ).map((ink) => (
           <marker

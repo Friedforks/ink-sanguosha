@@ -1,4 +1,5 @@
 import {reveal} from './reveals'
+import {bindKingdomDeclaration} from './kingdoms'
 import {canSlash,distance} from './cards'
 import {moveToHand,addToHand,ask,discard,draw,effectiveSuit,emit,label,log,opt,order,push,random,remove,skill,takeTop} from './shared'
 import {phaseDrawCount} from './expansions/mountain-gods';
@@ -86,15 +87,17 @@ export function handleForest(g:Game,t:Task):boolean{
     case 'forestExile':{
       if(p.alive)ask(g,seat,'放逐 · 令另一人摸'+(p.maxHp-p.hp)+'张牌，然后翻面',[
         ...targets(g,others(g,seat),to=>({k:'forestFlip',seat,to,n:p.maxHp-p.hp})),pass()],{skill:'放逐'})
+      bindKingdomDeclaration(g,seat,'放逐')
       break
     }
     case 'forestFlip':
-      show(g,seat,'放逐',to);draw(g,to,t.n);g.players[to].flags.flipped=!g.players[to].flags.flipped
+      show(g,seat,'放逐',to);draw(g,to,p.kingdom?Math.max(0,p.maxHp-p.hp):t.n);g.players[to].flags.flipped=!g.players[to].flags.flipped
       emit(g,{type:'status',to,label:g.players[to].flags.flipped?'翻至背面':'翻至正面'});break
     case 'forestInheritance':{
       const ids=payable(g,to)
       if(ids.length&&p.alive)ask(g,seat,'行殇 · 获得阵亡角色的全部手牌和装备？',[
         opt('invoke','获得全部手牌和装备',{k:'skillEvent',seat,to,name:'行殇'},{k:'moveHand',to:seat,cards:ids}),pass()],{skill:'行殇'})
+      bindKingdomDeclaration(g,seat,'行殇')
       break
     }
     case 'forestPraise':
@@ -117,7 +120,7 @@ export function handleForest(g:Game,t:Task):boolean{
     }
     case 'forestDiscardBatch':for(const id of t.ids)discard(g,id);break
     case 'forestCharity':{
-      show(g,seat,'好施');draw(g,seat,phaseDrawCount(g,seat,4))
+      show(g,seat,'好施');draw(g,seat,phaseDrawCount(g,seat,4+(t.extra??0)))
       if(p.hand.length>5&&others(g,seat).length){
         const people=others(g,seat),min=Math.min(...people.map(i=>g.players[i].hand.length))
         ask(g,seat,'好施 · 选择其他角色中手牌最少的一人',targets(g,people.filter(i=>g.players[i].hand.length===min),

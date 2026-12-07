@@ -4,9 +4,15 @@ import {campStart,handleGodThunder} from './expansions/thunder-gods';
 import {handlePicks} from './expansions/picks';
 import {beforeThunder,handleThunder} from './expansions/thunder';
 import { deck, heroesForRuleset, type Ruleset } from './catalog';
-import { roleCounts, roleDeck, type DraftMode } from './room-rules';
+import { roleCounts, roleDeck, validModeSize, type DraftMode, type TableMode } from './room-rules';
+import { militaryDeck } from './military-deck';
+import { kingdomDeck } from './kingdoms-catalog';
+import { kingdomTiming } from './kingdoms-timing';
+import { bindKingdomDeclaration, handleKingdom, kingdomView, startKingdomDraft } from './kingdoms';
+import { handleIdentityMobile } from './expansions/identity-mobile';
 import {batchOption,cardBatch,validBatch} from './multi-cards';
 import { handleCard } from './cards';
+import { handleKingdomGeneral, scheduleKingdomSkill } from './kingdoms-generals';
 import {handleShadow} from './expansions/shadow';
 import {handleMountainGod} from './expansions/mountain-gods';
 import {handleMountain,mountainPhase} from './expansions/mountain';
@@ -26,20 +32,23 @@ import type { Game, Player, Task } from './types';
 import { currentStargaze, validStargaze, type DecisionView } from './skill-ui';
 export type { Game } from './types';
 
-export function createGame(names: string[], seed?: number,ruleset:Ruleset='standard',draftMode:DraftMode='random'): Game {
-  const identities = roleDeck(names.length);
+export function createGame(names: string[], seed?: number,ruleset:Ruleset='standard',draftMode:DraftMode='random',mode:TableMode='identity'): Game {
+  if(!validModeSize(mode,names.length))throw new Error('当前玩法不支持该人数');
+  const identities = mode==='kingdoms'?[]:roleDeck(names.length);
+  const physical=mode==='kingdoms'?kingdomDeck:mode==='military8'?[...deck,...militaryDeck]:deck;
   const g: Game = {
-    players: [], cards: deck.map((c,i)=>({...c,id:i})), pile: [], discard: [], table: [], stack: [],
-    memory:{start:'deal',archived:0,rows:[]},ruleset:draftMode==='free'?'expansion':ruleset,draftMode, active: 0, phase:'选将', round:0, turns:0, turn:{}, counter:0,
+    mode,players: [], cards: physical.map((c,i)=>({...c,id:i})), pile: [], discard: [], table: [], stack: [],
+    memory:{start:'deal',archived:0,rows:[]},ruleset:draftMode==='free'&&ruleset!=='all'?'expansion':ruleset,draftMode, active: 0, phase:'选将', round:0, turns:0, turn:{}, counter:0,
     rng: ((seed ?? 1) >>> 0) || 0x9e3779b9, secureRandom:seed===undefined,
     log:[], winner:null, decision:null, lastCard:null, stats:newMatchStats(names.length,null),
   };
   const roles = shuffled(g,identities);
   g.players=names.map((name,i):Player=>({
-    name, hero:'', faction:'', gender:'', hp:0, maxHp:0, alive:true, role:roles[i],
+    name, hero:'', faction:'', gender:'', hp:0, maxHp:0, alive:true, role:roles[i]??'',
     hand:[],equip:[],judge:[],flags:{},
   }));
   g.pile=shuffled(g,g.cards.map(c=>c.id));
+  if(mode==='kingdoms'){startKingdomDraft(g);return settle(g);}
   const lord = roles.indexOf('主公');
   g.active=lord;
   log(g,g.players[lord].name+' 担任主公，开始选将。');
@@ -119,8 +128,10 @@ function common(g: Game,t: Task): boolean {
       const p=g.players[t.to];
       if (p?.alive && p.hp<p.maxHp) {
         const n=Math.min(t.n,p.maxHp-p.hp);
+        const uncovered=p.kingdom?Math.max(0,1-p.hp-wounds(g,t.to).length):0;
         p.hp+=n; log(g,p.name+' 回复 '+n+' 点体力（'+p.hp+'/'+p.maxHp+'）。');
-        if(wounds(g,t.to).length)push(g,{k:'windRecoverWound',seat:t.to,n});
+        if(p.kingdom)for(let point=0;point<n;point++)scheduleKingdomSkill(g,t.to,'淑慎');
+        if(wounds(g,t.to).length&&n>uncovered)push(g,{k:'windRecoverWound',seat:t.to,n:n-uncovered});
         emit(g,{type:'heal',label:'回复体力',from:t.from??undefined,to:t.to,amount:n});
         targetResult(g,t.playId,t.targetKey,'resolved','回复'+n+'点体力',t.to);
       }else if(p?.alive)targetResult(g,t.playId,t.targetKey,'resolved','体力已满',t.to);
@@ -132,6 +143,7 @@ function common(g: Game,t: Task): boolean {
       g.decision={id:String(++g.counter),seat:t.seat,prompt:'是否发动'+name+'摸'+n+'张牌？',
         skillContext:{skill:name},
         options:[opt('invoke','发动'+name,{k:'skillEvent',seat:t.seat,name},{k:'draw',seat:t.seat,n}),opt('pass','放弃发动')]};
+      if(name==='枭姬')bindKingdomDeclaration(g,t.seat,name);
       break;
     }
     case 'skillEvent': emit(g,{type:'skill',from:t.seat,to:t.to,label:t.name}); break;
@@ -147,6 +159,8 @@ export function settle(g: Game): Game {
   while (!g.winner && !g.decision && g.stack.length) {
     if (++n>5000) throw new Error('规则结算未收束');
     const t=g.stack.pop()!;
+    if(g.mode==='kingdoms')g.turn.kgTaskSerial=(g.turn.kgTaskSerial??0)+1;
+    if(handleKingdom(g,t)||handleKingdomGeneral(g,t)||(g.mode==='kingdoms'&&kingdomTiming(g,t))||handleIdentityMobile(g,t))continue;
     if(handleGodThunder(g,t)||beforeThunder(g,t)||handleThunder(g,t)||handlePicks(g,t))continue;
     if(mountainPhase(g,t)||handleMountain(g,t)||handleShadow(g,t)||handleMountainGod(g,t))continue;
     if (!(common(g,t)||handlePhase(g,t)||handleReaction(g,t)||handleGeneral(g,t)||handleCard(g,t)||handleFire(g,t)||handleMilitary(g,t)||handleForest(g,t)||handleFireForestGod(g,t))) {
@@ -241,7 +255,8 @@ export function applyCardBatch(g:Game,seat:number,decisionId:string,ids:unknown)
 export function view(g:Game,seat:number|null,omniscient=false) {
   const resolution=g.resolutionStack?.at(-1)??g.lastResolution;
   return {
-    ruleset:g.ruleset??'standard',draftMode:g.draftMode??'random',roleCounts:roleCounts(g.players.length),active:g.active, phase:g.phase, round:g.round, log:[...g.log],winner:g.winner,
+    ...(g.mode==='kingdoms'&&seat!=null&&g.phase==='选将'&&g.players[seat]?.flags.kingdomDraft?{kingdomCandidates:[...g.players[seat].flags.kingdomDraft] as string[]}:{}),
+    mode:g.mode??'identity',ruleset:g.ruleset??'standard',draftMode:g.draftMode??'random',roleCounts:g.mode==='kingdoms'?undefined:roleCounts(g.players.length),active:g.active, phase:g.phase, round:g.round, log:[...g.log],winner:g.winner,
     events:(g.events??[]).map(e=>({...e,...(e.targets?{targets:[...e.targets]}:{}),...(e.order?{order:[...e.order]}:{})})),
     reveals:(g.reveals??[]).map(row=>({...row,cards:row.cards.map(card=>({...card})),...(row.captions?{captions:[...row.captions]}:{})})),
     ...(g.winner?{report:finalReport(g)}:{}),
@@ -250,11 +265,13 @@ export function view(g:Game,seat:number|null,omniscient=false) {
     lastPlay:g.lastPlay?{...g.lastPlay,targets:[...g.lastPlay.targets]}:null,
     players:g.players.map((p,i)=>{
       const self=i===seat, known=omniscient||self||!!g.winner;
+      const kingdom=kingdomView(p,known);
       const status=seatStatus(g,i,known);
       const showHero=g.phase!=='选将'||known||p.role==='主公'||g.draftMode==='free';
       const concealedFaction=g.phase==='选将'&&g.draftMode==='free'&&!known&&p.hero;
       return {
         seat:i,name:p.name,hero:showHero?p.hero:'',faction:concealedFaction?heroesForRuleset(g.ruleset).find(h=>h.name===p.hero)!.faction:showHero?p.faction:'',gender:showHero?p.gender:'',
+        ...(kingdom?{kingdom}:{}),
         ...(p.flags.flipped?{flipped:true}:{}),...(p.flags.chained?{chained:true}:{}),
         ...(typeof p.flags.rage==='number'?{rage:Number(p.flags.rage)}:{}),...(p.flags.stars?{starCount:p.flags.stars.length}:{}),
         ...(p.flags.fogFrom?.length?{fog:true}:{}),...(p.flags.galeFrom?.length?{gale:true}:{}),
@@ -265,7 +282,7 @@ export function view(g:Game,seat:number|null,omniscient=false) {
         ...(status.length?{skillState:status}:{}),
         ...(p.flags.army?{army:p.flags.army}:{}),
         hp:showHero?p.hp:0,maxHp:showHero?p.maxHp:0,alive:p.alive,handCount:p.hand.length,
-        ...(known||!p.alive||p.role==='主公'?{role:p.role}:{}),
+        ...(known||!p.alive||p.role==='主公'||(kingdom&&p.role)?{role:p.role}:{}),
         ...(known?{hand:p.hand.map(id=>({...g.cards[id]}))}:{}),
         equip:p.equip.map(id=>({...g.cards[id]})),
         judge:p.judge.map(id=>{

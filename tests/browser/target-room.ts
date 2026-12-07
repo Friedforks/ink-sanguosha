@@ -2,6 +2,7 @@
 import { createInterface } from 'node:readline';
 import { mountainPrepare } from '../../game/expansions/mountain';
 import { give, run, table } from '../../game/card-test-support';
+import { militaryDeck } from '../../game/military-deck';
 import { change, makeRoom, project, syncTimer } from '../../server/room';
 
 const code = 'TARGET';
@@ -9,7 +10,7 @@ function deal(
   size: number,
   scenario: 'slash' | 'group' | 'multiple' | 'redirect' | 'stargaze' | 'rende' | 'shadowArmy' | 'mountSoul' | 'awakenedDengAi' |
     'rescue' | 'response' | 'choice' | 'crowdedZones' | 'revealJudge' | 'revealHarvest' |
-    'batchDiscard'|'batchBalance'|'batchRaid'|'batchStars'|'batchIce',
+    'batchDiscard'|'batchBalance'|'batchRaid'|'batchStars'|'batchIce'|'chainFire'|'chainThunder',
 ) {
   const room = makeRoom(code, 'seat0', { size, name: '青山' }, Date.now());
   const game = table(size);
@@ -50,6 +51,10 @@ function deal(
     give(game,0,'闪');give(game,1,'桃');give(game,1,'杀');
   } else if (scenario==='mountSoul') {
     give(game,0,'闪','hand','方块');give(game,0,'闪','hand','方块');
+  } else if (scenario === 'chainFire' || scenario === 'chainThunder') {
+    for(const c of militaryDeck){const id=game.cards.length;game.cards.push({...c,id});game.pile.push(id);}
+    for(const i of [1,2,4])game.players[i].flags.chained=true;
+    give(game,0,scenario==='chainFire'?'火杀':'雷杀');
   } else if (scenario === 'group') {
     give(game, 0, '南蛮入侵');
     give(game, size - 1, '无懈可击');

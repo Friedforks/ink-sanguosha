@@ -1,4 +1,5 @@
 import {heroes} from '../game/catalog'
+import {kingdomHero} from '../game/kingdoms-catalog'
 import {seatHero} from '../game/seat-skills'
 import {view,getDecision} from '../game/engine'
 import {humanDecision} from '../game/skill-ui'
@@ -7,6 +8,7 @@ import {visibleHistory} from '../lib/public-speech'
 import type {Game} from '../game/types'
 
 export function modelTable(g:Game,seat:number,all:boolean,archive:MemoryRow[]=[]){
+  if(g.mode==='kingdoms')all=false
   const memory=journal(g)
   const timeline=visibleHistory([...archive,...memory.rows],seat,all)
   const {events,log,reveals,resolution,resolutionStack,...board}=view(g,seat,all)
@@ -14,8 +16,7 @@ export function modelTable(g:Game,seat:number,all:boolean,archive:MemoryRow[]=[]
   const current=decision ? humanDecision(g,decision).skillUI : undefined
   const draft=g.decision?.seat===seat&&g.phase==='选将'
     ? g.decision.options.flatMap(o=>{
-        if(!o.id.startsWith('hero:'))return []
-        const hero=heroes.find(h=>h.name===o.id.slice(5))
+        const hero=o.id.startsWith('kgHero:')?kingdomHero(o.id.slice(7)):o.id.startsWith('hero:')?heroes.find(h=>h.name===o.id.slice(5)):undefined
         return hero?[{name:hero.name,faction:hero.faction,hp:hero.hp,skills:hero.skills}]:[]
       }) : []
   // Human UI buffers are bounded for animation. The model receives the complete

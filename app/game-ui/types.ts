@@ -3,6 +3,7 @@ import type { Effort } from '../../lib/model-config'
 import type { ChatMessage, ChatMember } from '../../lib/table-chat'
 export type Card = { id: number; name: string; printedName?: string; suit: string; rank: number }
 export type Player = {
+  kingdom?: {head:string|null;deputy:string|null;headShown:boolean;deputyShown:boolean}
   flipped?: boolean
   chained?: boolean
   skillState?: string[]
@@ -50,6 +51,8 @@ export type Decision = {
   }[]
 }
 export type Game = {
+  kingdomCandidates?: string[]
+  mode?: import('../../game/room-rules').TableMode
   report?: import('../../game/match-report').FinalReport
   events?: PublicEvent[]
   reveals?: import('../../game/reveals').PublicReveal[]
@@ -72,6 +75,7 @@ export type Game = {
   } | null
 }
 export type Room = {
+  mode?: import('../../game/room-rules').TableMode
   emotes?: import('../../lib/table-emotes').TableEmote[]
   chat?: ChatMessage[]
   chatMembers?: ChatMember[]
@@ -111,6 +115,7 @@ export type Dialog = {
     | 'player'
     | 'card'
   index?: number
+  kingdomName?: string
   initial?: string
   op?: string
 }

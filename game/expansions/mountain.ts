@@ -1,4 +1,5 @@
 import {rememberLook} from '../match-memory'
+import {bindKingdomDeclaration,hiddenKingdomSlot} from '../kingdoms'
 import {reveal} from '../reveals'
 import {effectiveSuit} from '../shared'
 import { cardMeta, heroesForRuleset } from '../catalog'
@@ -43,10 +44,12 @@ export function mountainPhase(g:Game,t:Task):boolean {
   const s=t.seat,p=g.players[s]
   if(!p?.alive||t.mountainChecked||!phaseNames[t.k]||t.k==='playPhase'&&g.turn.skipPlay||t.k==='drawPhase'&&g.turn.skipDraw)return false
   const resume={...t,mountainChecked:true},opts:Option[]=[]
-  if(skill(g,s,'巧变')&&p.hand.length)opts.push(...p.hand.map(card=>opt('qiaobian:'+card,'巧变 · 弃 '+label(g,card),{k:'mountShift',seat:s,phase:t.k,card})))
+  const shifting=skill(g,s,'巧变')||!!hiddenKingdomSlot(g,s,'巧变')
+  if(shifting&&p.hand.length)opts.push(...p.hand.map(card=>opt('qiaobian:'+card,'巧变 · 弃 '+label(g,card),{k:'mountShift',seat:s,phase:t.k,card})))
   if(t.k==='playPhase'&&skill(g,s,'放权'))opts.push(opt('fangquan','发动放权',{k:'mountDelegate',seat:s}))
   if(!opts.length)return false
-  ask(g,s,'进入'+phaseNames[t.k]+'阶段前，是否跳过？',[...opts,opt('pass','正常进入',resume)],{skill:skill(g,s,'巧变')?'巧变':'放权'})
+  ask(g,s,'进入'+phaseNames[t.k]+'阶段前，是否跳过？',[...opts,opt('pass','正常进入',resume)],{skill:shifting?'巧变':'放权'})
+  if(p.hand.length)bindKingdomDeclaration(g,s,'巧变',o=>o.id.startsWith('qiaobian:'))
   return true
 }
 export function mountainPrepare(g:Game,seat:number){
@@ -63,7 +66,7 @@ export function mountainInjured(g:Game,t:Task) {
   if(t.name==='杀')for(const seat of order(g,g.active).reverse())if(skill(g,seat,'悲歌')&&cardsOf(g,seat).length)push(g,{k:'mountElegy',seat,from:t.from,to:t.to})
 }
 export function mountainDeath(g:Game,to:number,from:number|null) {
-  if(from!=null&&skill(g,to,'断肠')){
+  if(!g.players[to].kingdom&&from!=null&&skill(g,to,'断肠')){
     const p=g.players[from]
     mark(g,to,'断肠');p.flags.silenced=true;p.flags.gainedSkills=[];delete p.flags.avatarSkill
     const original=heroesForRuleset(g.ruleset).find(h=>h.name===p.hero)

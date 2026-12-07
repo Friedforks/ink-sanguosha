@@ -1,6 +1,10 @@
 import {godThunderOptions,campEnd,collectCamp,clearSteal} from './expansions/thunder-gods';
 import {prepThunder,extraEnd,thunderOptions} from './expansions/thunder';
 import { cardOptions } from './cards';
+import { breakthroughDraw } from './expansions/mobile-breakthrough';
+import { hiddenKingdomSlot, kingdomRevealOptions } from './kingdoms';
+import { kingdomActiveOptions, kingdomHuoshuiOption, kingdomPairedDraw, kingdomPhaseSkills } from './kingdoms-generals';
+import { identityMobileOptions, identityNewPlayPhase, identityStartTurn } from './expansions/identity-mobile';
 import {shadowOptions,shadowDrawSkip,shadowEnd} from './expansions/shadow';
 import {mountGodOptions,mountGodPrepare,phaseDrawCount} from './expansions/mountain-gods';
 import {mountainOptions,mountainPrepare,mountainEnd} from './expansions/mountain';
@@ -17,24 +21,31 @@ export function handlePhase(g:Game,t:Task):boolean {
   const seat:number=t.seat, p=g.players[seat];
   switch (t.k) {
     case 'startTurn': {
-      const lord=g.players.findIndex(p=>p.role==='主公');
+      const lord=g.mode==='kingdoms'?order(g,g.kingdomFirst??0)[0]:g.players.findIndex(p=>p.role==='主公');
       if(!t.extra&&seat===lord && ++g.round>120){g.round=120;g.winner='和局';log(g,'达到 120 轮上限，本局和局。');break;}
       g.active=seat;g.turns++;g.turn={slashes:0,usedSlashDuringPlay:false};g.phase='准备阶段';
       if(t.returnTo!==undefined)g.turn.returnTo=t.returnTo;
       if(t.pendingExtras?.length)g.turn.pendingExtras=t.pendingExtras;
       clearWeather(g,seat);
       if(p.flags.flipped){p.flags.flipped=false;log(g,p.name+' 翻回正面，跳过本回合。');emit(g,{type:'status',to:seat,label:'翻回正面，跳过回合'});push(g,{k:'nextTurn',seat});break;}
-      log(g,'第 '+g.round+' 轮 · '+p.name+'（'+p.hero+'）的回合。');
+      log(g,'第 '+g.round+' 轮 · '+p.name+(p.hero?'（'+p.hero+'）':'')+'的回合。');
+      push(g,{k:'turnPreparation',seat});
+      identityStartTurn(g,seat);
+      if(p.kingdom)push(g,{k:'kgPrepare',seat});
+      break;
+    }
+    case 'turnPreparation': {
       push(g,{k:'judgmentPhase',seat},{k:'drawPhase',seat},{k:'playPhase',seat},{k:'discardPhase',seat},{k:'endPhase',seat},{k:'nextTurn',seat});
       if(skill(g,seat,'观星')) push(g,{k:'stargazeOffer',seat});
       mountainPrepare(g,seat);mountGodPrepare(g,seat);
+      kingdomPhaseSkills(g,seat,'prepare');
       prepThunder(g,seat);
       if(skill(g,seat,'洛神')) push(g,{k:'luoshen',seat});
       if(skill(g,seat,'英魂')&&p.hp<p.maxHp)push(g,{k:'forestSoul',seat});
       break;
     }
     case 'judgmentPhase':
-      if(p.alive && !t.windPassed && skill(g,seat,'神速')){push(g,{k:'windSpeed',seat});break;}
+      if(p.alive && !t.windPassed && (skill(g,seat,'神速')||hiddenKingdomSlot(g,seat,'神速'))){push(g,{k:'windSpeed',seat});break;}
       if(p.alive){g.phase='判定阶段';push(g,...[...p.judge].reverse().map(card=>({k:'delayed',seat,card})));}
       break;
     case 'drawPhase': {
@@ -46,11 +57,12 @@ export function handlePhase(g:Game,t:Task):boolean {
       g.phase='摸牌阶段';
       if(p.flags.campOwner!=null&&!g.turn.campDrew){g.turn.campDrew=true;draw(g,seat,1);}
       if(shadowDrawSkip(g,seat,t))break;
+      if(breakthroughDraw(g,seat))break;
       if(skill(g,seat,'七星'))push(g,{k:'godsStarSwap',seat,give:[],take:[]});
       if(skill(g,seat,'涉猎')){
         ask(g,seat,'是否以涉猎替代摸牌？',[opt('invoke','发动涉猎',{k:'windHunt',seat}),opt('pass','正常摸牌',{k:'draw',seat,n:phaseDrawCount(g,seat,2)})],{skill:'涉猎'});break;
       }
-      if(forestDraw(g,seat))break;
+      if(kingdomPairedDraw(g,seat)||forestDraw(g,seat))break;
       if(skill(g,seat,'双雄'))push(g,{k:'fireDoubleDraw',seat});
       else if(skill(g,seat,'突袭')&&g.players.some((v,i)=>i!==seat&&v.alive&&v.hand.length)) {
         ask(g,seat,'是否以突袭代替摸牌？',[opt('invoke','发动突袭',{k:'raidPick',seat,picks:[]}),opt('pass','正常摸两张牌',{k:'draw',seat,n:phaseDrawCount(g,seat,2)})],{skill:'突袭'});
@@ -85,6 +97,7 @@ export function handlePhase(g:Game,t:Task):boolean {
       log(g,p.name+' 突袭 '+g.players[t.to].name+'，获得一张手牌。');break;
     }
     case 'playPhase':
+      identityNewPlayPhase(g);
       if(!p.alive) break;
       if(g.turn.skipPlay) {
         if(g.turn.indulgenceSkip?.seat===seat){
@@ -93,21 +106,23 @@ export function handlePhase(g:Game,t:Task):boolean {
         }
         break;
       }
+      if(!t.windPassed && (skill(g,seat,'神速')||hiddenKingdomSlot(g,seat,'神速'))){push(g,{k:'windSpeed',seat,second:true});break;}
       g.phase='出牌阶段';g.turn.enteredPlay=true;
-      if(!t.windPassed && skill(g,seat,'神速')){push(g,{k:'windSpeed',seat,second:true});break;}
       push(g,{k:'play',seat});
+      kingdomPhaseSkills(g,seat,'play');
       if(skill(g,seat,'龙怒'))push(g,{k:'divineDragon',seat});
       if(skill(g,seat,'军略'))push(g,{k:'divineArmyWindow',seat});
       if(skill(g,seat,'遗礼'))push(g,{k:'shadowGiftOrange',seat});break;
     case 'play': {
-      if(!p.alive||g.turn.poxiEnd)break;
-      const options=[...cardOptions(g,seat),...generalOptions(g,seat),...fireOptions(g,seat),...forestOptions(g,seat)];
-      options.push(...fireForestGodOptions(g,seat));
-      options.push(...windOptions(g,seat));
-      options.push(...thunderOptions(g,seat),...godThunderOptions(g,seat));
-      options.push(...mountainOptions(g,seat),...shadowOptions(g,seat),...mountGodOptions(g,seat));
+      if(!p.alive||g.turn.poxiEnd||g.turn.kingdomEndPlay)break;
+      const build=()=>[...cardOptions(g,seat),...generalOptions(g,seat),...fireOptions(g,seat),...forestOptions(g,seat),
+        ...fireForestGodOptions(g,seat),...windOptions(g,seat),...thunderOptions(g,seat),...godThunderOptions(g,seat),
+        ...mountainOptions(g,seat),...shadowOptions(g,seat),...mountGodOptions(g,seat),...kingdomActiveOptions(g,seat)];
+      const options=build();
+      options.push(...kingdomRevealOptions(g,seat,options,build),...kingdomHuoshuiOption(g,seat),...identityMobileOptions(g,seat));
+
       for(const option of options) option.next.push({k:'play',seat});
-      options.push(opt('end','结束出牌',...(skill(g,seat,'掣政')?[{k:'shadowBudget',seat}]:[])));
+      options.push(opt('end','结束出牌',...(skill(g,seat,'掣政')?[{k:'shadowBudget',seat}]:[]),...(p.hero==='界张飞'&&skill(g,seat,'替身')?[{k:'btEndPlay',seat}]:[])));
       ask(g,seat,'出牌阶段 · 选择牌或技能',options);break;
     }
     case 'discardPhase':
@@ -140,6 +155,7 @@ export function handlePhase(g:Game,t:Task):boolean {
     case 'endPhase':
       if(!p.alive)break;
       g.phase='结束阶段';
+      kingdomPhaseSkills(g,seat,'end');
       if(skill(g,seat,'结营'))push(g,{k:'divineCamp',seat});
       if(skill(g,seat,'狂风'))push(g,{k:'godsWeather',seat,name:'狂风'},{k:'godsWeather',seat,name:'大雾'});
       mountainEnd(g,seat);shadowEnd(g,seat);

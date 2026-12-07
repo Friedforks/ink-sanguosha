@@ -2,6 +2,7 @@ import {reveal,revealUse} from '../reveals'
 import {rememberLook} from '../match-memory'
 import { cardMeta } from '../catalog'
 import { canSlash, playable } from '../cards'
+import { bindKingdomDeclaration, hiddenKingdomSlot } from '../kingdoms'
 import {moveToHand, ask, discard, draw, effectiveSuit, emit, label, log, opt, order, push, remove, skill, takeTop } from '../shared'
 import { targetResult } from '../resolution'
 import type { Game, Option, Task } from '../types'
@@ -40,12 +41,15 @@ export function bluff(g:Game,seat:number,id:number,name:string,success:Task,fail
 }
 
 export function windPreDamage(g:Game,t:Task,n:number) {
-  if(t.windPassed || !enabled(g,t.to,'天香'))return false
-  const hearts=g.players[t.to].hand.filter(id=>effectiveSuit(g,t.to,id)==='红桃')
+  if(t.windPassed)return false
+  const hidden=hiddenKingdomSlot(g,t.to,'天香')
+  if(!hidden && !enabled(g,t.to,'天香'))return false
+  const hearts=g.players[t.to].hand.filter(id=>effectiveSuit(g,t.to,id)==='红桃'||hidden&&g.cards[id].suit==='黑桃')
   if(!hearts.length || order(g,t.to).length<2) return false
   ask(g,t.to,'天香 · 可弃一张红桃手牌转移此伤害',[
     ...hearts.map(id=>opt('card:'+id,label(g,id),{k:'windPerfumePick',seat:t.to,id,damage:t,n})),
     opt('pass','承受伤害',{...t,windPassed:true})],{skill:'天香'})
+  if(hidden)g.decision!.privateToActor=true
   return true
 }
 
@@ -56,9 +60,10 @@ export function survivesWounds(g:Game,seat:number) {
 }
 export function windDying(g:Game,original:Task) {
   const seat:number=original.to
-  if(!enabled(g,seat,'不屈'))return false
+  if(!enabled(g,seat,'不屈')&&!hiddenKingdomSlot(g,seat,'不屈'))return false
   ask(g,seat,'不屈 · 是否翻开牌作为「创」？',[
     opt('invoke','发动不屈',event(seat,'不屈'),{k:'windWound',seat,original}),opt('pass','进入濒死',{k:'windEnterDying',original})],{skill:'不屈'})
+  bindKingdomDeclaration(g,seat,'不屈')
   return true
 }
 
@@ -111,17 +116,24 @@ export function handleWind(g:Game,t:Task):boolean {
     case 'windNightmareResult':
       if(!['桃','桃园结义'].includes(g.cards[t.card].name))push(g,{k:'forestDeath',to:t.to,from:null,direct:true});break
     case 'windSpeed': {
-      const second=t.second, again={k:second?'playPhase':'judgmentPhase',seat,windPassed:true}
+      const second=t.second, again={k:second?'playPhase':'judgmentPhase',seat,windPassed:true,mountainChecked:true}
       const valid=order(g,seat).filter(i=>canSlash(g,seat,i,[],true))
       const equipment=[...p.hand,...p.equip].filter(id=>!['基本','锦囊','延时'].includes(cardMeta[g.cards[id].name].type))
       if(!valid.length || second && !equipment.length){push(g,again);break}
       const choices=second?equipment.map(id=>opt('card:'+id,'弃置 '+label(g,id),{...t,k:'windSpeedPick',id,valid})):
         valid.map(to=>opt('target:'+to,'视为对'+g.players[to].name+'使用杀',{k:'windSpeedUse',seat,to,second}))
       ask(g,seat,second?'神速 · 弃一张装备牌跳过出牌阶段？':'神速 · 跳过判定与摸牌，对一人使用杀？',
-        [...choices,opt('pass','正常进行阶段',again)],{skill:'神速'});break
+        [...choices,opt('pass','正常进行阶段',again)],{skill:'神速'})
+      if(second){if(hiddenKingdomSlot(g,seat,'神速'))g.decision!.privateToActor=true}
+      else bindKingdomDeclaration(g,seat,'神速')
+      break
     }
-    case 'windSpeedPick':
-      ask(g,seat,'神速 · 选择杀的目标',t.valid.map((to:number)=>opt('target:'+to,g.players[to].name,{...t,k:'windSpeedUse',to})),{skill:'神速',selectedCards:[t.id]});break
+    case 'windSpeedPick': {
+      const choices=t.valid.map((to:number)=>opt('target:'+to,g.players[to].name,{...t,k:'windSpeedUse',to}))
+      if(hiddenKingdomSlot(g,seat,'神速'))choices.push(opt('pass','保留装备，正常进入出牌阶段',{k:'playPhase',seat,windPassed:true,mountainChecked:true}))
+      ask(g,seat,'神速 · 选择杀的目标',choices,{skill:'神速',selectedCards:[t.id]})
+      bindKingdomDeclaration(g,seat,'神速');break
+    }
     case 'windSpeedUse':
       if(t.second)discard(g,t.id); else g.turn.skipDraw=true
       emit(g,{type:'skill',from:seat,to:t.to,label:'神速'})
@@ -133,19 +145,23 @@ export function handleWind(g:Game,t:Task):boolean {
       p.flags.flipped=!p.flags.flipped;emit(g,{type:'status',to:seat,label:p.flags.flipped?'翻至背面':'翻至正面'});break
     case 'windPerfumePick': {
       const choices=order(g,seat+1).filter(i=>i!==seat)
-      ask(g,seat,'天香 · 选择承受伤害的角色',choices.map(to=>opt('target:'+to,g.players[to].name,{...t,k:'windPerfume',to})),{skill:'天香',selectedCards:[t.id]});break
+      const options=choices.map(to=>opt('target:'+to,g.players[to].name,{...t,k:'windPerfume',to}))
+      if(hiddenKingdomSlot(g,seat,'天香'))options.push(opt('pass','保持暗置，承受伤害',{...t.damage,windPassed:true}))
+      ask(g,seat,'天香 · 选择承受伤害的角色',options,{skill:'天香',selectedCards:[t.id]})
+      bindKingdomDeclaration(g,seat,'天香');break
     }
     case 'windPerfume': {
       if(g.cards[t.id].suit==='黑桃')emit(g,{type:'skill',from:seat,label:'红颜'})
       discard(g,t.id);emit(g,{type:'skill',from:seat,to:t.to,label:'天香'})
       targetResult(g,t.damage.playId,t.damage.targetKey,'prevented','天香转移伤害',seat)
-      push(g,{...t.damage,to:t.to,n:t.n,windAmount:t.n,windPassed:false,targetKey:undefined},
+      push(g,{...t.damage,to:t.to,n:t.n,windAmount:t.n,windPassed:false,kingdomWindow:undefined,mingshiChecked:false,ignoreArmor:false,targetKey:undefined,transferred:true},
         {k:'windPerfumeDraw',to:t.to});break
     }
     case 'windPerfumeDraw': {
       const target=g.players[t.to];if(target.alive)draw(g,t.to,target.maxHp-Math.max(0,target.hp));break
     }
     case 'windWound': {
+      if(!p.alive||p.hp>0)break
       const ids=p.flags.windWounds??=[]
       const added:number[]=[]
       while(ids.length<1-p.hp){const id=takeTop(g);if(id===undefined)break;ids.push(id);added.push(id);log(g,p.name+' 的创为 '+label(g,id)+'。')}
@@ -154,6 +170,7 @@ export function handleWind(g:Game,t:Task):boolean {
       break
     }
     case 'windEnterDying':
+      if(t.original.kingdomDying){push(g,{k:'kgDyingAnnounce',original:t.original});break}
       emit(g,{type:'dying',from:t.original.from??undefined,to:t.original.to,label:'濒死'})
       log(g,g.players[t.original.to].name+' 进入濒死状态。');push(g,t.original);break
     case 'windRecoverWound': {
@@ -188,7 +205,7 @@ export function handleWind(g:Game,t:Task):boolean {
     case 'windDeclare':
       if(t.req)bluff(g,seat,t.id,t.req.name,{k:'payResponse',req:t.req,ids:[t.id],bluffHalberd:p.hand.length===1},t.retry||t.req)
       else {
-        const names=Object.keys(cardMeta).filter(name=>['基本','锦囊'].includes(cardMeta[name].type)&&playable(g,seat,name,[t.id]))
+        const names=[...new Set(g.cards.map(card=>card.name))].filter(name=>['基本','锦囊'].includes(cardMeta[name].type)&&playable(g,seat,name,[t.id]))
         ask(g,seat,'蛊惑 · 声明牌名',[...names.map(name=>opt('declare:'+name,name,{k:'cardSelect',from:seat,name,costs:[t.id],chosen:[],windBluff:true})),
           opt('cancel','取消')],{skill:'蛊惑',selectedCards:[t.id]})
       }break

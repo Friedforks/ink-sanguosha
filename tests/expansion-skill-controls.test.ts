@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {heroes} from '../game/catalog'
+import {mythologyHeroes as heroes} from '../game/catalog'
 import {give,pick,run,table} from '../game/card-test-support'
 import {createGame,getDecision,view} from '../game/engine'
 import {mountainPrepare} from '../game/expansions/mountain'

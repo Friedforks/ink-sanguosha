@@ -32,8 +32,10 @@ function announce(g:Game,seat:number,name:string,to?:number){
   emit(g,{type:'skill',from:seat,to,label:name})
   log(g,g.players[seat].name+' 发动'+name+(to===undefined?'':'，目标为'+g.players[to].name)+'。')
 }
+import { identityLimitBonus } from './expansions/identity-mobile'
 export function fireHandLimit(g:Game,seat:number){
-  const bonus=(skill(g,seat,'绝境')?2:0)+campLimit(g,seat)+(skill(g,seat,'血裔')?g.players.filter((p,i)=>i!==seat&&p.alive&&p.faction==='群').length*2:0)
+  const yingzi=g.players[seat].hero==='界周瑜'&&skill(g,seat,'英姿')?g.players[seat].maxHp-g.players[seat].hp:0
+  const bonus=yingzi+identityLimitBonus(g,seat)+(skill(g,seat,'绝境')?2:0)+campLimit(g,seat)+(skill(g,seat,'血裔')?g.players.filter((p,i)=>i!==seat&&p.alive&&p.faction==='群').length*2:0)
   return Math.max(0,(g.turn.yongsiLimit&&g.active===seat?g.players[seat].maxHp-g.players[seat].hp:g.players[seat].hp)+bonus+(g.active===seat?(g.turn.extraHand??0):0)+(g.players[seat].flags.campOwner!=null?1:0)-order(g,seat).filter(i=>i!==seat&&skill(g,i,'止啼')&&g.players[seat].hp<g.players[seat].maxHp&&distance(g,i,seat)<=attackRange(g,i)).length)
 }
 export function handleFire(g:Game,t:Task):boolean{
@@ -98,7 +100,7 @@ export function handleFire(g:Game,t:Task):boolean{
       else if(won)push(g,{k:'fireDrive',seat,to})
       else push(g,{k:'damage',from:to,to:seat,n:1,name:'驱虎'})
       // Both identities become public together; any last-hand triggers resolve after the reveal.
-      discard(g,a);discard(g,b)
+      discard(g,a,'move');discard(g,b,'move')
       break
     }
     case 'fireDrive':{
@@ -110,6 +112,7 @@ export function handleFire(g:Game,t:Task):boolean{
     case 'fireJieming':
       if(p.alive)ask(g,seat,'节命 · 选择一名角色补牌至体力上限（至多五张）',[
         ...targetOptions(g,order(g,seat),to=>({k:'fireRestoreHand',seat,to})),opt('pass','放弃发动')],{skill:'节命'})
+      bindKingdomDeclaration(g,seat,'节命')
       break
     case 'fireRestoreHand':
       announce(g,seat,'节命',to)
@@ -130,3 +133,4 @@ export function handleFire(g:Game,t:Task):boolean{
   return true
 }
 import {campLimit} from './expansions/shadow-gods'
+import {bindKingdomDeclaration} from './kingdoms'

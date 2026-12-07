@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { heroes } from '../../game/catalog'
+import { KingdomPair } from './kingdom-table'
 import { Icon, Portrait, type IconName } from './visuals'
 import CardArt from './card-art'
 import {RevealTray} from './reveal-tray'
@@ -13,6 +14,7 @@ import {
   type SeatMark,
 } from './targeting-view'
 import { advanceHistory, snapshotHistory } from './target-history'
+import { elementalImpact } from './elemental-impact'
 import type { PublicResolution } from '../../game/types'
 import type { Action, Game, Player, Room } from './types'
 import { EmoteFlight, EmoteTools, useSeatEmote } from './table-emotes'
@@ -178,7 +180,7 @@ function useTableEffects(game: Game, viewKey: string, priorityChoice: boolean) {
     state.skip = document.hidden
     if (priorityChoice)
       state.waiting = state.waiting.filter(
-        (frame) => !frame.stage && !frame.resolutionAtEvent,
+        (frame) => !!elementalImpact(frame) || !frame.stage && !frame.resolutionAtEvent,
       )
     const prev = state.seq
     if (prev === null || stale || (events[0]?.seq ?? 0) > prev + 1) {
@@ -241,7 +243,7 @@ function useTableEffects(game: Game, viewKey: string, priorityChoice: boolean) {
       setFrame(next)
       state.timer = setTimeout(
         playNext,
-        state.waiting.length > 8 ? 215 : state.waiting.length > 3 ? 360 : 650,
+        elementalImpact(next) ? 760 : state.waiting.length > 8 ? 215 : state.waiting.length > 3 ? 360 : 650,
       )
     }
     if (state.timer === null) playNext()
@@ -253,7 +255,7 @@ function seatPoint(index: number, anchor: number, count: number): Point {
   return { x: 50 - Math.sin(angle) * 37.5, y: 50 + Math.cos(angle) * 34 }
 }
 function eventFace(e: Frame) {
-  if (e.type === 'damage') return '−' + (e.amount ?? 1)
+  if (e.type === 'damage') return (e.nature === 'fire' ? '火 ' : e.nature === 'thunder' ? '雷 ' : '') + '−' + (e.amount ?? 1)
   if (e.type === 'heal') return '+' + (e.amount ?? 1)
   if (e.type === 'draw') return '摸 ' + (e.amount ?? 1)
   if (e.type === 'dying') return '濒死'
@@ -306,6 +308,7 @@ function EventFlights({ event, points }: { event: Frame; points: Point[] }) {
             : [to || middle]
       break
     case 'damage':
+      if (event.nature) break // The measured elemental arrow reaches the edge of the struck seat.
       if (from && to && event.from !== event.to) {
         destinations = [to]
         text = '击'
@@ -435,7 +438,7 @@ function PlayerSeat({
       >
         <span className="seat-frame">
           <span className="seat-faces"><span className="seat-portrait">
-            {h ? (
+            {player.kingdom?<KingdomPair pair={player.kingdom}/>:h ? (
               <Portrait index={h.portrait} />
             ) : (
               <Icon name="fan" size={30} />
@@ -445,7 +448,7 @@ function PlayerSeat({
             {player.role || seatNumerals[player.seat] + '席'}
           </span>
           {me && <span className="seat-self">我</span>}
-          <span className="round-name">{player.hero || '待选武将'}</span>
+          <span className="round-name">{player.kingdom?[player.kingdom.head??'暗将',player.kingdom.deputy??'暗将'].join(' · '):player.hero || '待选武将'}</span>
         </span>
         <span className="seat-strip">
           <span title={'体力 ' + player.hp + ' / ' + player.maxHp}>
@@ -484,6 +487,7 @@ function PlayerSeat({
             className={
               'seat-effect effect-' +
               effect.type +
+              (effect.nature ? ' impact-' + effect.nature : '') +
               (motif ? ' skill-' + motif : '')
             }
             aria-hidden="true"
@@ -556,8 +560,9 @@ export function RoundTable({
     targetOptions?.[hover.seat] !== undefined
       ? hover.seat
       : null
+  const impact = elementalImpact(e)
   const shownEvent =
-    picking ||
+    impact ? e : picking ||
     (watchingLiveChoice && (e?.playId !== undefined || e?.resolutionAtEvent))
       ? null
       : e
@@ -606,6 +611,7 @@ export function RoundTable({
           preview={candidate}
           pulse={!!shownEvent && shownEvent.playId === resolution?.id}
           layout={viewKey + '/' + anchor + '/' + g.players.length}
+          impact={picking ? null : impact}
         />
         <div className="table-center">
           {picking ? (
@@ -618,6 +624,13 @@ export function RoundTable({
                   : g.players.find((p) => p.seat === candidate)?.hero ||
                     g.players.find((p) => p.seat === candidate)?.name}
               </span>
+              <Timer seconds={seconds} />
+            </div>
+          ) : impact ? (
+            <div className={'resolution-heading elemental-heading ink-' + impact.nature} role="status" data-impact={impact.nature}>
+              <small>{impact.route}</small>
+              <strong>{impact.title}</strong>
+              <span>{impact.to + 1}号席受到 {impact.amount} 点伤害</span>
               <Timer seconds={seconds} />
             </div>
           ) : resolution ? (
@@ -688,6 +701,9 @@ export function RoundTable({
             ? { ink: 'select', label: '可选目标' }
             : picking && pickSource === p.seat
               ? { ink: 'source', label: '选目标' }
+              : impact && !picking ? p.seat === impact.to
+                ? {ink:impact.nature,label:impact.element + '受击'}
+                : p.seat === impact.from && impact.propagated ? {ink:impact.nature,label:'连环起点'} : undefined
               : seatMark(resolution, p.seat)
           return (
             <PlayerSeat

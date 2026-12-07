@@ -21,10 +21,14 @@ export type PublicEvent = {
   to?: number;
   label: string;
   amount?: number;
+  nature?: 'fire'|'thunder';
+  /** Seat taking the original linked hit. The responsible player remains in from. */
+  chainOrigin?: number;
   playId?:number; stage?:'start'|'target'|'response'|'redirect'|'counter'|'result'|'finish';
   targetKey?:number; targets?:number[]; order?:number[]; previousTarget?:number; remaining?:number; counterDepth?:number; result?:TargetResult;
 };
 export interface Player {
+  kingdom?: {head:string; deputy:string; headShown:boolean; deputyShown:boolean}
   name: string;
   hero: string;
   faction: string;
@@ -39,6 +43,9 @@ export interface Player {
   flags: Record<string, any>;
 }
 export interface Game {
+  mode?:import('./room-rules').TableMode;
+  kingdomFirst?:number;
+  kingdomFirstReveal?:boolean;
   memory?:import('./match-memory').MatchMemory;
   stats?: import('./match-report').MatchStats;
   ruleset?:Ruleset;

@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { heroSealImage } from './paper-faces'
+import { kingdomHeroes } from '../../game/kingdoms-catalog'
 import { heroes } from '../../game/catalog'
 
 const paths = {
@@ -98,7 +99,7 @@ export function Portrait({
   className?: string
   style?: CSSProperties
 }) {
-  const hero = heroes.find(h => h.portrait === index)
+  const hero = heroes.find(h => h.portrait === index)??kingdomHeroes.find(h=>h.portrait===index)
   if (!hero) return null
   return (
     <span aria-hidden="true" className={'portrait ' + className} style={style}>

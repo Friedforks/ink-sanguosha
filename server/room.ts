@@ -1,7 +1,7 @@
 import {createGame,act,applyCardBatch,arrangeStargaze,getDecision,view,type Game} from "../game/engine";
 import {currentStargaze,humanDecision} from "../game/skill-ui";
 import {validRuleset,type Ruleset} from '../game/catalog';
-import {roleCounts,type DraftMode} from '../game/room-rules';
+import {roleCounts,tableModes,validModeSize,type TableMode,type DraftMode} from '../game/room-rules';
 import {fail,presets,endpointURL,seal,seatKeyScope,type ModelSeat,type ModelResult} from "./models";
 import {defaultEffort,isEffort,knownEfforts,modelWaitMs} from "../lib/model-config";
 
@@ -20,6 +20,7 @@ export interface Room {
  chat?: ChatMessage[]; chatReceipts?:Record<string,ChatReceipt>; lobbyHistory?:MatchMemory;
  agentVision?:'seat'|'omniscient';
  ruleset?:Ruleset;
+ mode?:TableMode;
  draftMode?:DraftMode;
  code:string; size:number; host:string; members:Record<string,string>; seats:Seat[];
  phase:"lobby"|"playing"|"ended"|"closed"; game:Game|null; paused:string|null; blocked:number|null;
@@ -35,19 +36,23 @@ export function integer(value:unknown,min:number,max:number,msg:string) {
 function blank():Seat{return {kind:"empty",name:"",owner:""};}
 export const pure=(r:Room)=>r.seats.every(s=>s.kind==="model");
 export function makeRoom(code:string,uid:string,data:Data,now:number):Room {
- const name=str(data.name,24)||"房主";const size=integer(data.size,5,8,"请选择 5 至 8 人桌。");
+ const name=str(data.name,24)||"房主";const mode=(data.mode??'identity') as TableMode;
+ if(typeof mode!=='string'||!Object.hasOwn(tableModes,mode))fail('未知的对战玩法。');
+ const size=integer(data.size,4,8,'请选择有效的牌桌人数。');
+ if(!validModeSize(mode,size))fail('该玩法不支持所选人数。');
  const ruleset=data.ruleset??'standard';
  if(!validRuleset(ruleset))fail('未知的武将包。');
  const draftMode=data.draftMode??'random';
  if(draftMode!=='free'&&draftMode!=='random')fail('未知的选将方式。');
  const agentVision=data.agentVision??'seat';if(agentVision!=='seat'&&agentVision!=='omniscient')fail('未知的模型视角。');
- return {code,size,ruleset:draftMode==='free'?'expansion':ruleset,draftMode,agentVision,host:uid,members:{[uid]:name},seats:Array.from({length:size},blank),phase:"lobby",game:null,paused:null,blocked:null,lease:null,retry:null,watch:now,notice:""};
+ return {code,size,mode,ruleset:draftMode==='free'&&ruleset!=='all'?'expansion':ruleset,draftMode:mode==='kingdoms'?'random':draftMode,agentVision:mode==='kingdoms'?'seat':agentVision,host:uid,members:{[uid]:name},seats:Array.from({length:size},blank),phase:"lobby",game:null,paused:null,blocked:null,lease:null,retry:null,watch:now,notice:""};
 }
 export function project(r:Room,uid:string,as:unknown,now=Date.now()) {
  const pureAI=pure(r);
  const owned=r.seats.findIndex(s=>s.kind==="human"&&s.owner===uid);
- const spectatorView=pureAI&&typeof as==="number"&&Number.isInteger(as)&&as>=0&&as<r.size?as:null;
- const seeAll=pureAI&&as==="all"; const pov=owned>=0?owned:spectatorView;
+ const allowPov=pureAI&&r.mode!=='kingdoms';
+ const spectatorView=allowPov&&typeof as==="number"&&Number.isInteger(as)&&as>=0&&as<r.size?as:null;
+ const seeAll=allowPov&&as==="all"; const pov=owned>=0?owned:spectatorView;
  const d=r.game?getDecision(r.game):null;
  // Stargaze options contain private deck faces, even when the observer can see players' hands.
  const privateDeck=!!r.game&&(!!currentStargaze(r.game)||!!r.game.decision?.privateToActor||['七星','大雾','狂风','攻心','化身','新生','审时','魄袭','鸿举','征荣'].includes(r.game.decision?.skillContext?.skill??''));
@@ -57,13 +62,13 @@ export function project(r:Room,uid:string,as:unknown,now=Date.now()) {
  const privateResponse=rawDecision?.privateResponse??rawDecision?.options.some(option=>option.next.some(
    step=>step.k==='payResponse'&&(step.req?.name==='无懈可击'||step.req?.name==='桃')
  ));
- const hiddenResponse=!!(d&&privateResponse&&!seeAll&&d.seat!==pov);
+ const hiddenResponse=!!(d&&(privateResponse||r.mode==='kingdoms'&&rawDecision?.privateToActor)&&!seeAll&&d.seat!==pov);
  const pendingSeat=d&&!hiddenResponse?d.seat:null;
  // During a private response, polling permission must not identify which seat holds a playable card.
  const modelPending=!!(d&&r.phase==='playing'&&!r.paused&&(
    hiddenResponse?r.seats.some(s=>s.kind==='model'):r.seats[d.seat]?.kind==='model'
  ));
- return {code:r.code,size:r.size,roleCounts:roleCounts(r.size),draftMode:r.draftMode??'random',agentVision:r.agentVision??'seat',ruleset:r.ruleset??'standard',host:r.host===uid,me:r.members[uid]??"",phase:r.phase,pureAI,paused:r.paused,notice:r.notice,blockedSeat:r.blocked,
+ return {code:r.code,size:r.size,mode:r.mode??'identity',roleCounts:r.mode==='kingdoms'?undefined:roleCounts(r.size),draftMode:r.draftMode??'random',agentVision:r.agentVision??'seat',ruleset:r.ruleset??'standard',host:r.host===uid,me:r.members[uid]??"",phase:r.phase,pureAI,paused:r.paused,notice:r.notice,blockedSeat:r.blocked,
    chat:publicChatMessages(r.chat??[]),chatMembers:chatMembers(r),...chatStatuses(r),emotes:publicEmotes(r,now),
    decisionDeadline:r.paused||hiddenResponse?null:r.timer?.expires??null,serverNow:now,
    seats:r.seats.map((s,index)=>({index,kind:s.kind,name:s.name,ownerName:r.members[s.owner]??"",mine:s.owner===uid,provider:s.ai?.provider,model:s.ai?.model,effort:s.ai?(s.ai.effort??defaultEffort(s.ai.provider)):undefined,limit:s.ai?.limit,
@@ -174,7 +179,7 @@ export async function change(r:Room,uid:string,b:Data,master:string,now:number){
  if(op==="start"){
    if(!host)fail("仅房主可开局。",403);
    if(r.phase!=="lobby"||r.seats.some(s=>s.kind==="empty"))fail("请先坐满所选人数。",409);
-   r.game=createGame(r.seats.map(s=>s.name),undefined,r.ruleset??'standard',r.draftMode??'random');if(r.lobbyHistory&&r.game.memory){
+   r.game=createGame(r.seats.map(s=>s.name),undefined,r.ruleset??'standard',r.draftMode??'random',r.mode??'identity');if(r.lobbyHistory&&r.game.memory){
      r.game.memory.archived=r.lobbyHistory.archived;
      r.game.memory.rows.unshift(...r.lobbyHistory.rows);delete r.lobbyHistory;
    }

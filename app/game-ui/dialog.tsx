@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { expansionNames, rulesetName, heroesForRuleset, type Ruleset } from '../../game/catalog'
 import { HeroDetail } from './library'
 import type { DraftMode } from '../../game/room-rules'
+import { tableModes, type TableMode } from '../../game/room-rules'
 import { IdentityComposition } from './draft-picker'
 import { CardDetail, PlayerDetail } from './player-cards'
 import type { Action, ApiFields, Dialog, Room } from './types'
@@ -53,6 +54,7 @@ export function Modal({
   const [name, setName] = useState(
     data.type === 'model' ? (s?.kind === 'model' ? s.name : '') : nickname,
   )
+  const [mode,setMode]=useState<TableMode>('identity')
   const [size, setSize] = useState(room?.size ?? 5)
   const [agentVision,setAgentVision]=useState<'seat'|'omniscient'>('seat')
   const [ruleset, setRuleset] = useState<Ruleset>('standard')
@@ -111,7 +113,7 @@ export function Modal({
     if (busy) return
     let op: string = data.type,
       fields: ApiFields = {}
-    if (op === 'create') fields = { name, size, ruleset:draftMode==='free'?'expansion':ruleset, draftMode, agentVision }
+    if (op === 'create') fields = { name, mode, size, ruleset:draftMode==='free'?'all':ruleset, draftMode, agentVision }
     else if (op === 'join') fields = { name, code: code.trim().toUpperCase() }
     else if (op === 'model') {
       op = 'seat'
@@ -170,7 +172,7 @@ export function Modal({
           <CardDetail room={room} cardId={data.index ?? -1} catalogName={data.initial}
             busy={busy} error={error} run={run} close={close} />
         ) : data.type === 'hero' ? (
-          <HeroDetail index={data.index ?? 0} />
+          <HeroDetail index={data.index ?? 0} kingdomName={data.kingdomName} />
         ) : (
           <form onSubmit={submit}>
             <div className="eyebrow">
@@ -217,32 +219,42 @@ export function Modal({
                 />
               </label>
             )}
-            {data.type === 'create' && (
+            {data.type === 'create' && <label className="field">对战玩法
+              <select aria-label="对战玩法" value={mode} onChange={e=>{
+                const next=e.target.value as TableMode
+                setMode(next)
+                if(next==='military8')setSize(8)
+                else if(next==='identity'&&size<5)setSize(5)
+                if(next==='kingdoms'){setDraftMode('random');setAgentVision('seat')}
+              }}>{Object.entries(tableModes).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select>
+              <small>{mode==='kingdoms'?'四势力经典基础版 · 60 将、108 张牌。每席私选同势力双将，首亮可摸两张。':mode==='military8'?'160 张牌 · 标准含 EX 加军争篇 52 张。':'108 张牌 · 标准身份局。'}</small>
+            </label>}
+            {data.type === 'create' && mode!=='kingdoms' && (
               <label className="field">选将方式
                 <select aria-label="选将方式" value={draftMode} onChange={e=>setDraftMode(e.target.value as DraftMode)}>
                   <option value="random">标准抽选</option><option value="free">全武将自由选将</option>
                 </select>
                 <small>{draftMode==='free'
-                  ? '开放标准与风、火、林、山、阴、雷全部 '+heroesForRuleset('expansion').length+' 将。主公先选，之后按座次锁定并公开，每将限一席。'
+                  ? '开放当前全部 '+heroesForRuleset('all').length+' 将。主公先选，之后按座次锁定并公开，每将限一席。'
                   : '从下方武将包抽取候选。主公先选，其余角色各从三名候选中选一位。'}</small>
               </label>
             )}
-            {data.type === 'create' && draftMode==='random' && (
+            {data.type === 'create' && mode!=='kingdoms' && draftMode==='random' && (
               <fieldset className="edition-select">
                 <legend>武将版本</legend>
                 {(['standard', 'expansion'] as const).map((edition) => (
                   <label key={edition}>
                     <input type="radio" name="ruleset" value={edition}
                       checked={edition==='standard'?ruleset==='standard':ruleset!=='standard'} onChange={() => setRuleset(edition)} />
-                    <span><b>{edition === 'expansion' ? '神话再临扩展版' : '标准版'}</b>
-                      <small>{edition === 'expansion' ? '风、火、林、山、阴、雷' : '经典标准 25 将'}</small>
+                    <span><b>{edition === 'expansion' ? '扩展武将' : '标准版'}</b>
+                      <small>{edition === 'expansion' ? '神话再临、一将成名、界限突破与 SP' : '经典标准 25 将'}</small>
                     </span>
                   </label>
                 ))}
                 {ruleset!=='standard' && <label className="pack-choice">武将池
                   <select aria-label="扩展武将池" value={ruleset} onChange={e=>setRuleset(e.target.value as Ruleset)}>
-                    <option value="expansion">标准＋全部六包</option>
-                    {Object.keys(expansionNames).map(k=><option key={k} value={k}>{'标准＋'+rulesetName(k as Ruleset)}</option>)}
+                    <option value="all">全部已开放身份武将</option><option value="expansion">标准＋神话再临六包</option>
+                    {Object.keys(expansionNames).filter(k=>heroesForRuleset(k as Ruleset).length>25).map(k=><option key={k} value={k}>{'标准＋'+rulesetName(k as Ruleset)}</option>)}
                   </select><small>{heroesForRuleset(ruleset).length} 将</small></label>}
               </fieldset>
             )}
@@ -250,14 +262,14 @@ export function Modal({
               <label className="field">模型记忆视角
                 <select aria-label="模型记忆视角" value={agentVision} onChange={e=>setAgentVision(e.target.value as 'seat'|'omniscient')}>
                   <option value="seat">整局公开记录＋本席私有信息</option>
-                  <option value="omniscient">纯人机全知：所有席位身份、手牌和记录</option>
+                  {mode!=='kingdoms'&&<option value="omniscient">纯人机全知：所有席位身份、手牌和记录</option>}
                 </select><small>有真人参赛时模型按各自席位获取整局记录。</small>
               </label>
             )}
             {data.type === 'create' && (
               <fieldset className="size-select">
                 <legend>参战人数</legend>
-                {[5, 6, 7, 8].map((i) => (
+                {(mode==='military8'?[8]:mode==='kingdoms'?[4,5,6,7,8]:[5,6,7,8]).map((i) => (
                   <button
                     key={i}
                     type="button"
@@ -270,7 +282,7 @@ export function Modal({
                 ))}
               </fieldset>
             )}
-            {data.type==='create'&&<IdentityComposition size={size}/>}
+            {data.type==='create'&&mode!=='kingdoms'&&<IdentityComposition size={size}/>}
             {data.type === 'model' && (
               <>
                 <label className="field">

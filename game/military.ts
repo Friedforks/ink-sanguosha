@@ -8,7 +8,7 @@ export {militaryRules} from './derived-card-rules'
 export function ruleFor(name:string){return cardMeta[name]??militaryRules[name]}
 export function trickEligible(g:Game,to:number,name:string,costs:number[]){
   const type=ruleFor(name)?.type
-  return !(skill(g,to,'帷幕')&&(type==='锦囊'||type==='延时')&&costs.length>0&&costs.every(id=>!red(g,id)))
+  return !!g.players[to].kingdom||!(skill(g,to,'帷幕')&&(type==='锦囊'||type==='延时')&&costs.length>0&&costs.every(id=>!red(g,id)))
 }
 export function toggleChain(g:Game,to:number){
   const p=g.players[to];if(skill(g,to,'谦节')||p.flags.chained&&skill(g,to,'结营'))return;p.flags.chained=!p.flags.chained
@@ -19,10 +19,10 @@ export function handleMilitary(g:Game,t:Task):boolean{
   const {seat,from,to}=t
   switch(t.k){
     case 'militaryRecast':
-      emit(g,{type:'skill',from:seat,label:'连环'})
+      emit(g,{type:t.skill?'skill':'status',from:seat,label:t.skill??'铁索重铸'})
       log(g,g.players[seat].name+' 重铸 '+label(g,t.card)+'。')
-      reveal(g,'discard','连环',[t.card],{seat,note:'重铸，摸一张牌'})
-      push(g,{k:'draw',seat,n:1});discard(g,t.card)
+      reveal(g,'discard','铁索连环',[t.card],{seat,note:'重铸，摸一张牌'})
+      push(g,{k:'draw',seat,n:1});discard(g,t.card,'move')
       break
     case 'militaryReveal':{
       const hand=g.players[to].hand
@@ -62,5 +62,5 @@ export function spreadElement(g:Game,t:Task,n:number){
   toggleChain(g,t.to)
   if(t.chain)return
   const next=order(g,g.active).filter(i=>i!==t.to&&g.players[i].flags.chained)
-  push(g,...next.map(to=>({...t,k:'militaryChainHit',to,n,playId:undefined,targetKey:undefined})))
+  push(g,...next.map(to=>({...t,k:'militaryChainHit',to,n,chainOrigin:t.to,windAmount:undefined,windPassed:false,kingdomWindow:undefined,mingshiChecked:false,ignoreArmor:false,playId:undefined,targetKey:undefined})))
 }

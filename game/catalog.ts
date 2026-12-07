@@ -3,23 +3,28 @@ export type Suit = '黑桃' | '红桃' | '梅花' | '方块'
 export type Card = { name: string; suit: Suit; rank: number }
 export type CardType = '基本' | '锦囊' | '延时' | '武器' | '防具' | '+1马' | '-1马'
 import { windEntries } from './expansions/wind.roster'
+import { militaryRules } from './derived-card-rules'
 import { fireExtraEntries } from './expansions/fire-extra.roster'
 import { forestEntries } from './expansions/forest.roster'
 import { mountainEntries } from './expansions/mountain.roster'
 import { shadowEntries } from './expansions/shadow.roster'
 import { thunderEntries } from './expansions/thunder.roster'
 import { divine } from './expansions/divine.roster'
-export const expansionNames = {wind:'风',fire:'火',forest:'林',mountain:'山',shadow:'阴',thunder:'雷'} as const
+import {identityMobilePacks, playableIdentityMobileEntries, type IdentityMobilePack} from './expansions/identity-mobile.roster'
+export const mythologyNames = {wind:'风',fire:'火',forest:'林',mountain:'山',shadow:'阴',thunder:'雷'} as const
+export const expansionNames = {...mythologyNames,...identityMobilePacks}
 export type Pack = 'standard' | keyof typeof expansionNames
-export type Ruleset = 'standard' | 'expansion' | Exclude<Pack,'standard'>
+export type Ruleset = 'standard' | 'expansion' | 'all' | Exclude<Pack,'standard'>
 export type Hero = {
   pack: Pack
   name: string; faction: '魏' | '蜀' | '吴' | '群' | '神'; hp: number; gender: '男' | '女'
   skills: { name: string; description: string }[]; portrait: number
 }
-type CardInfo = { type: CardType; description: string; range?: number }
+export type CardInfo = { type: CardType; description: string; range?: number }
 const info = (type: CardType, description: string, range?: number): CardInfo => ({ type, description, ...(range ? {range} : {}) })
+import { kingdomCardMeta } from './kingdoms-catalog'
 export const cardMeta: Record<string, CardInfo> = {
+  ...militaryRules,...kingdomCardMeta,
   杀: info('基本','出牌阶段通常限一次。对攻击范围内的一名其他角色使用，对方须出闪，否则受到你造成的1点伤害。'),
   闪: info('基本','响应杀或万箭齐发时打出，抵消相应效果。'),
   桃: info('基本','出牌阶段为自己回复1点体力，或在一名角色濒死时为其回复1点体力。'),
@@ -111,17 +116,20 @@ function makeHeroes(rows:Entry[],pack:Pack,offset:number):Hero[]{
 }
 export const standardHeroes=makeHeroes(entries,'standard',0)
 export const fireHeroes=makeHeroes([...fireEntries,...fireExtraEntries],'fire',standardHeroes.length)
-export const heroes=[...standardHeroes,...fireHeroes,...makeHeroes(windEntries,'wind',33),
+export const mythologyHeroes=[...standardHeroes,...fireHeroes,...makeHeroes(windEntries,'wind',33),
   ...makeHeroes(forestEntries,'forest',41),...makeHeroes(mountainEntries,'mountain',49),
   ...makeHeroes(shadowEntries,'shadow',57),...makeHeroes(thunderEntries,'thunder',65),
   ...divine.flatMap(([pack,entry],i)=>makeHeroes([entry],pack,73+i))]
+const newHeroes=(Object.keys(identityMobilePacks) as IdentityMobilePack[]).flatMap((pack,i)=>
+  makeHeroes(playableIdentityMobileEntries(pack),pack,100+i*100))
+export const heroes=[...mythologyHeroes,...newHeroes]
 export function heroesForRuleset(ruleset:Ruleset='standard') {
   if (ruleset === 'standard') return standardHeroes
-  return ruleset === 'expansion' ? heroes : heroes.filter(h => h.pack === 'standard' || h.pack === ruleset)
+  return ruleset === 'all' ? heroes : ruleset === 'expansion' ? mythologyHeroes : heroes.filter(h => h.pack === 'standard' || h.pack === ruleset)
 }
 export function rulesetName(mode:Ruleset='standard') {
-  return mode === 'standard' ? '标准版' : mode === 'expansion' ? '神话再临 · 六包' : '神话再临 · '+expansionNames[mode]
+  return mode === 'standard' ? '标准版' : mode === 'expansion' ? '神话再临 · 六包' : mode==='all' ? '全部身份武将' : mode in identityMobilePacks ? expansionNames[mode] : '神话再临 · '+expansionNames[mode]
 }
 export function validRuleset(mode:unknown):mode is Ruleset {
-  return mode==='standard'||mode==='expansion'||typeof mode==='string'&&Object.hasOwn(expansionNames,mode)
+  return mode==='standard'||mode==='expansion'||mode==='all'||typeof mode==='string'&&Object.hasOwn(expansionNames,mode)
 }

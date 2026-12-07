@@ -34,7 +34,7 @@ def check_gallery(page, url):
     page.get_by_role("button", name="规则手册", exact=True).click()
     page.get_by_role("button", name="卡牌", exact=True).click()
     cards = page.locator(".gallery-card")
-    expect(cards).to_have_count(32)
+    expect(cards).to_have_count(49)
     names = cards.locator(".gallery-caption strong").all_text_contents()
     assert len(set(names)) == len(names)
     seen = set()
@@ -74,7 +74,7 @@ def main():
             check_gallery(page, args.url.rstrip("/"))
         finally:
             browser.close()
-    print("Verified 32 self-contained paper faces, rule dialogs and mobile layout.")
+    print("Verified 49 self-contained paper faces, rule dialogs and mobile layout.")
 
 
 if __name__ == "__main__":

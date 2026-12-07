@@ -105,6 +105,8 @@ const judges: Record<string, string> = {
   mountElegyResult: '悲歌',
 }
 export function judgmentName(then: Task) {
+  if (then.k === 'btIronSuit') return '界铁骑'
+  if (then.k === 'btGangLie') return '界刚烈'
   return then.k === 'cardDelayedResult'
     ? String(then.name)
     : (then.judgeName ?? judges[then.k] ?? '判定')
@@ -126,6 +128,8 @@ export function judgmentOutcome(g: Game, seat: number, id: number, then: Task) {
     八卦阵: red ? '红色，视为打出闪' : '黑色，未打出闪',
     八阵: red ? '红色，视为打出闪' : '黑色，未打出闪',
     铁骑: red ? '红色，此杀不能用闪响应' : '黑色，可正常出闪',
+    界铁骑: '目标须弃置一张' + suit + '牌才可使用闪',
+    界刚烈: red ? '红色，对伤害来源造成一点伤害' : '黑色，弃置伤害来源一张牌',
     双雄: '本回合可用' + (red ? '黑' : '红') + '色手牌当决斗',
     洛神: red ? '红色，洛神结束' : '黑色，可获得判定牌并继续判定',
     刚烈: suit === '红桃' ? '红桃，刚烈未生效' : '刚烈生效',

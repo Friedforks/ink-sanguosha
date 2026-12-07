@@ -1,0 +1,70 @@
+import type { Card, Suit } from './catalog'
+
+// The classic independent deck. Rows go from ace through king and retain printed duplicates.
+// https://guozhan.sanguosha.com/game_card/
+const matrix: Record<Suit, string[]> = {
+  黑桃: [
+    '决斗 闪电',
+    '雌雄双股剑 寒冰剑 八卦阵',
+    '过河拆桥 顺手牵羊',
+    '过河拆桥 顺手牵羊',
+    '杀 绝影',
+    '雷杀 青釭剑',
+    '杀 雷杀',
+    '杀 杀',
+    '杀 酒',
+    '杀 兵粮寸断',
+    '杀 无懈可击',
+    '铁索连环 丈八蛇矛',
+    '南蛮入侵 大宛',
+  ],
+  红桃: [
+    '万箭齐发 桃园结义',
+    '闪 火攻',
+    '火攻 五谷丰登',
+    '火杀 桃',
+    '麒麟弓 赤兔',
+    '桃 乐不思蜀',
+    '桃 无中生有',
+    '桃 无中生有',
+    '桃 远交近攻',
+    '杀 桃',
+    '闪 以逸待劳',
+    '杀 桃 过河拆桥',
+    '闪 爪黄飞电',
+  ],
+  梅花: [
+    '决斗 白银狮子',
+    '杀 仁王盾 藤甲',
+    '杀 知己知彼',
+    '杀 知己知彼',
+    '杀 的卢',
+    '雷杀 乐不思蜀',
+    '雷杀 南蛮入侵',
+    '杀 雷杀',
+    '杀 酒',
+    '杀 兵粮寸断',
+    '杀 杀',
+    '借刀杀人 铁索连环',
+    '铁索连环 无懈可击·国',
+  ],
+  方块: [
+    '诸葛连弩 朱雀羽扇',
+    '闪 桃',
+    '闪 顺手牵羊',
+    '火杀 以逸待劳',
+    '火杀 贯石斧',
+    '闪 吴六剑',
+    '闪 闪',
+    '闪 闪',
+    '闪 酒',
+    '杀 闪',
+    '杀 闪',
+    '杀 无懈可击·国 三尖两刃刀',
+    '闪 紫骍',
+  ],
+}
+
+export const kingdomDeck: Card[] = (Object.keys(matrix) as Suit[]).flatMap(suit =>
+  matrix[suit].flatMap((cards, rank) => cards.split(' ').map(name => ({ name, suit, rank: rank + 1 }))),
+)

@@ -1,8 +1,13 @@
 import {rememberHand,rememberLog,rememberPublic} from './match-memory';
+import { identityHandLoss, identityDiscarded, identityEquipLoss } from './expansions/identity-mobile';
+import { kingdomSkills } from './kingdoms';
+import { scheduleKingdomSkill } from './kingdoms-generals';
 import { heroesForRuleset } from './catalog';
 import type { DecisionSkillContext, Game, Option, PublicEvent, Task } from './types';
 import {jilueSource,spendJilue} from './expansions/mountain-gods';
 import { countOutcome } from './match-report';
+import {isLockedIdentitySkill} from './expansions/mobile-breakthrough.ready';
+import {breakthroughGain} from './expansions/mobile-breakthrough';
 
 /** Public, monotonic event history for reconnect-safe table animation. */
 export function emit(g: Game, data: Omit<PublicEvent, 'seq'>) {
@@ -63,7 +68,7 @@ export function order(g: Game, start: number): number[] {
 /** Publicly announced changes to a general's abilities. Never includes an unused incarnation. */
 export function skillChanges(g: Game, seat: number) {
   const p=g.players[seat], flags=p.flags
-  const printed=heroesForRuleset(g.ruleset).find(h=>h.name===p.hero)?.skills.map(s=>s.name)??[]
+  const printed=p.kingdom?kingdomSkills(p).map(s=>s.name):heroesForRuleset(g.ruleset).find(h=>h.name===p.hero)?.skills.map(s=>s.name)??[]
   const extraSkills=[...new Set<string>([
     ...(flags.gainedSkills??[]), ...(flags.avatarSkill?[flags.avatarSkill]:[]),
     ...(flags.hongju?['清侧']:[]), ...(flags.poshi?['怀柔']:[]),
@@ -72,11 +77,15 @@ export function skillChanges(g: Game, seat: number) {
   const disabledSkills=[...new Set<string>([
     ...(flags.stolenSilence??[]), ...(flags.poshi?['决堰']:[]),
     ...(flags.silenced?[...printed,...extraSkills]:[]),
+    ...(g.turn.btSilenced?.[seat]?[...printed,...extraSkills].filter(name=>!isLockedIdentitySkill(p.hero,name)):[]),
   ])]
   return {...(extraSkills.length?{extraSkills}:{}),...(disabledSkills.length?{disabledSkills}:{})}
 }
 export function skill(g: Game, seat: number, name: string): boolean {
   const p = g.players[seat];
+  if(p&&g.turn.btSilenced?.[seat]&&!isLockedIdentitySkill(p.hero,name))return false;
+  if(p?.kingdom) return p.alive&&!p.flags.silenced&&!p.flags.stolenSilence?.includes(name)&&
+    (kingdomSkills(p).some(s=>s.name===name)||!!p.flags.gainedSkills?.includes(name)||!!(g.active===seat&&g.turn.granted?.includes(name)));
   return !!p?.alive && !p.flags.silenced && !(p.flags.poshi&&name==='决堰') && !p.flags.stolenSilence?.includes(name) && (p.flags.hongju&&name==='清侧'||p.flags.poshi&&name==='怀柔'||jilueSource(g,seat,name)||g.active===seat&&g.turn.granted?.includes(name) || p.flags.avatarSkill===name || !!p.flags.gainedSkills?.includes(name) || !!heroesForRuleset(g.ruleset).find(h => h.name === p.hero)?.skills.some(s => s.name === name))
     && (!['若愚','制霸','立军','伪帝'].includes(name) || p.role === '主公')
     && (!['护驾','激将','救援','血裔','颂威','暴虐','黄天'].includes(name) || p.role === '主公');
@@ -107,11 +116,26 @@ export function remove(g: Game, id: number) {
       const idx = zone.indexOf(id);
       if (idx < 0) continue;
       zone.splice(idx, 1);
-      if(zone===p.hand)rememberHand(g,seat,[],[id]);
+      if(zone===p.hand){rememberHand(g,seat,[],[id]);identityHandLoss(g,seat);}
+      if(zone===p.equip)identityEquipLoss(g,seat);
       if((zone===p.hand||zone===p.equip)&&seat!==g.active&&skill(g,seat,'屯田')&&!g.stack.slice(g.stack.findLastIndex(t=>!t.movementTrigger)+1).some(t=>t.k==='mountFarm'&&t.seat===seat))push(g,{k:'mountFarm',seat,movementTrigger:true});
       if (zone === p.judge && p.flags.indulgenceBy) delete p.flags.indulgenceBy[id];
-      if (zone === p.hand && !zone.length && skill(g,seat,'连营')) push(g,{k:'lianying',seat});
-      if (zone === p.equip && skill(g,seat,'枭姬')) push(g,{k:'lostEquip',seat,card:id});
+      if(zone===p.hand&&p.hero==='界陆逊'){
+        const key=g.turns+'/'+(g.turn.btStep??0);
+        p.flags.btLossCount=p.flags.btLossKey===key?(p.flags.btLossCount??0)+1:1;
+        p.flags.btLossKey=key;
+      }
+      if (zone === p.hand && !zone.length && skill(g,seat,'连营')) push(g,{k:'lianying',seat,btLost:p.flags.btLossCount});
+      if (p.kingdom && zone === p.hand && !zone.length) scheduleKingdomSkill(g,seat,'死谏');
+      if(zone===p.equip && p.kingdom){
+        const step=g.turns+'/'+(g.turn.kgTaskSerial??0);
+        if(p.flags.kgEquipLossStep!==step){
+          p.flags.kgEquipLossStep=step;
+          scheduleKingdomSkill(g,seat,'枭姬');
+        }
+      }else if (zone === p.equip && skill(g,seat,'枭姬')) push(g,{k:'lostEquip',seat,card:id});
+      if (zone===p.equip && p.alive && p.hp<p.maxHp && g.cards[id].name==='白银狮子' && !g.turn.noArmor?.includes(seat))
+        push(g,{k:'cardEquipment',from:seat,name:'白银狮子'},{k:'heal',to:seat,from:seat,n:1});
       return;
     }
   }
@@ -121,14 +145,17 @@ export function remove(g: Game, id: number) {
   }
 }
 
-export function discard(g: Game, id: number) {
+export function discard(g: Game, id: number, reason: 'discard' | 'move' = 'discard') {
   const previous=g.players.find(p=>p.hand.includes(id)||p.equip.includes(id)||p.judge.includes(id)||p.flags.ren===id||p.flags.fields?.includes(id)||p.flags.windWounds?.includes(id));
+  const mayGift=previous?.kingdom && reason==='discard' && (previous.hand.includes(id)||previous.equip.includes(id));
   if(previous)log(g,previous.name+' 弃置 '+label(g,id)+'。');
   if(g.phase==='弃牌阶段'&&g.players.some(p=>p.hand.includes(id)||p.equip.includes(id)||p.judge.includes(id))) {
     (g.turn.allPhaseDiscards??=[]).push(id);
   }
   remove(g,id);
   g.discard.push(id);
+  if(mayGift)scheduleKingdomSkill(g,g.players.indexOf(previous!),'礼让',{card:id});
+  identityDiscarded(g,id,previous?g.players.indexOf(previous):undefined);
 }
 
 export function takeTop(g: Game,bottom=false): number | undefined {
@@ -145,6 +172,7 @@ export function addToHand(g:Game, seat:number, ...ids:number[]) {
   if(!ids.length)return;
   g.players[seat].hand.push(...ids);
   rememberHand(g,seat,ids,[]);
+  breakthroughGain(g,seat,ids);
 }
 
 /** Equipment and judging cards are already face-up, including when a skill takes one. */
