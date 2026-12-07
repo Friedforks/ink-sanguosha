@@ -67,7 +67,7 @@ const ids=(g:Game)=>getDecision(g)?.options.map(o=>o.id)??[]
 function makeTop(g:Game,card:number){remove(g,card);g.pile.push(card)}
 const names=(g:Game)=>g.players.map(p=>p.hp)
 test('官方将池的46个独立编号逐一映射到文档、技能测试预期及官方来源',()=>{
-  const doc=readFileSync(new URL('../../docs/expansions/identity-generals.md',import.meta.url),'utf8')
+  const doc=readFileSync(new URL('../../docs/expansions/identity-generals.md',import.meta.url),'utf8').replace(/\r\n/g,'\n')
   const groups:Record<string,number>={}
   for(const {id,entry} of mobileIdentityRoster){
     const group=identityPackFor(id);groups[group]=(groups[group]??0)+1
