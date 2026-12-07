@@ -11,7 +11,7 @@ function deal(
   scenario: 'slash' | 'group' | 'multiple' | 'redirect' | 'stargaze' | 'rende' | 'shadowArmy' | 'mountSoul' | 'awakenedDengAi' |
     'rescue' | 'response' | 'choice' | 'crowdedZones' | 'revealJudge' | 'revealHarvest' |
     'batchDiscard'|'batchBalance'|'batchRaid'|'batchStars'|'batchIce'|'chainToggle'|'chainFire'|'chainThunder'|'chainTable'|
-    'soulDodgeSingle'|'soulDodgeDouble'|'soulDodgeBlocked'|'skillMarks',
+    'soulDodgeSingle'|'soulDodgeDouble'|'soulDodgeBlocked'|'skillMarks'|'inkExchange'|'inkOranges',
 ) {
   const room = makeRoom(code, 'seat0', { size, name: '青山' }, Date.now());
   const chain = scenario.startsWith('chain');
@@ -28,6 +28,10 @@ function deal(
     '许褚',
   ];
   if (scenario === 'awakenedDengAi') { game.ruleset=room.ruleset='expansion';heroes[0]='邓艾' }
+  if (scenario === 'inkExchange' || scenario === 'inkOranges') {
+    game.ruleset = room.ruleset = 'all';
+    heroes[0] = scenario === 'inkExchange' ? '吴国太' : '陆绩';
+  }
   if (scenario === 'skillMarks') {
     game.ruleset = room.ruleset = 'expansion';
     heroes[0] = '张绣';
@@ -62,7 +66,11 @@ function deal(
     room.seats[i] = { owner: 'seat' + i, kind: 'human', name: player.name };
   });
   room.members.viewer = '观众';
-  if(scenario.startsWith('soulDodge')) {
+  if(scenario==='inkExchange') {
+    give(game,1,'八卦阵','equip');give(game,3,'诸葛连弩','equip')
+  } else if(scenario==='inkOranges'){
+    game.players[0].flags.oranges=2
+  } else if(scenario.startsWith('soulDodge')) {
     give(game,0,'杀','hand','梅花');give(game,0,'桃','hand','红桃');
     if(scenario!=='soulDodgeSingle')give(game,0,'过河拆桥','hand','梅花');
     give(game,1,'杀','hand','黑桃');give(game,1,'桃');
@@ -129,6 +137,7 @@ function deal(
     give(game, 2, '闪');
   }
   if (scenario === 'stargaze') run(game, { k: 'stargazeOffer', seat: 0 }, { k: 'draw', seat: 0, n: 2 }, { k: 'play', seat: 0 });
+  else if(scenario==='inkOranges')run(game,{k:'shadowGiftOrange',seat:0},{k:'play',seat:0})
   else if(scenario==='revealJudge') run(game,{k:'judge',seat:1,then:{k:'windLightningResult',seat:2,to:1}},{k:'play',seat:0});
   else if(scenario==='batchDiscard')run(game,{k:'discardPhase',seat:0},{k:'response',seat:1,name:'闪',success:[],failure:[]});
   else if(scenario==='batchBalance')run(game,{k:'genBuild',seat:0,s:'制衡',ids:[],chosen:[]},{k:'play',seat:0});

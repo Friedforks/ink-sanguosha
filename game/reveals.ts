@@ -16,6 +16,7 @@ export type RevealStep =
 export const revealWindow = 192
 export interface PublicReveal {
   seq: number
+  publicOrder?: number
   group: number
   step: RevealStep
   title: string
@@ -40,6 +41,7 @@ export function reveal(
   const seq = (rows.at(-1)?.seq ?? 0) + 1
   rows.push({
     seq,
+    publicOrder: seq + (g.events?.at(-1)?.seq ?? 0),
     group: details.group ?? seq,
     step,
     title,

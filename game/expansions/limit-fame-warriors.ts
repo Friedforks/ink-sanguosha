@@ -38,7 +38,7 @@ function raid(g:Game,t:Task) {
     if(cards.length){
       for(const card of cards)remove(g,card)
       ;(p.flags.mobileArmy??=[]).push(...cards)
-      emit(g,{type:'skill',from:seat,to,label:'破军'})
+      emit(g,{type:'skill',from:seat,to,label:'破军',amount:cards.length})
       log(g,g.players[seat].name+' 发动破军，扣置了'+p.name+'的'+cards.length+'张牌。')
     }
     return

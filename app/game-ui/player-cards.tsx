@@ -336,7 +336,7 @@ export function PlayerDetail({
       <div className="player-dossier">
         {hero ? (
           <div className="dossier-art">
-            <Portrait index={hero.portrait} />
+            <Portrait index={hero.portrait} motionPriority="inspect" />
           </div>
         ) : (
           <div className="dossier-art missing-art">

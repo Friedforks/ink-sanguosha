@@ -17,9 +17,15 @@ function seatName(players: Player[], i: number | undefined) {
 export function RevealTray({
   rows,
   players,
+  releasedSeq = rows.at(-1)?.seq ?? 0,
+  jump = 0,
+  catchUp,
 }: {
   rows: PublicReveal[]
   players: Player[]
+  releasedSeq?: number
+  jump?: number
+  catchUp?: () => void
 }) {
   // Joining midgame starts at the latest public display. Subsequent polls queue all new rows.
   const [seq, setSeq] = useState<number | null>(() => rows.at(-1)?.seq ?? null)
@@ -35,6 +41,14 @@ export function RevealTray({
   const initialSeq = useRef(row?.seq ?? 0)
   if (row && row.seq !== seq) setSeq(row.seq)
   const nextSeq = rows[index + 1]?.seq
+  const lastJump = useRef(jump)
+  const newest = rows.at(-1)?.seq ?? null
+  useEffect(()=>{
+    if(lastJump.current===jump)return
+    lastJump.current=jump
+    setPaused(false)
+    setSeq(newest)
+  },[jump,newest])
   const dwell =
     row && (row.step === 'use' || row.step === 'respond')
       ? 1650
@@ -44,14 +58,14 @@ export function RevealTray({
     started.current = performance.now()
   }, [row?.seq])
   useEffect(() => {
-    if (paused || nextSeq === undefined) return
+    if (paused || nextSeq === undefined || nextSeq > releasedSeq) return
     const timer = window.setTimeout(
       () => setSeq(nextSeq),
       Math.max(0, dwell - (performance.now() - started.current)),
     )
     return () => window.clearTimeout(timer)
-  }, [paused, nextSeq, row?.seq, dwell])
-  if (!row) return null
+  }, [paused, nextSeq, releasedSeq, row?.seq, dwell])
+  if (!row || (!paused && row.seq > releasedSeq)) return null
   const harvest = row.title === '五谷丰登' && ['show','pick','discard'].includes(row.step)
   const pool = harvest
     ? rows.find((r) => r.seq === row.group)?.cards
@@ -84,6 +98,7 @@ export function RevealTray({
     <section
       className="reveal-tray"
       data-reveal-seq={row.seq}
+      data-public-order={row.publicOrder}
       data-reveal-step={row.step}
       data-fresh={!paused && row.seq > initialSeq.current ? '':undefined}
       aria-label="公共亮牌"
@@ -128,6 +143,7 @@ export function RevealTray({
               onClick={() => {
                 setPaused(false)
                 setSeq(rows[rows.length - 1].seq)
+                catchUp?.()
               }}
             >
               最新

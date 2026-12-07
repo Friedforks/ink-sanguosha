@@ -35,7 +35,7 @@ export class SoundHistory {
   private seq = 0
   private winner: string | null = null
   advance(room: string | null, events: PublicEvent[], winner: string | null): Cue[] {
-    const latest = events.at(-1)?.seq || 0
+    const latest = events.at(-1)?.seq ?? (room === this.room ? this.seq : 0)
     if (room !== this.room || !room || latest < this.seq) {
       this.room = room; this.seq = latest; this.winner = winner
       return []
@@ -78,6 +78,7 @@ export class BattleSounds {
   private generation = 0
   private alive = true
   private nextTime = 0
+  private beat = 0
   private ready: Promise<void>
 
   constructor(private audio: () => AudioContext, private settings: () => Settings,
@@ -152,12 +153,15 @@ export class BattleSounds {
     }
     return {buffer,offset:0}
   }
-  async play(cues:Cue[]) {
+  async play(cues:Cue[], asBeat=false) {
     const ctx=this.ctx, generation=this.generation
     if(!cues.length || !this.alive || !this.settings().effectsEnabled || !ctx || ctx.state!=='running')return
+    const beat=asBeat?++this.beat:undefined
+    const started=performance.now()
     await this.ready
     const buffers=await Promise.all(cues.slice(-10).map(c=>this.buffer(c,ctx)))
     if(this.generation!==generation || !this.alive || !this.settings().effectsEnabled)return
+    if(beat!==undefined && (beat!==this.beat || performance.now()-started>350))return
     if(!this.gain){this.gain=ctx.createGain();this.gain.gain.value=this.settings().effectsVolume;this.gain.connect(ctx.destination)}
     this.nextTime=Math.max(this.nextTime,ctx.currentTime)
     for(const clip of buffers) {

@@ -66,7 +66,7 @@ export function handleGeneral(g:Game,t:Task):boolean{
       const to=chosen[0];
       if(s!=='激将')delete g.turn.failedJijiang;
       if(once.includes(s))g.turn[s]=true;
-      emit(g,{type:'skill',from:seat,to,label:s});
+      emit(g,{type:'skill',from:seat,to,label:s,...(chosen.length>1?{targets:chosen}: {})});
       log(g,p.name+' 发动 '+s+(chosen.length?'，目标为 '+chosen.map(i=>g.players[i].name).join('、'):'')+'。');
       if(s==='仁德'){
         for(const id of ids){moveToHand(g,to,id);}

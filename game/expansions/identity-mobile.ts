@@ -111,7 +111,7 @@ export function handleIdentityMobile(g:Game,t:Task):boolean {
       spend(g,'甘露')
       for(const id of [...fromA,...fromB])remove(g,id)
       a.equip.push(...fromB);b.equip.push(...fromA)
-      emit(g,{type:'skill',from:seat,to:t.first,targets:[t.first,to],label:'甘露'})
+      emit(g,{type:'skill',from:seat,to:t.first,targets:[t.first,to],swapCounts:[fromA.length,fromB.length],label:'甘露'})
       if(fromA.length)reveal(g,'show','甘露 · 转入装备区',fromA,{seat:to})
       if(fromB.length)reveal(g,'show','甘露 · 转入装备区',fromB,{seat:t.first})
       break

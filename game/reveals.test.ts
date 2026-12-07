@@ -229,6 +229,15 @@ test('亮牌有界且编号单调，完整牌面已进入跨席公共记忆，�
   assert.equal(rows(g).length, revealWindow)
   assert.equal(rows(g)[0].seq, 7)
   assert.equal(rows(g).at(-1)!.seq, revealWindow + 6)
+  assert.equal(rows(g).at(-1)!.publicOrder! + 52,g.events!.at(-1)!.publicOrder)
+  // A room saved before publicOrder was added keeps both original cursors.
+  const restored: Game = JSON.parse(JSON.stringify(g))
+  for(const row of restored.events!)delete row.publicOrder
+  for(const row of restored.reveals!)delete row.publicOrder
+  const nextOrder=restored.events!.at(-1)!.seq+restored.reveals!.at(-1)!.seq+1
+  emit(restored,{type:'status',label:'公开状态'})
+  reveal(restored,'show','公开牌',[id])
+  assert.deepEqual([restored.events!.at(-1)!.publicOrder, restored.reveals!.at(-1)!.publicOrder],[nextOrder,nextOrder+1])
   assert.equal(
     modelTable(g, 1, false).history.timeline.filter((r) => r[1] === 'reveal')
       .length,

@@ -16,6 +16,8 @@ export interface PublicResolution {
 }
 export type PublicEvent = {
   seq: number;
+  /** Common order with public reveals. Older saved rows have only their stream-local seq. */
+  publicOrder?: number;
   type: 'skill'|'damage'|'heal'|'draw'|'judge'|'dying'|'death'|'equip'|'card'|'status';
   from?: number;
   to?: number;
@@ -26,6 +28,8 @@ export type PublicEvent = {
   chainOrigin?: number;
   playId?:number; stage?:'start'|'target'|'response'|'redirect'|'counter'|'result'|'finish';
   targetKey?:number; targets?:number[]; order?:number[]; previousTarget?:number; remaining?:number; counterDepth?:number; result?:TargetResult;
+  /** Equipment counts leaving targets[0] and targets[1] on a public swap. */
+  swapCounts?: [number,number];
 };
 export interface Player {
   kingdom?: {head:string; deputy:string; headShown:boolean; deputyShown:boolean}

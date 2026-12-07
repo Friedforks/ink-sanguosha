@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef } from 'react'
+import { useId } from 'react'
+import { InkSheet } from './ink-sheet'
 import { cardMeta } from '../../game/catalog'
 import { militaryRules } from '../../game/derived-card-rules'
 import CardArt from './card-art'
@@ -147,23 +148,10 @@ export function ZoneSheet({
   cardId?: number
   close: () => void
 }) {
-  const ref = useRef<HTMLDialogElement>(null),
-    id = useId()
+  const id = useId()
   const cards = player[zone].filter(
     (c) => cardId === undefined || c.id === cardId,
   )
-  useEffect(() => {
-    const dialog = ref.current
-    if (!dialog) return
-    const opener = document.activeElement
-    dialog.showModal()
-    return () => {
-      dialog.close()
-      if (opener instanceof HTMLElement && opener.isConnected)
-        opener.focus({ preventScroll: true })
-    }
-  }, [])
-
   const owner =
     player.hero && player.hero !== player.name
       ? player.hero + '（' + player.name + '）'
@@ -171,27 +159,7 @@ export function ZoneSheet({
   const title =
     cardId !== undefined && cards[0] ? cards[0].name : zoneNames[zone]
   return (
-    <dialog
-      ref={ref}
-      className="seat-zone-dialog"
-      aria-labelledby={id}
-      aria-describedby={id + '-owner'}
-      onCancel={(event) => {
-        event.preventDefault()
-        close()
-      }}
-      onClick={(event) => {
-        if (event.target !== event.currentTarget) return
-        const box = event.currentTarget.getBoundingClientRect()
-        if (
-          event.clientX < box.left ||
-          event.clientX >= box.right ||
-          event.clientY < box.top ||
-          event.clientY >= box.bottom
-        )
-          close()
-      }}
-    >
+    <InkSheet title={title} className="seat-zone-dialog" description={id+'-owner'} close={close}>
       <header className="zone-sheet-heading">
         <div>
           <div className="zone-sheet-owner" id={id + '-owner'}>
@@ -203,7 +171,7 @@ export function ZoneSheet({
         <button
           type="button"
           className="zone-sheet-close"
-          autoFocus
+          data-initial-focus
           aria-label="关闭"
           title="关闭"
           onClick={close}
@@ -273,6 +241,6 @@ export function ZoneSheet({
           </p>
         )}
       </div>
-    </dialog>
+    </InkSheet>
   )
 }

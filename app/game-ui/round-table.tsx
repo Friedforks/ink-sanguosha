@@ -13,14 +13,16 @@ import {
   TargetArrows,
   type SeatMark,
 } from './targeting-view'
-import { snapshotHistory } from './target-history'
-import { beatDuration, tableFrames, type TableFrame as Frame } from './table-motion'
+import { useTablePlayback, PlaybackControls } from './table-playback'
+import type { TableFrame as Frame } from './table-motion'
 import './table-motion.css'
 import { canMarkRole, useRoleMarks } from './role-notes'
 import { elementalImpact } from './elemental-impact'
 import { ChainBand, TableChains } from './table-chains'
+import { seatPercentages, useTableGeometry } from './table-geometry'
+import { EventFlights, useBattleMotion } from './event-flights'
+import { signatureFor, skillCaption } from './event-routes'
 import { SeatStatusBadge } from './player-statuses'
-import type { PublicResolution } from '../../game/types'
 import type { Action, Game, Player, Room } from './types'
 import { EmoteFlight, EmoteTools, useSeatEmote } from './table-emotes'
 import { SeatZoneButtons, TableCards, ZoneSheet, type SeatZone } from './seat-zones'
@@ -29,7 +31,6 @@ import './seat-extras.css'
 
 type TableEvent = NonNullable<Game['events']>[number]
 type Point = { x: number; y: number }
-const middle: Point = { x: 50, y: 50 }
 const seatNumerals = '一二三四五六七八'
 const markers: Record<TableEvent['type'], { icon: IconName; title: string }> = {
   skill: { icon: 'fan', title: '发动技能' },
@@ -126,88 +127,6 @@ export function Timer({ seconds }: { seconds: number | null }) {
     </span>
   )
 }
-function useTableEffects(game: Game, viewKey: string) {
-  const [frame, setFrame] = useState<Frame | null>(null)
-  const feed = useRef<{
-    seq: number | null
-    lastArrival: number
-    waiting: Frame[]
-    timer: ReturnType<typeof setTimeout> | null
-    view: string
-    skip: boolean
-    history: Map<number, PublicResolution>
-  }>({
-    seq: null,
-    lastArrival: 0,
-    waiting: [],
-    timer: null,
-    view: viewKey,
-    skip: false,
-    history: new Map(),
-  })
-  useEffect(() => {
-    const state = feed.current
-    function cancel() {
-      state.waiting = []
-      if (state.timer !== null) clearTimeout(state.timer)
-      state.timer = null
-      setFrame(null)
-    }
-    function visibility() {
-      state.skip = true
-      cancel()
-    }
-    document.addEventListener('visibilitychange', visibility)
-    return () => {
-      document.removeEventListener('visibilitychange', visibility)
-      state.waiting = []
-      if (state.timer !== null) clearTimeout(state.timer)
-      state.timer = null
-    }
-  }, [])
-  useEffect(() => {
-    const state = feed.current,
-      events = game.events || []
-    const head = events.at(-1)?.seq ?? 0
-    const time = performance.now()
-    const stale =
-      time - state.lastArrival > 6000 ||
-      state.view !== viewKey ||
-      state.skip ||
-      document.hidden
-    state.lastArrival = time
-    state.view = viewKey
-    state.skip = document.hidden
-    const prev = state.seq
-    if (prev === null || stale || head < prev || (events[0]?.seq ?? 0) > prev + 1) {
-      state.seq = head
-      state.history = snapshotHistory(game)
-      state.waiting = []
-      if (state.timer !== null) clearTimeout(state.timer)
-      state.timer = null
-      setFrame(null)
-      return
-    }
-    if (head <= prev) return
-    state.seq = head
-    const fresh = events.filter((e) => e.seq > prev)
-    state.waiting.push(...tableFrames(game, fresh, state.history))
-    state.history = snapshotHistory(game)
-    function playNext() {
-      const next = state.waiting.shift()
-      if (!next) {
-        state.timer = null
-        setFrame(null)
-        return
-      }
-      const duration = beatDuration(next, state.waiting.length)
-      setFrame({ ...next, duration })
-      state.timer = setTimeout(playNext, duration)
-    }
-    if (state.timer === null) playNext()
-  }, [game, viewKey])
-  return frame
-}
 function seatPoint(index: number, anchor: number, count: number): Point {
   const angle = (((index - anchor + count) % count) * Math.PI * 2) / count
   return { x: 50 - Math.sin(angle) * 37.5, y: 50 + Math.cos(angle) * 34 }
@@ -220,94 +139,10 @@ function eventFace(e: Frame) {
   if (e.type === 'death') return '阵亡'
   return e.label
 }
-function EventFlights({ event, points }: { event: Frame; points: Point[] }) {
-  const to = event.to === undefined ? undefined : points[event.to]
-  const from = event.from === undefined ? undefined : points[event.from]
-  let origin = from || middle,
-    destinations: Point[] = [],
-    text = eventFace(event)
-  switch (event.type) {
-    case 'skill': {
-      const motif = motifFor(event.label)
-      if (!from || !to || event.from === event.to) break
-      if (motif === 'cards') {
-        const take = event.label === '突袭' || event.label === '反馈'
-        origin = take ? to : from
-        destinations = [take ? from : to]
-        text = '牌'
-      } else if (motif === 'charge' || motif === 'blade') {
-        destinations = [to]
-        text = motif === 'charge' ? '骑' : '斩'
-      } else if (motif === 'herbs') {
-        destinations = [to]
-        text = '✚'
-      } else {
-        destinations = [to]
-      }
-      break
-    }
-    case 'draw':
-      origin = { x: 46, y: 51 }
-      destinations = [to || from || middle]
-      text = ''
-      break
-    case 'heal':
-      if (from && to && event.from !== event.to) { destinations = [to]; text = '✚' }
-      break
-    case 'equip':
-      origin = middle
-      destinations = [from || to || middle]
-      break
-    case 'judge':
-      origin = middle
-      destinations = [to || from || middle]
-      break
-    case 'card':
-      destinations =
-        event.stage === 'start' && (event.targets?.length ?? 0) > 1
-          ? [middle]
-          : event.targets?.length
-            ? event.targets.map((i) => points[i]).filter(Boolean)
-            : [from && to === from ? middle : to || middle]
-      break
-    default:
-      break
-  }
-  return (
-    <>
-      {destinations.map((end, i) => (
-        <span
-          key={event.seq + '-' + i}
-          data-flight={event.stage || event.type}
-          className={
-            'fx-flight fx-' +
-            event.type +
-            (event.type === 'skill' ? ' fx-motif-' + motifFor(event.label) : '') +
-            (event.stage === 'response' || event.stage === 'counter' ? ' fx-guard' : '')
-          }
-          aria-hidden="true"
-          style={
-            {
-              left: origin.x + '%',
-              top: origin.y + '%',
-              '--dx': end.x - origin.x + 'cqw',
-              '--dy': end.y - origin.y + 'cqh',
-              '--motion-duration': event.duration + 'ms',
-            } as CSSProperties
-          }
-        >
-          {event.type === 'card' ? <>
-            <CardArt name={event.label} sizes="55px" />
-            <b>{event.label}</b>
-          </> : text}
-        </span>
-      ))}
-    </>
-  )
-}
 function PlayerSeat({
   player,
   roleGuess,
+  statusChange,
   point,
   me,
   turn,
@@ -324,6 +159,7 @@ function PlayerSeat({
 }: {
   player: Player
   roleGuess?: string
+  statusChange?: string
   point: Point
   me: boolean
   turn: boolean
@@ -345,6 +181,7 @@ function PlayerSeat({
     ? (event?.from ?? event?.to)
     : (event?.to ?? event?.from)
   const effect = seat === player.seat ? event : null
+  const portraitPriority = effect?.type === 'damage' ? 'hit' : (turn || pending) && player.alive ? 'acting' : undefined
   const guard = effect?.stage === 'response' || effect?.stage === 'counter'
   const accent = guard ? 'guard' : effect?.type === 'damage' || effect?.type === 'heal' ? effect.type : null
   const linked = player.alive && !!player.chained
@@ -405,8 +242,8 @@ function PlayerSeat({
       >
         <span className="seat-frame">
           <span className="seat-faces"><span className="seat-portrait">
-            {player.kingdom?<KingdomPair pair={player.kingdom}/>:h ? (
-              <Portrait index={h.portrait} />
+            {player.kingdom?<KingdomPair pair={player.kingdom} motionPriority={portraitPriority}/>:h ? (
+              <Portrait index={h.portrait} motionPriority={portraitPriority} />
             ) : (
               <Icon name="fan" size={30} />
             )}
@@ -423,7 +260,7 @@ function PlayerSeat({
             <Icon name="heart" size={12} />
             {player.maxHp ? player.hp + '/' + player.maxHp : '–'}
           </span>
-          <span title={'手牌 ' + player.handCount + ' 张'}>
+          <span data-hand-anchor={player.seat} title={'手牌 ' + player.handCount + ' 张'}>
             <Icon name="cards" size={12} />
             {player.handCount}
           </span>
@@ -476,6 +313,8 @@ function PlayerSeat({
         )}
       </button>
       {inspect && <SeatStatusBadge player={player} inspect={inspect} />}
+      {statusChange && <span key={statusChange} className="seat-status-change"
+        data-status-change={player.seat} role="status">{statusChange}</span>}
       <SeatZoneButtons player={player} open={openZone}/>
       </div>
       {picking && inspect && (
@@ -526,7 +365,8 @@ export function RoundTable({
     personal !== undefined &&
     room.pendingSeat === personal &&
     room.phase === 'playing'
-  const e = useTableEffects(g, viewKey)
+  const playback = useTablePlayback(g, viewKey, personal === undefined, watchingLiveChoice ? room.decision?.id : undefined)
+  const e = playback.frame
   const picking = !!targetOptions && Object.keys(targetOptions).length > 0
   const pickSource = picking ? (room.decision?.seat ?? personal ?? null) : null
   const selectionId = viewKey + '/' + (room.decision?.id ?? '')
@@ -537,12 +377,19 @@ export function RoundTable({
     targetOptions?.[hover.seat] !== undefined
       ? hover.seat
       : null
-  const impact = elementalImpact(e)
+  const liveResponse = watchingLiveChoice && g.resolutionStack?.some(play => play.phase === 'resolving')
+  const impact = liveResponse ? null : elementalImpact(e)
   // Controls use the current decision while the table finishes showing each confirmed action.
   const resolution = picking ? null : resolutionView(g, watchingLiveChoice ? null : e)
   const positions = g.players.map((p) =>
     seatPoint(p.seat, anchor, g.players.length),
   )
+  const seatLayout = g.players.map(p=>[p.statuses?.length ?? p.skillState?.length ?? 0,p.equip.length,p.judge.length].join(':')).join('/')
+  const {stageRef,geometry} = useTableGeometry(viewKey+'/'+anchor+'/'+seatLayout)
+  const reduced = useBattleMotion(stageRef)
+  const measuredSeats = geometry && g.players.every(p=>geometry.seats[p.seat])
+    ? seatPercentages(geometry,g.players) : null
+  const skill = e?.type === 'skill' ? skillCaption(e) : null
   const pending =
     room.pendingSeat === null ? null : room.seats[room.pendingSeat]
   const pendingPlayer = g.players.find((p) => p.seat === room.pendingSeat)
@@ -567,24 +414,25 @@ export function RoundTable({
         </span>
         <span>
           <Icon name="stack" size={14} />
-          牌堆 {g.deckCount}
+          <span data-deck-anchor>牌堆 {g.deckCount}</span>
           <em />
           弃牌 {g.discardCount}
         </span>
       </header>
-      <div className="round-stage" data-seat-count={g.players.length}>
+      <div ref={stageRef} className="round-stage" data-seat-count={g.players.length}>
         <div className="table-rim" aria-hidden="true">
           <div className="table-felt">
             <div className="felt-rule" />
           </div>
         </div>
-        <TableChains players={g.players} positions={positions} />
+        {measuredSeats && <TableChains players={g.players} positions={measuredSeats} />}
         <TargetArrows
           v={resolution}
           source={pickSource}
           preview={candidate}
           pulse={!!e && e.playId === resolution?.id}
-          layout={viewKey + '/' + anchor + '/' + g.players.length}
+          stage={geometry}
+          skillEvent={skill && !picking && !watchingLiveChoice ? e : null}
           impact={picking ? null : impact}
         />
         <div className="table-center">
@@ -606,6 +454,14 @@ export function RoundTable({
               <strong>{impact.title}</strong>
               <span>{impact.to + 1}号席受到 {impact.amount} 点伤害</span>
               <Timer seconds={seconds} />
+            </div>
+          ) : skill && e && !watchingLiveChoice ? (
+            <div className="resolution-heading skill-resolution" role="status" data-skill-cue={signatureFor(e.label) ?? 'skill'}>
+              <small>{skill.source} 发动</small>
+              <strong>{e.label}</strong>
+              {skill.targets && <span className="skill-direction">作用于 {skill.targets}</span>}
+              {skill.result !== e.label && <span className="resolution-detail">{skill.result}</span>}
+              <Timer seconds={seconds}/>
             </div>
           ) : resolution ? (
             <>
@@ -678,11 +534,14 @@ export function RoundTable({
               : impact && !picking ? p.seat === impact.to
                 ? {ink:impact.nature,label:impact.element + '受击'}
                 : p.seat === impact.from && impact.propagated ? {ink:impact.nature,label:'连环起点'} : undefined
-              : seatMark(resolution, p.seat)
+              : skill && e && !picking && !watchingLiveChoice && (e.from===p.seat || e.to===p.seat || e.targets?.includes(p.seat))
+                ? {ink:e.from===p.seat?'source':'current',label:e.from===p.seat?'发动技能':'技能目标'}
+                : seatMark(resolution, p.seat)
           return (
             <PlayerSeat
               key={p.seat}
               player={p}
+              statusChange={playback.changes[p.seat]}
               roleGuess={canMarkRole(room, p) ? roleMarks[p.seat] : undefined}
               point={positions[p.seat]}
               me={personal === p.seat}
@@ -705,17 +564,13 @@ export function RoundTable({
             />
           )
         })}
-        {emote && <EmoteFlight key={emote.seq} row={emote} points={positions}/>}
-        {e && (
-          <EventFlights
-            key={e.seq}
-            event={e}
-            points={positions}
-          />
-        )}
+        {emote && measuredSeats && <EmoteFlight key={emote.seq} row={emote} points={measuredSeats}/>}
+        {e && geometry && <EventFlights key={e.seq} event={e} geometry={geometry} reduced={reduced}/>}
       </div>
       {resolution && <ResolutionProgress v={resolution} players={g.players} />}
-      <RevealTray key={viewKey} rows={g.reveals ?? []} players={g.players}/>
+      <PlaybackControls playback={playback} spectator={personal === undefined}/>
+      <RevealTray key={viewKey} rows={g.reveals ?? []} players={g.players} releasedSeq={playback.revealSeq}
+        jump={playback.jump} catchUp={playback.catchUp}/>
       <EmoteTools room={room} personal={personal} send={send} frame={emote}/>
       <TableCards players={g.players} open={(seat,zone,cardId)=>setOpenZone({seat,zone,cardId})}/>
       {openZone && g.players[openZone.seat] && <ZoneSheet player={g.players[openZone.seat]} zone={openZone.zone} cardId={openZone.cardId} close={()=>setOpenZone(null)}/>}

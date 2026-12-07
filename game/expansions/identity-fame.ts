@@ -397,7 +397,7 @@ export function handleFame(g:Game,t:Task):boolean {
     }
     case 'fameRaidTake':
       remove(g,t.card);(g.players[to].flags.mobileArmy??=[]).push(t.card)
-      announce(g,seat,'破军',to);if(t.remaining>1)push(g,{k:'fameRaid',seat,to,remaining:t.remaining-1});break
+      emit(g,{type:'skill',from:seat,to,label:'破军',amount:1});if(t.remaining>1)push(g,{k:'fameRaid',seat,to,remaining:t.remaining-1});break
     case 'fameBow':chooseCards(g,seat,'弓骑',possession(g,seat),{k:'fameBowPay',seat});break
     case 'fameBowPay':
       mark(g,seat,'弓骑');g.turn.mobileUnlimitedRange=true

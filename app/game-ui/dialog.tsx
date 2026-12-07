@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import { InkSheet } from './ink-sheet'
 import { expansionNames, rulesetName, heroesForRuleset, type Ruleset } from '../../game/catalog'
 import { HeroDetail } from './library'
 import type { DraftMode } from '../../game/room-rules'
@@ -51,7 +52,6 @@ export function Modal({
   error: string
   nickname: string
 }) {
-  const ref = useRef<HTMLDialogElement>(null)
   const s = room?.seats[data.index ?? -1]
   const [name, setName] = useState(
     data.type === 'model' ? (s?.kind === 'model' ? s.name : '') : nickname,
@@ -106,11 +106,7 @@ export function Modal({
         : data.type === 'model'
           ? '接入模型'
           : confirmations[data.op || 'leave']?.[0]
-  useEffect(() => {
-    const el = ref.current
-    el?.showModal()
-    return () => {lookup.current?.abort();el?.close()}
-  }, [])
+  useEffect(() => () => { lookup.current?.abort() }, [])
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (busy) return
@@ -146,20 +142,9 @@ export function Modal({
     }
   }
   return (
-    <dialog
-      ref={ref}
-      className={
-        'ink-dialog ' + (data.type === 'hero' ? 'portrait-dialog' : data.type === 'player' ? 'player-dialog' : '')
-      }
-      onCancel={(e) => {
-        e.preventDefault()
-        if (!busy) close()
-      }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !busy) close()
-      }}
-      aria-labelledby="dialog-title"
-    >
+    <InkSheet title={title || ({player:'角色详情',card:'卡牌详情',hero:'武将详情'} as Record<string,string>)[data.type] || '房间'}
+      className={'ink-dialog ' + (data.type === 'hero' ? 'portrait-dialog' : data.type === 'player' ? 'player-dialog' : '')}
+      close={close} locked={busy}>
       <div className="dialog-body">
         <button
           type="button"
@@ -192,7 +177,7 @@ export function Modal({
               <label className="field">
                 你的昵称
                 <input
-                  autoFocus
+                  data-initial-focus
                   required
                   maxLength={24}
                   value={name}
@@ -417,6 +402,6 @@ export function Modal({
           </form>
         )}
       </div>
-    </dialog>
+    </InkSheet>
   )
 }

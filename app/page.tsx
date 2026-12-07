@@ -1,16 +1,19 @@
 'use client'
 import { rulesetName } from '../game/catalog'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Battle, Lobby } from './game-ui/table'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+const Battle = lazy(() => import('./game-ui/table').then(m => ({ default:m.Battle })))
+const Lobby = lazy(() => import('./game-ui/table').then(m => ({ default:m.Lobby })))
 import { RoleNotesProvider } from './game-ui/role-notes'
 import { Home, Library, Rulebook } from './game-ui/library'
 import { Emblem, Icon, type IconName } from './game-ui/visuals'
-import { Modal } from './game-ui/dialog'
+const Modal = lazy(() => import('./game-ui/dialog').then(m => ({ default:m.Modal })))
+const InkSheet = lazy(() => import('./game-ui/ink-sheet').then(m => ({ default:m.InkSheet })))
 import BackgroundMusic from './game-ui/background-music'
 import TableChat from './game-ui/table-chat'
 import type { Action, ApiFields, Dialog, Room } from './game-ui/types'
 import './game-ui/site.css'
+import './game-ui/ink-surface.css'
 
 type Page = 'home' | 'heroes' | 'rules' | 'table'
 const hasChatWork = (room: Room) => (room.phase === 'lobby' || room.phase === 'playing') &&
@@ -74,6 +77,7 @@ export default function GameApp() {
   const [busy, setBusy] = useState(false)
   const [view, setView] = useState('')
   const [menu, setMenu] = useState(false)
+  const [interactive, setInteractive] = useState(false)
   const deadline = useRef(Infinity)
   const [reduced, setReduced] = useState(false)
   const current = useRef<Room | null>(null),
@@ -128,6 +132,7 @@ export default function GameApp() {
   }, [store])
   useEffect(() => {
     let alive = true
+    setInteractive(true)
     let code =
       new URLSearchParams(location.search).get('room')?.toUpperCase() || ''
     const invited = !!code
@@ -385,27 +390,14 @@ export default function GameApp() {
       localStorage.setItem('ink-motion', reduced ? 'full' : 'reduce')
     } catch {}
   }
-  const section =
-    page === 'table'
-      ? '我的牌桌'
-      : navigation.find((n) => n.page === page)?.label || '对战大厅'
-  const props = room ? { room, run, open, busy, copy } : null
-  return (
-    <RoleNotesProvider room={room}><div
-      className={
-        'ink-app' +
-        (menu ? ' menu-open' : '') +
-        (reduced ? ' reduce-motion' : '')
-      }
-    >
-      {menu && (
-        <button
-          className="mobile-scrim"
-          aria-label="关闭菜单"
-          onClick={() => setMenu(false)}
-        />
-      )}
-      <aside className="sidebar">
+  useEffect(() => {
+    if (!menu) return
+    const mobile = matchMedia('(max-width:680px)')
+    const resize = () => { if (!mobile.matches) setMenu(false) }
+    mobile.addEventListener('change', resize)
+    return () => mobile.removeEventListener('change', resize)
+  }, [menu])
+  const sidebar = <>
         <button
           className="wordmark"
           onClick={() => go('home')}
@@ -476,12 +468,35 @@ export default function GameApp() {
             </span>
           </div>
         </div>
+  </>
+  const section =
+    page === 'table'
+      ? '我的牌桌'
+      : navigation.find((n) => n.page === page)?.label || '对战大厅'
+  const props = room ? { room, run, open, busy, copy } : null
+  return (
+    <RoleNotesProvider room={room}><div
+      className={
+        'ink-app' +
+        (menu ? ' menu-open' : '') +
+        (reduced ? ' reduce-motion' : '')
+      }
+    >
+      {menu && <Suspense fallback={null}><InkSheet title="主导航" className="ink-nav-drawer sidebar" close={() => setMenu(false)}>
+        <button type="button" className="ink-menu-close icon-btn" aria-label="关闭菜单" data-initial-focus onClick={() => setMenu(false)}><Icon name="close"/></button>
+        {sidebar}
+      </InkSheet></Suspense>}
+      <aside className="sidebar">
+        {sidebar}
       </aside>
       <div className="main-col">
         <header className="topbar">
           <button
             className="mobile-menu icon-btn"
+            disabled={!interactive}
             aria-label="打开导航菜单"
+            aria-expanded={menu}
+            aria-haspopup="dialog"
             onClick={() => setMenu(true)}
           >
             <Icon name="menu" />
@@ -497,7 +512,7 @@ export default function GameApp() {
           <div className="music-slot">
             <BackgroundMusic scene={page === 'table' && room?.phase === 'playing' ? 'battle' : 'lobby'}
               roomCode={page === 'table' && room?.game ? matchKey : undefined}
-              events={room?.game?.events} winner={room?.game?.winner}/>
+              winner={room?.game?.winner}/>
           </div>
           <span className="top-edition">
             <span />
@@ -520,6 +535,7 @@ export default function GameApp() {
           )}
           {page === 'home' && (
             <Home
+              interactive={interactive}
               open={open}
               showHeroes={() => go('heroes')}
               activeRoom={room?.code}
@@ -529,7 +545,7 @@ export default function GameApp() {
           {page === 'heroes' && <Library open={open} />}{' '}
           {page === 'rules' && <Rulebook open={open} />}
           {page === 'table' && props && (
-            <>
+            <Suspense fallback={<div className="table-loading" role="status">正在载入牌桌…</div>}>
               {props.room.phase === 'lobby' ? (
                 <Lobby {...props} />
               ) : props.room.game ? (
@@ -553,12 +569,12 @@ export default function GameApp() {
                   </button>
                 )}
               </div>
-            </>
+            </Suspense>
           )}
         </main>
       </div>
       {dialog && (
-        <Modal
+        <Suspense fallback={null}><Modal
           key={dialog.type + '-' + dialog.index + '-' + dialog.op}
           data={dialog}
           nickname={nickname}
@@ -570,7 +586,7 @@ export default function GameApp() {
             setDialog(null)
             setError('')
           }}
-        />
+        /></Suspense>
       )}
       {toast && (
         <div className="toast" role="status">

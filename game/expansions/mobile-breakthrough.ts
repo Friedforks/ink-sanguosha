@@ -12,7 +12,7 @@ export {readyBreakthrough} from './mobile-breakthrough.ready'
 const has=(g:Game,seat:number,hero:string,name:string)=>g.players[seat]?.hero===hero&&skill(g,seat,name)
 const cards=(g:Game,i:number)=>[...g.players[i].hand,...g.players[i].equip]
 const klass=(g:Game,id:number)=>{const type=cardMeta[g.cards[id].name]?.type;return type==='基本'?'基本':type==='延时'||type==='锦囊'?'锦囊':'装备'}
-const announce=(g:Game,seat:number,name:string,to?:number)=>emit(g,{type:'skill',from:seat,to,label:name})
+const announce=(g:Game,seat:number,name:string,to?:number,targets?:number[])=>emit(g,{type:'skill',from:seat,to,targets,label:name})
 const marked=(g:Game,name:string)=>!!g.turn.btUsed?.[name]
 const mark=(g:Game,name:string)=>{(g.turn.btUsed??={})[name]=true}
 
@@ -396,7 +396,7 @@ function otherSkills(g:Game,t:Task):boolean {
     case 'btLinkDraw':
       for(const i of t.picks)if(g.players[i].alive)draw(g,i,1);break
     case 'btFenweiPay':
-      p.flags.btFenwei=true;announce(g,seat,'奋威');(g.turn.btShield??={})[t.id]=[...new Set([...(g.turn.btShield?.[t.id]??[]),...t.picks])];break
+      p.flags.btFenwei=true;announce(g,seat,'奋威',undefined,t.picks);(g.turn.btShield??={})[t.id]=[...new Set([...(g.turn.btShield?.[t.id]??[]),...t.picks])];break
     case 'btRecommend':
       ask(g,seat,'荐言 · 选择要寻找的牌',['基本','锦囊','装备','红色','黑色'].map(choice=>opt('choose:'+choice,choice,{k:'btSearch',seat,choice})),{skill:'荐言'});break
     case 'btSearch':{

@@ -12,7 +12,7 @@ import type { Game, Option, Task } from '../types'
 import { cardsOf, chooseCard, chooseSeat, discardChosen, giveCard, offer, targetsOf } from './choices'
 
 const phaseNames:Record<string,string>={judgmentPhase:'判定',drawPhase:'摸牌',playPhase:'出牌',discardPhase:'弃牌'}
-const mark=(g:Game,seat:number,name:string)=>emit(g,{type:'skill',from:seat,label:name})
+const mark=(g:Game,seat:number,name:string,to?:number)=>emit(g,{type:'skill',from:seat,to,label:name})
 const awaken=(g:Game,seat:number,name:string,...gained:string[])=>{
   const p=g.players[seat];p.flags[name]=true
   p.flags.gainedSkills=[...new Set([...(p.flags.gainedSkills||[]),...gained])]
@@ -69,7 +69,7 @@ export function mountainInjured(g:Game,t:Task) {
 export function mountainDeath(g:Game,to:number,from:number|null) {
   if(!g.players[to].kingdom&&from!=null&&skill(g,to,'断肠')){
     const p=g.players[from]
-    mark(g,to,'断肠');p.flags.silenced=true;p.flags.gainedSkills=[];delete p.flags.avatarSkill
+    mark(g,to,'断肠',from);p.flags.silenced=true;p.flags.gainedSkills=[];delete p.flags.avatarSkill
     const original=heroesForRuleset(g.ruleset).find(h=>h.name===p.hero)
     if(original){p.faction=original.faction;p.gender=original.gender}
     delete p.flags.avatars
@@ -118,7 +118,7 @@ export function handleMountain(g:Game,t:Task):boolean{
     case 'mountReduce':p.hp=Math.min(p.hp,--p.maxHp);break
     case 'mountTaunt':chooseSeat(g,seat,'挑衅','选择攻击范围包含你的角色',targetsOf(g,seat).filter(i=>distance(g,i,seat)<=attackRange(g,i)),{...t,k:'mountTaunted'});break
     case 'mountTaunted':{
-      mark(g,seat,'挑衅');g.turn.taunt=true
+      mark(g,seat,'挑衅',to);g.turn.taunt=true
       const failure=[{k:'cardChooseFrom',from:seat,to,name:'挑衅',allowJudge:false}]
       if(canSlash(g,to,seat))push(g,{k:'response',seat:to,name:'杀',useSlashTo:seat,success:[{k:'cardFollowSlash',from:to,to:seat}],failure})
       else push(g,...failure);break
@@ -136,13 +136,13 @@ export function handleMountain(g:Game,t:Task):boolean{
     case 'mountExtra':discard(g,card);g.turn.extraTo=to;break
     case 'mountInstall':chooseCard(g,seat,'直谏','选择装备手牌',p.hand.filter(id=>/武器|防具|马|宝物/.test(cardMeta[g.cards[id].name].type)&&movable(g,seat,id).length),{...t,k:'mountInstallTo'});break
     case 'mountInstallTo':chooseSeat(g,seat,'直谏','选择有相应空栏的角色',movable(g,seat,card),{...t,k:'mountGiveEquip'});break
-    case 'mountGiveEquip':remove(g,card);g.players[to].equip.push(card);mark(g,seat,'直谏');draw(g,seat,1);break
+    case 'mountGiveEquip':remove(g,card);g.players[to].equip.push(card);mark(g,seat,'直谏',to);draw(g,seat,1);break
     case 'mountPolitics':{
       const ids=(t.cards as number[]).filter(id=>g.discard.includes(id))
       chooseCard(g,seat,'固政','选择退还给弃牌者的手牌',ids,{...t,k:'mountPoliticsTake',cards:[...new Set<number>(g.turn.allPhaseDiscards??ids)]});break
     }
     case 'mountPoliticsTake':{
-      giveCard(g,card,to);mark(g,seat,'固政')
+      giveCard(g,card,to);mark(g,seat,'固政',to)
       const rest=(t.cards as number[]).filter(id=>g.discard.includes(id))
       if(rest.length)ask(g,seat,'固政 · 是否取得其余弃牌？',[opt('take','获得剩余牌',{k:'moveHand',to:seat,cards:rest}),opt('pass','留在弃牌堆')],{skill:'固政'});break
     }
@@ -157,7 +157,7 @@ export function handleMountain(g:Game,t:Task):boolean{
     }
     case 'mountWin':if(!t.won)offer(g,seat,'制霸',[{k:'moveHand',to:seat,cards:[t.first,t.second].filter(id=>g.discard.includes(id))}]);break
     case 'mountElegy':chooseCard(g,seat,'悲歌','弃一张牌令受伤角色判定',cardsOf(g,seat),{...t,k:'mountElegyJudge'});break
-    case 'mountElegyJudge':discard(g,card);mark(g,seat,'悲歌');push(g,{k:'judge',seat:to,then:{k:'mountElegyResult',seat,to,from:t.from}});break
+    case 'mountElegyJudge':discard(g,card);mark(g,seat,'悲歌',to);push(g,{k:'judge',seat:to,then:{k:'mountElegyResult',seat,to,from:t.from}});break
     case 'mountElegyResult':{
       const suit=effectiveSuit(g,to,card)
       if(suit==='红桃')push(g,{k:'heal',from:seat,to,n:1})

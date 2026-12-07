@@ -101,6 +101,10 @@ test('吴国太的甘露完整交换两个装备区，限制差值与阶段次�
   const g=setup('吴国太'), a=give(g,1,'八卦阵','equip'),b=give(g,2,'仁王盾','equip')
   go(g,{k:'play',seat:0});pick(g,'skill:甘露');target(g,1);assert.ok(!ids(g).includes('target:0'));target(g,2)
   assert.deepEqual(g.players[1].equip,[b]);assert.deepEqual(g.players[2].equip,[a]);assert.ok(!ids(g).includes('skill:甘露'))
+  const event=view(g,null).events.find(e=>e.label==='甘露')!
+  assert.deepEqual(event.targets,[1,2])
+  assert.deepEqual(event.swapCounts,[1,1])
+  assert.ok(view(g,null).reveals.filter(r=>r.title.includes('甘露')).every(r=>r.publicOrder!>event.publicOrder!))
 })
 test('吴国太给凌统交换装备后旋风只触发一次，弃下的梅花可由曹植收回',()=>{
   const g=setup('吴国太')

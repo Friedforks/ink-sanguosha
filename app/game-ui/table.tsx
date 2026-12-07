@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import {HarvestChoice} from './reveal-tray'
+import { useHandMotion } from './hand-motion'
 import { Endgame } from './endgame'
 import { DraftPicker, IdentityComposition } from './draft-picker'
 import { RoundTable, Timer, useDecisionSeconds } from './round-table'
@@ -54,7 +55,7 @@ export function Lobby({ room, run, open, busy, copy }: TableProps) {
   const needsBudget = (s: Room['seats'][number]) => s.kind === 'model' && s.limit !== undefined && (s.calls ?? 0) >= s.limit
   const pendingModels = room.seats.filter(s=>s.needsKey || needsBudget(s))
   return (
-    <div className="page-in">
+    <div className="ready-room page-in">
       <TableHeading room={room} copy={copy} />
       <div className="lobby-top">
         <div>
@@ -63,12 +64,33 @@ export function Lobby({ room, run, open, busy, copy }: TableProps) {
             入席
           </span>
           <h2>{pendingModels.length ? '等待模型就绪' : filled === room.size ? '全员就位' : '虚席以待'}</h2>
-          <p>{pendingModels.length ? '请由席位提供者补全模型配置后开局。' : '邀请好友落座，或接入自己的 AI 模型。'}</p>
+          <div className="room-readiness" aria-label="席位准备进度">
+            {room.seats.map(s => <i key={s.index} data-kind={s.needsKey || needsBudget(s) ? 'pending' : s.kind}/>)}
+          </div>
+          <p>{pendingModels.length ? pendingModels.map(s=>(s.index+1)+'号席').join('、')+' 待补全模型配置' : filled === room.size ? '所有席位已就绪' : '还可入座 '+(room.size-filled)+' 人'}</p>
         </div>
         <div className="seat-meter">
           <b>{filled}</b>
           <span> / {room.size} 席</span>
         </div>
+      <div className="lobby-header-actions">
+        <span>
+          <Icon name={room.host ? 'crown' : 'eye'} size={17} />
+          {room.host ? '你是房主' : human ? '已入座' : '旁观席'}
+        </span>
+        {room.host ? (
+          <button
+            className="btn primary"
+            disabled={busy || filled !== room.size || pendingModels.length > 0}
+            onClick={() => run('start')}
+          >
+            <Icon name="play" size={16} />
+            开始对局
+          </button>
+        ) : (
+          <span>等待房主开局</span>
+        )}
+      </div>
       </div>
       <div className="seat-grid">
         {room.seats.map((s) => (
@@ -163,24 +185,7 @@ export function Lobby({ room, run, open, busy, copy }: TableProps) {
           </article>
         ))}
       </div>
-      <div className="lobby-footer">
-        <span>
-          <Icon name={room.host ? 'crown' : 'eye'} size={17} />
-          {room.host ? '你是房主' : human ? '已入座' : '旁观席'}
-        </span>
-        {room.host ? (
-          <button
-            className="btn primary"
-            disabled={busy || filled !== room.size || pendingModels.length > 0}
-            onClick={() => run('start')}
-          >
-            <Icon name="play" size={16} />
-            开始对局
-          </button>
-        ) : (
-          <span>等待房主开局</span>
-        )}
-      </div>
+
     </div>
   )
 }
@@ -200,6 +205,10 @@ export function Battle({
   const my = room.seats.find((s) => s.mine && s.kind === 'human')
   const p = g.players.find((player) => player.seat === my?.index)
   const hero = seatHero(p)
+  const handRow = useHandMotion(p?.hand)
+  const consolePanel = useRef<HTMLDivElement>(null)
+  const [dockChoice, setDockChoice] = useState<{key:string; open:boolean} | null>(null)
+  const [showDockShortcut, setShowDockShortcut] = useState(false)
   const decision = room.decision
   const mine =
     !!decision &&
@@ -232,6 +241,28 @@ export function Battle({
       if (option.targetSeat !== undefined)
         targetOptions[option.targetSeat] = option.id
     }
+  }
+  const choosingTarget = Object.keys(targetOptions).length > 0
+  const dockKey = (decision?.id ?? 'idle') + ':' + (mine ? 'mine' : 'watch')
+  const dockOpen = dockChoice?.key === dockKey ? dockChoice.open : !choosingTarget
+  const inBattle = room.phase === 'playing' && g.phase !== '选将' && !!p
+  useEffect(() => {
+    const el = consolePanel.current
+    if (!el || !inBattle || !window.IntersectionObserver) return
+    const observer = new IntersectionObserver(([entry]) => setShowDockShortcut(!entry.isIntersecting))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [inBattle])
+  useLayoutEffect(() => {
+    if (choosingTarget && matchMedia('(max-width:680px), (orientation:landscape) and (max-width:959px) and (max-height:550px)').matches) {
+      const stage = consolePanel.current?.parentElement?.querySelector<HTMLElement>('.round-stage')
+      if (stage && !stage.contains(document.activeElement) && stage.getBoundingClientRect().bottom < innerHeight / 2)
+        stage.scrollIntoView({block:'center',behavior:'instant'})
+    }
+  }, [choosingTarget, dockKey])
+  function toggleDock(open: boolean, scroll = false) {
+    setDockChoice({key:dockKey,open})
+    if (scroll) requestAnimationFrame(() => consolePanel.current?.scrollIntoView({block:'start',behavior:'instant'}))
   }
   function inspectPlayer(player: Player) {
     open({ type: 'player', index: player.seat })
@@ -342,7 +373,12 @@ export function Battle({
             }
           }}
         />
-        <div className="battle-console">
+        <div className="battle-console" ref={consolePanel} data-dock-open={inBattle ? dockOpen : undefined} data-picking-target={choosingTarget || undefined}>
+          {inBattle && <button className="dock-toggle" type="button" aria-expanded={dockOpen} aria-controls="hand-and-actions"
+            onClick={() => toggleDock(!dockOpen)}>
+            <Icon name="cards" size={18}/><b>{choosingTarget ? '选择目标' : mine ? '当前操作' : '我的手牌'}</b>
+            <span>{p.handCount} 张手牌</span><i>{dockOpen?'收起':'展开'}</i>
+          </button>}
           {mine && decision && !freePick && (
             <section
               className={'decision-panel' + (mine ? ' my-decision' : '')}
@@ -370,11 +406,16 @@ export function Battle({
                     <button
                       key={o.id}
                       className={h ? 'hero-option' : ''}
+                      aria-label={h?.name}
+                      data-target-choice={o.targetSeat !== undefined || undefined}
                       disabled={!mine || busy}
                       onClick={() => act(o.id)}
                     >
-                      {h && <Portrait index={h.portrait} />}
-                      {o.id.startsWith('pick:') && decision.prompt.startsWith('五谷丰登') ? <HarvestChoice rows={g.reveals??[]} id={o.id} label={o.label}/> : <span>{o.id==='longhun:闪'?'龙魂 · 用梅花打出闪':o.label}</span>}
+                      {h ? <>
+                        <Portrait index={h.portrait}/>
+                        <span className="hero-option-copy"><b>{h.name}</b><small>{h.faction} · {h.hp} 体力</small>
+                          <em>{h.skills.map(s=>s.name).join('、')}</em></span>
+                      </> : o.id.startsWith('pick:') && decision.prompt.startsWith('五谷丰登') ? <HarvestChoice rows={g.reveals??[]} id={o.id} label={o.label}/> : <span>{o.id==='longhun:闪'?'龙魂 · 用梅花打出闪':o.label}</span>}
                     </button>
                   )
                 })}
@@ -384,6 +425,7 @@ export function Battle({
           {p ? (
             <section
               className="hand-section personal-hand"
+              id="hand-and-actions"
               aria-label="我的状态和手牌"
               data-personal-seat={p.seat}
             >
@@ -405,7 +447,7 @@ export function Battle({
                 </span>
               </div>
               <PersonalStatuses player={p} inspect={() => inspectPlayer(p)} />
-              <div className="hand-row">
+              <div className="hand-row" ref={handRow} data-hand-seat={p.seat}>
                 {p.hand?.length ? (
                   p.hand.map((card) => (
                     <HandCard
@@ -491,6 +533,10 @@ export function Battle({
           )}
         </div>
       </div>
+      {inBattle && showDockShortcut && <button className="dock-shortcut" type="button"
+        onClick={() => toggleDock(true,true)} aria-label="查看手牌和当前操作">
+        <Icon name="cards" size={16}/>{choosingTarget ? '目标选项' : mine ? '轮到你了' : '我的手牌'}<b>{p.handCount}</b>
+      </button>}
       {room.phase === 'playing' &&
         room.seats.some((s) => s.mine && s.kind === 'model') && (
           <details className="keys-detail">

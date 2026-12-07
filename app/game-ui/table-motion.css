@@ -1,5 +1,5 @@
 /* Flight distances and sizes follow the playing surface, even in a narrow sidebar layout. */
-.round-stage .fx-flight {
+:is(.round-stage,.flight-viewport) .fx-flight {
   --flight-width: clamp(32px, 5.7cqw, 68px);
   width: var(--flight-width);
   height: calc(var(--flight-width) * 1.34);
@@ -11,7 +11,7 @@
   box-shadow: 0 4px 12px #13221966, 0 1px 2px #182315b0;
   animation: table-card-flight var(--motion-duration, 690ms) linear both;
 }
-.round-stage .fx-card {
+:is(.round-stage,.flight-viewport) .fx-card {
   overflow: hidden;
   color: #fff6db;
   border: 2px solid #e4c98f;
@@ -22,7 +22,7 @@
   inset: 0;
   z-index: -1;
 }
-.round-stage .fx-card b {
+:is(.round-stage,.flight-viewport) .fx-card b {
   align-self: end;
   width: 100%;
   padding: .36em 0 .14em;
@@ -32,25 +32,25 @@
   line-height: 1.1;
   text-shadow: 0 1px 2px #17251d;
 }
-.round-stage .fx-card.fx-guard {
+:is(.round-stage,.flight-viewport) .fx-card.fx-guard {
   border-color: #bde9da;
   box-shadow: 0 0 0 2px #366c62, 0 5px 10px #142f238c;
 }
-.round-stage .fx-draw {
+:is(.round-stage,.flight-viewport) .fx-draw {
   --flight-width: clamp(23px, 3.6cqw, 42px);
   border: 2px solid #cfb285;
   background: repeating-linear-gradient(45deg, #674a3c 0 2px, #805c48 2px 4px);
   box-shadow: -2px 2px #f0d9a8, -4px 4px #765343, 0 5px 8px #1c211972;
 }
-.round-stage .fx-draw::after {
+:is(.round-stage,.flight-viewport) .fx-draw::after {
   content: '';
   width: 43%;
   aspect-ratio: 1;
   border: 2px double #dac196;
   transform: rotate(45deg);
 }
-.round-stage .fx-skill,
-.round-stage .fx-heal {
+:is(.round-stage,.flight-viewport) .fx-skill,
+:is(.round-stage,.flight-viewport) .fx-heal {
   --flight-width: clamp(26px, 4cqw, 48px);
   height: var(--flight-width);
   border-radius: 50%;
@@ -58,7 +58,7 @@
   background: #6b4e29;
   color: #fff2c0;
 }
-.round-stage .fx-heal,
+:is(.round-stage,.flight-viewport) .fx-heal,
 .round-stage .fx-motif-herbs {
   background: #365d48;
   border-color: #bddbb4;
@@ -143,9 +143,9 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .ink-route .target-sweep { display: none; }
-  .round-stage .fx-flight, .round-seat .motion-accent { display: none; }
+  :is(.round-stage,.flight-viewport) .fx-flight, .round-seat .motion-accent { display: none; }
   .round-stage .seat-effect { animation: none; }
 }
-.reduce-motion .round-stage .fx-flight, .reduce-motion .round-seat .motion-accent { display: none; }
+.reduce-motion :is(.round-stage,.flight-viewport) .fx-flight, .reduce-motion .round-seat .motion-accent { display: none; }
 .reduce-motion .ink-route .target-sweep { display: none; }
 .reduce-motion .round-stage .seat-effect { animation: none; }

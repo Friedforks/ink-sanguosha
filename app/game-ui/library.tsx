@@ -72,11 +72,13 @@ function GeneralCard({
   )
 }
 export function Home({
+  interactive,
   open,
   showHeroes,
   activeRoom,
   backRoom,
 }: {
+  interactive: boolean
   open: Open
   showHeroes: () => void
   activeRoom?: string
@@ -84,13 +86,6 @@ export function Home({
 }) {
   return (
     <div className="home-page page-in">
-      <div className="page-title">
-        <div className="eyebrow">
-          <span />
-          多人对战
-        </div>
-        <h1>对战大厅</h1>
-      </div>
       <section className="campaign">
         <div className="campaign-image" />
         <div className="campaign-paper" />
@@ -99,15 +94,12 @@ export function Home({
             <span className="label-mark">戰</span>
             <span>身份 · 军八 · 国战</span>
           </div>
-          <h2>群雄逐鹿</h2>
-          <p>
-            邀三五知己入席，或与 AI 同桌。
-            <br />
-            一手牌，赴一场三国之局。
-          </p>
+          <h1>对战大厅</h1>
+          <p>{activeRoom ? '当前房间 · '+activeRoom : '与好友或 AI 入席，同桌对弈。'}</p>
           <div className="campaign-actions">
             <button
               className="btn primary"
+              disabled={!interactive}
               onClick={() =>
                 activeRoom ? backRoom() : open({ type: 'create' })
               }
@@ -117,6 +109,7 @@ export function Home({
             </button>
             <button
               className="btn paper"
+              disabled={!interactive}
               onClick={() => open({ type: 'join' })}
             >
               <Icon name="enter" />
@@ -124,7 +117,7 @@ export function Home({
             </button>
           </div>
         </div>
-        <span className="campaign-caption">赤壁 · 江上</span>
+
       </section>
       <div className="home-stat">
         <span>
@@ -239,7 +232,7 @@ export function HeroDetail({ index, kingdomName, godZhaoyunEdition='mobile' }: {
   return (
     <div className="hero-detail">
       <div className="hero-art">
-        <Portrait index={h.portrait} />
+        <Portrait index={h.portrait} motionPriority="inspect" />
       </div>
       <div className="hero-bio">
         <div className="hero-details-label">

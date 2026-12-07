@@ -71,6 +71,8 @@ def main(origin):
             desktop = browser.new_context(viewport={"width": 1536, "height": 960})
             mobile = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
             actor, observer = open_table(desktop, 0), open_table(mobile, -1)
+            expect(actor.get_by_label("对战演出")).to_have_value("quick")
+            expect(observer.get_by_label("观战演出")).to_have_value("full")
             # Polling assertions can miss a short effect between two animation frames.
             actor.evaluate("""() => {
                 window.chainBeats = new Set();
@@ -143,6 +145,31 @@ def main(origin):
                 assert_chains(page, [])
                 print(f"{variant}, {size}px, reduced={reduced}: " + ", ".join(observed), flush=True)
                 context.close()
+            # Preferences follow the viewer role, including two tabs sharing local storage.
+            request(op="reset", size=8, scenario="chainFire")
+            context = browser.new_context(viewport={"width":1440, "height":900})
+            actor = open_table(context, 0)
+            actor.get_by_label("对战演出").select_option("full")
+            watcher = open_table(context, -1)
+            spectator_speed = watcher.get_by_label("观战演出")
+            expect(spectator_speed).to_have_value("full")
+            spectator_speed.select_option("quick")
+            watcher.reload()
+            expect(spectator_speed).to_have_value("quick")
+            actor.reload()
+            expect(actor.get_by_label("对战演出")).to_have_value("full")
+            act("card:")
+            act("seat:1")
+            jump = watcher.get_by_role("button", name="追上实况")
+            expect(jump).to_be_visible(timeout=8000)
+            jump.click()
+            expect(jump).to_have_count(0)
+            expect(watcher.locator("[data-fx-seq]")).to_have_count(0)
+            watcher.reload()
+            expect(watcher.locator(".round-stage")).to_be_visible()
+            expect(watcher.locator("[data-fx-seq]")).to_have_count(0)
+            context.close()
+            print("Verified separate playback preferences, live catch-up and reconnect without replay.", flush=True)
             assert not errors, errors
         finally:
             browser.close()

@@ -1,0 +1,114 @@
+/* Modern ink surfaces shared by the hall, dossiers and the playing table. */
+.ink-app {
+  --ink:#233c36; --paper:#f5f2e9; --muted:#5e6960; --red:#a23d2d; --line:#d8d4c5;
+  --warm-sheet:#fffdf5; --ink-deep:#1e3731; --ink-gold:#d8b97e;
+  background:radial-gradient(ellipse at 80% 0%,#faf8f0,transparent 61%),var(--paper);
+}
+.ink-app > .sidebar,.ink-app .ink-nav-drawer {background:linear-gradient(160deg,#263b34,#152721 72%);border-color:#354b42}
+.ink-app .nav-link.active {background:#364e42;color:#fff6e3;box-shadow:inset 2px 0 #d79a69}
+.ink-app .topbar {border-bottom-color:var(--line);background:#f8f6ee}
+.ink-app .page-title h1,.ink-app .section-heading h2,.ink-app .read-section h3 {letter-spacing:.025em}
+.ink-app .btn:focus-visible,.ink-app .dock-toggle:focus-visible {outline-color:#a13e2d}
+.ink-app .home-page .campaign {
+  width:100%;max-width:100%;min-height:clamp(300px,33vw,430px);aspect-ratio:3.15;align-items:flex-end;
+  border:0;border-radius:9px;box-shadow:0 8px 26px #2a40351a;
+}
+.ink-app .home-page .campaign-content {padding:clamp(24px,4vw,55px);width:min(100%,680px)}
+.ink-app .campaign-paper {background:linear-gradient(94deg,#172e2a 0%,#263a30ec 21%,#304335b3 36%,#33473720 67%,transparent 88%)}
+.ink-app .campaign-label {color:#ede4d0;font-size:13px;font-weight:500;letter-spacing:.12em}
+.ink-app .campaign .label-mark {background:#963e30;color:#ffebce;border:1px solid #dc9d79}
+.ink-app .campaign h1 {font:700 clamp(48px,5.8vw,86px)/1.22 var(--serif);letter-spacing:.055em;margin:12px 0 6px;color:#fff7e6}
+.ink-app .campaign p {color:#ede8d8;font-size:clamp(14px,1.3vw,17px);line-height:1.6}
+.ink-app .campaign .btn {min-height:44px;border-radius:5px;padding-inline:clamp(14px,1.6vw,25px)}
+.ink-app .campaign .btn.primary {background:#a73e2b;border-color:#c46e51;box-shadow:0 2px 8px #20161226}
+.ink-app .campaign .btn.primary:hover {background:#903225}
+.ink-app .campaign .btn.paper {color:#25372f;background:#f7f1de;border-color:#eee1c6}
+.ink-app .home-stat {border-color:#c5c7b6;padding-block:17px}
+.ink-app .general-card {border-radius:6px;box-shadow:0 2px 6px #1a2c2417}
+.ink-app .general-card:focus-visible,.ink-app .general-card:hover {outline:2px solid #ae7453;outline-offset:2px}
+.ink-app .library-tools {border-block:1px solid var(--line);padding-block:12px}
+.ink-app .ready-room .lobby-top {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:clamp(12px,2vw,30px);border-radius:8px;padding:clamp(18px,2.4vw,35px)}
+.ink-app .lobby-top h2 {font-size:clamp(26px,3vw,38px)}
+.room-readiness {display:flex;gap:3px;width:min(220px,100%);margin:10px 0}
+.room-readiness i {flex:1;height:5px;background:#f4f2dc34;border-radius:2px}
+.room-readiness i[data-kind=human] {background:#d8deb9}
+.room-readiness i[data-kind=model] {background:#9bbb9e}
+.room-readiness i[data-kind=pending] {background:#e3a47a}
+.lobby-header-actions {display:flex;flex-direction:column;align-items:center;gap:7px;padding-inline-start:clamp(12px,2vw,27px);border-inline-start:1px solid #c4caac59}
+.lobby-header-actions > span {display:inline-flex;align-items:center;gap:5px;font-size:13px;color:#ebe4cc}
+.ready-room .lobby-seat {border-radius:7px;background:var(--warm-sheet);box-shadow:0 2px 6px #2a38240a}
+.ready-room .lobby-seat.kind-empty {background:transparent;box-shadow:none}
+.ready-room .lobby-seat.kind-model {border-block-start:3px solid #597661}
+.ready-room .lobby-seat.kind-human {border-block-start:3px solid #a14d38}
+.ink-app .draft-picker {border-color:#c6c4ad;border-radius:9px;background:var(--warm-sheet);box-shadow:inset 3px 0 #a54f37}
+.ink-app .draft-preview {border-radius:6px;border:1px solid #d8d3bd;background:#eeefdf}
+.ink-app .draft-portrait .portrait {width:70px;height:84px}
+.ink-app .draft-general {background:#f7f6ec;border-color:#d6d7c5}
+.ink-app .draft-general[aria-pressed=true] {background:#f6e6d8;outline-color:var(--red)}
+.ink-app .decision-options:has(.hero-option) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(138px,100%),1fr));gap:7px}
+.ink-app .hero-option {padding:5px;text-align:left;gap:8px;background:#faf7ee}
+.ink-app .hero-option .portrait {width:38px;height:49px;flex:none;border-radius:3px}
+.hero-option-copy {min-width:0;display:grid;align-content:center}
+.hero-option-copy b {font:700 16px/1.35 var(--serif)}
+.hero-option-copy small,.hero-option-copy em {font:500 12px/1.45 var(--sans);color:#5f685a;overflow-wrap:anywhere}
+.ink-app .battle-page .battle-console {background:var(--warm-sheet);border-radius:8px;box-shadow:0 3px 10px #283b3110}
+.ink-app .battle-page .my-decision {background:linear-gradient(98deg,#f6e5d1,var(--warm-sheet) 90%);box-shadow:inset 3px 0 var(--red)}
+.ink-app .table-loading {padding:2rem;color:var(--muted)}
+.ink-app .folio-banner,.ink-app .table-chat-panel {border-radius:8px}
+.ink-app .folio-tabs button[aria-pressed=true] {color:var(--red);border-color:var(--red)}
+.ink-app .table-chat-panel {background:var(--warm-sheet);border-color:#b4b9a5;box-shadow:0 10px 36px #152c2338}
+.ink-app .table-chat-head {background:#273e34;border-block-end:2px solid #b79669}
+.ink-app .table-chat-head h2,.ink-app .table-chat-head button {color:#fff7df}
+.ink-app .table-chat-head small {color:#ddd3b7}
+.ink-app .table-chat-compose {background:#f1f1e4}
+.ink-app .folio-team {border-color:var(--line);background:var(--warm-sheet)}
+.ink-sheet-backdrop {position:fixed;inset:0;z-index:100;background:#13281fd1}
+.ink-app .ink-dialog.ink-sheet {position:fixed;inset:0;z-index:101;height:fit-content;margin:auto;background:var(--warm-sheet);border-radius:9px}
+.ink-sheet.seat-zone-dialog {z-index:101;display:flex;flex-direction:column}
+.ink-sheet:focus {outline:none}
+.ink-visually-hidden {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.ink-app .dock-toggle,.ink-app .dock-shortcut {display:none}
+@media (min-width:1120px){
+  .ink-app .battle-workspace {grid-template-columns:minmax(0,1fr) clamp(270px,22vw,378px)}
+}
+@media (max-width:680px) {
+  .ink-app > .sidebar {display:none}
+  .ink-app .ink-nav-drawer.sidebar {display:flex;inset:0 auto 0 0;width:min(296px,calc(100vw - 54px));height:100dvh;transform:none;z-index:101;padding-bottom:env(safe-area-inset-bottom);overflow:auto}
+  .ink-app .ink-menu-close {position:absolute;top:10px;right:8px;width:36px;height:36px;border:1px solid #82917d;border-radius:50%;color:#f3efdc}
+  .ink-app .mobile-menu {min-width:38px;min-height:38px}
+  .ink-app .home-page .campaign {min-height:clamp(285px,72vw,395px);aspect-ratio:auto}
+  .ink-app .home-page .campaign-content {padding:22px}
+  .ink-app .campaign h1 {font-size:clamp(46px,10.5vw,65px)}
+  .ink-app .campaign-paper {background:linear-gradient(95deg,#20352ed9,#31403671 65%,transparent),linear-gradient(0deg,#1d3029aa,transparent 90%)}
+  .ink-app .campaign-actions {gap:8px;margin-top:16px}
+  .ink-app .home-stat {gap:10px;flex-wrap:wrap}
+  .ink-app .ready-room .lobby-top {grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  .ready-room .lobby-header-actions {grid-column:1/-1;flex-direction:row;justify-content:space-between;margin-top:6px;padding:12px 0 0;border:0;border-top:1px solid #c4caac59}
+  .ready-room .seat-meter b {font-size:36px}
+}
+@media (max-width:680px), (orientation:landscape) and (max-width:959px) and (max-height:550px) {
+  .ink-app .battle-console[data-dock-open] {display:flex;flex-direction:column;scroll-margin-top:8px}
+  .ink-app .dock-toggle {display:flex;align-items:center;gap:8px;padding:9px 12px;min-height:43px;color:#f5efdc;background:var(--ink-deep);border:0;border-radius:6px 6px 0 0;text-align:left}
+  .dock-toggle span,.dock-toggle i {font-size:12px;font-style:normal;color:#e3d8bb}
+  .dock-toggle i {margin-inline-start:auto}
+  .ink-app .battle-console[data-dock-open=false] > :is(.personal-hand,.decision-panel) {display:none}
+  .ink-app .battle-console[data-dock-open=false][data-picking-target] > .decision-panel {display:block;padding:6px 10px 9px}
+  .ink-app .battle-console[data-dock-open=false][data-picking-target] .decision-head,
+  .ink-app .battle-console[data-dock-open=false][data-picking-target] .decision-options [data-target-choice] {display:none}
+  .ink-app .battle-console[data-dock-open=false][data-picking-target] .decision-panel h3 {font-size:14px;margin:2px 0 5px}
+  .ink-app .battle-console[data-dock-open=false] > .dock-toggle {border-radius:6px}
+  .ink-app .dock-shortcut {position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:12;display:flex;align-items:center;gap:6px;min-height:41px;border:1px solid #a39c7b;border-radius:24px;background:#213932;color:#fff8e6;box-shadow:0 3px 9px #101e2440;padding:6px 13px;font-size:13px}
+  .dock-shortcut b {color:#ebcc98;font-variant-numeric:tabular-nums}
+}
+@media (max-width:760px), (max-height:480px) and (orientation:landscape) {
+  .ink-app .topbar {flex-wrap:nowrap;min-height:44px;gap:4px;white-space:nowrap}
+  .ink-app .topbar .crumb {flex:1 1 auto;overflow:hidden;display:block;min-width:0}
+  .ink-app .topbar .crumb > :not(b),.ink-app .topbar .top-edition {display:none}
+  .ink-app .topbar .crumb b {display:block;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+  .ink-app .topbar .music-slot,.ink-app .topbar .table-chat-shell {flex:none;margin:0}
+  .ink-app .topbar :is(.ink-music-trigger,.table-chat-trigger) {min-width:40px;min-height:40px;padding-inline:7px}
+  .ink-app .topbar :is(.ink-music-trigger,.table-chat-trigger) > span {display:none}
+}
+@media (max-height:480px) and (orientation:landscape) {
+  .ink-app .battle-page .table-heading {margin-bottom:3px}
+}

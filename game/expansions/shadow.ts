@@ -6,7 +6,7 @@ import { ask, discard, draw, emit, label, log, opt, order, push, random, red, re
 import type { Game, Option, Task } from '../types'
 import { cardsOf, chooseCard, chooseSeat, giveCard, offer, targetsOf } from './choices'
 
-const fx=(g:Game,seat:number,name:string,to?:number)=>emit(g,{type:'skill',from:seat,to,label:name})
+const fx=(g:Game,seat:number,name:string,to?:number,targets?:number[])=>emit(g,{type:'skill',from:seat,to,targets,label:name})
 const kind=(name:string)=>{const t=ruleFor(name)?.type;return t==='基本'?'基本':t==='锦囊'||t==='延时'?'锦囊':'装备'}
 const group=(g:Game,id:number)=>kind(g.cards[id].name)
 const inRange=(g:Game,a:number,b:number)=>distance(g,a,b)<=attackRange(g,a)
@@ -223,7 +223,7 @@ export function handleShadow(g:Game,t:Task):boolean {
     case 'shadowPunishMode':ask(g,seat,'溃诛 · 弃牌数 '+t.n,[opt('draw','令至多'+t.n+'人各摸一张',{...t,k:'shadowPickGroup',mode:'draw'}),opt('hurt','对体力之和为'+t.n+'的角色造成伤害',{...t,k:'shadowPickGroup',mode:'hurt'}),opt('pass','放弃')],{skill:'溃诛'});break
     case 'shadowPickGroup':kuizhu(g,t);break
     case 'shadowPunish':
-      fx(g,seat,'溃诛');if(t.mode==='draw')for(const i of t.chosen)draw(g,i,1)
+      fx(g,seat,'溃诛',undefined,t.chosen);if(t.mode==='draw')for(const i of t.chosen)draw(g,i,1)
       else push(g,...(t.chosen as number[]).map(to=>({k:'damage',from:seat,to,n:1,name:'溃诛'})),...(t.chosen.length>1?[{k:'damage',from:null,to:seat,n:1,name:'溃诛'}]:[]));break
     default:return false
   }

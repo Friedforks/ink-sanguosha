@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { ChevronDown, Music2, Volume2, VolumeX } from 'lucide-react'
 import { cardMeta, heroes } from '../../game/catalog'
-import type { PublicEvent } from '../../game/types'
+import { subscribeTableSound } from './table-sound'
 import { BattleSounds, SoundHistory, effects, eventCue, type Effect } from './battle-audio'
 import { handheldDownload, handheldVersion, type HandheldAudio } from './handheld-audio'
 import { useHandheldSource } from './use-handheld-source'
@@ -23,7 +23,7 @@ import './background-music.css'
 
 const scenes: Scene[] = ['lobby', 'battle']
 
-export default function BackgroundMusic({ scene, roomCode, events, winner }: { scene: Scene; roomCode?:string; events?:PublicEvent[]; winner?:string|null }) {
+export default function BackgroundMusic({ scene, roomCode, winner }: { scene: Scene; roomCode?:string; winner?:string|null }) {
   const [open, setOpen] = useState(false)
   const [tab,setTab] = useState<'music'|'effects'|'official'>('music')
   const [embed,setEmbed] = useState<'classic'|'concert'|null>(null)
@@ -87,9 +87,13 @@ export default function BackgroundMusic({ scene, roomCode, events, winner }: { s
   useEffect(()=>{
     const fx=sounds.current
     if(lastRoom.current!==roomCode){fx?.stop();lastRoom.current=roomCode}
-    const cues=history.current.advance(roomCode||null,events||[],winner||null)
+    const cues=history.current.advance(roomCode||null,[],winner||null)
     if(!document.hidden)void fx?.play(cues)
-  },[roomCode,events,winner])
+    return subscribeTableSound(frame=>{
+      if(!frame){fx?.stop();return}
+      if(roomCode&&!document.hidden)void fx?.play(history.current.advance(roomCode,[frame],winner||null),true)
+    })
+  },[roomCode,winner])
   useEffect(()=>{
     player.current?.audition(open && tab==='official' && !!embed)
   },[open,tab,embed])

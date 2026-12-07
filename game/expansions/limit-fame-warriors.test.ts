@@ -31,6 +31,10 @@ test('界徐盛借刀时发动破军，点选随机手牌和公开装备后一�
   assert.equal(g.players[1].hp,1);assert.equal(view(g,0).players[1].hand,undefined)
   const visible=journal(g).rows.filter(row=>row[0]===0||row[0]===-1)
   assert.ok(!JSON.stringify(visible).includes(describeCard(g,secret)))
+  const raid=view(g,null).events.find(e=>e.type==='skill'&&e.label==='破军')!
+  assert.equal(raid.amount,2)
+  assert.deepEqual(Object.keys(raid).sort(),['amount','from','label','publicOrder','seq','to','type'])
+  assert.equal(typeof raid.publicOrder,'number')
   assert.ok(!g.reveals?.some(r=>r.cards.some(c=>c.id===secret)))
   go(g,{k:'nextTurn',seat:4})
   assert.deepEqual(new Set(g.players[1].hand),new Set([secret,armor]));assert.deepEqual(g.players[1].equip,[])

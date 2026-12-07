@@ -54,7 +54,11 @@ def check(browser, url, data, width, height, captures):
     geometry()
     expect(detail.locator(".zone-card-converted")).to_contain_text("原牌「闪」")
     expect(detail.locator(".zone-card-rules")).to_contain_text("非红桃")
-    expect(detail.locator(".seat-zone-art")).to_have_attribute("src",re.compile("evade"))
+    art = detail.locator(".seat-zone-art")
+    if art.get_attribute("data-paper-card") is not None:
+        expect(art).to_have_attribute("data-paper-card","闪")
+    else:
+        expect(art).to_have_attribute("src",re.compile("evade"))
     screenshot("converted")
     detail.get_by_role("button",name="关闭").click()
     expect(spell).to_be_focused()

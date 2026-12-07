@@ -272,7 +272,8 @@ export function view(g:Game,seat:number|null,omniscient=false) {
   return {
     ...(g.mode==='kingdoms'&&seat!=null&&g.phase==='选将'&&g.players[seat]?.flags.kingdomDraft?{kingdomCandidates:[...g.players[seat].flags.kingdomDraft] as string[]}:{}),
     mode:savedGameMode(g),...(g.mode!=='kingdoms'?{godZhaoyunEdition}:{}),ruleset:g.ruleset??'standard',draftMode:g.draftMode??'random',roleCounts:g.mode==='kingdoms'?undefined:roleCounts(g.players.length),active:g.active, phase:g.phase, round:g.round, log:[...g.log],winner:g.winner,
-    events:(g.events??[]).map(e=>({...e,...(e.targets?{targets:[...e.targets]}:{}),...(e.order?{order:[...e.order]}:{})})),
+    events:(g.events??[]).map(e=>({...e,...(e.targets?{targets:[...e.targets]}:{}),...(e.order?{order:[...e.order]}:{}),
+      ...(e.swapCounts?{swapCounts:[...e.swapCounts] as [number,number]}:{})})),
     reveals:(g.reveals??[]).map(row=>({...row,cards:row.cards.map(card=>({...card})),...(row.captions?{captions:[...row.captions]}:{})})),
     ...(g.winner?{report:finalReport(g)}:{}),
     resolution:resolution?snapshot(resolution):null,resolutionStack:(g.resolutionStack??[]).map(snapshot),

@@ -8,8 +8,8 @@ const others=(g:Game,seat:number)=>order(g,seat+1).filter(i=>i!==seat)
 const target=(g:Game,seats:number[],next:(i:number)=>Task)=>seats.map(i=>opt('target:'+i,g.players[i].name,next(i)))
 const decline=()=>opt('pass','放弃发动')
 const stars=(g:Game,seat:number):number[]=>g.players[seat].flags.stars??[]
-function use(g:Game,seat:number,name:string,to?:number){
-  emit(g,{type:'skill',from:seat,to,label:name})
+function use(g:Game,seat:number,name:string,to?:number,targets?:number[]){
+  emit(g,{type:'skill',from:seat,to,targets,label:name})
   log(g,g.players[seat].name+' 发动'+name+(to===undefined?'':' → '+g.players[to].name)+'。')
 }
 export function clearWeather(g:Game,seat:number){
@@ -94,7 +94,7 @@ export function handleFireForestGod(g:Game,t:Task):boolean{
       }break
     }
     case 'godsWeatherApply':
-      spendStars(g,seat,t.ids);use(g,seat,name)
+      spendStars(g,seat,t.ids);use(g,seat,name,undefined,t.chosen)
       for(const i of t.chosen){const key=name==='狂风'?'galeFrom':'fogFrom';(g.players[i].flags[key]??=[]).push(seat);emit(g,{type:'status',from:seat,to:i,label:name})}
       break
     case 'godsMusic':{
@@ -129,8 +129,9 @@ export function handleFireForestGod(g:Game,t:Task):boolean{
       ask(g,seat,'业炎 · 每点火焰伤害选择一人，当前已分配'+picks.length+'点',opts,{skill:'业炎',selectedCards:t.ids,selectedSeats:picks});break
     }
     case 'godsBurn':{
-      p.flags.infernoUsed=true;use(g,seat,'业炎')
-      const hits=order(g,seat).filter(i=>t.picks.includes(i)).map(to=>({k:'damage',from:seat,to,name:'业炎',nature:'fire',n:t.picks.filter((i:number)=>i===to).length}))
+      const victims=order(g,seat).filter(i=>t.picks.includes(i))
+      p.flags.infernoUsed=true;use(g,seat,'业炎',undefined,victims)
+      const hits=victims.map(to=>({k:'damage',from:seat,to,name:'业炎',nature:'fire',n:t.picks.filter((i:number)=>i===to).length}))
       push(g,...(t.big?[{k:'loseHp',to:seat,n:3}]:[]),...hits)
       for(const id of t.ids)discard(g,id);break
     }
@@ -160,8 +161,8 @@ export function handleFireForestGod(g:Game,t:Task):boolean{
     case 'godsAssaultCommit':
       use(g,seat,'无前',to);p.flags.rage-=2;(g.turn.noArmor??=[]).push(to);(g.turn.granted??=[]).push('无双');break
     case 'godsFury':{
-      g.turn.godFury=true;p.flags.rage-=6;use(g,seat,'神愤')
       const list=others(g,seat)
+      g.turn.godFury=true;p.flags.rage-=6;use(g,seat,'神愤',undefined,list)
       push(g,...list.map(to=>({k:'damage',from:seat,to,n:1,name:'神愤'})),
         ...list.map(to=>({k:'godsStripEquip',seat:to})),...list.map(to=>({k:'godsStripHand',seat:to})),{k:'godsFlip',seat})
       break

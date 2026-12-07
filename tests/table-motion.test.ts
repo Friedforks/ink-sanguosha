@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { PublicEvent } from '../game/types'
-import { beatDuration, tableFrames } from '../app/game-ui/table-motion'
+import { beatDuration, boundPlayback, playbackItems, seatStatusChanges, tableFrames } from '../app/game-ui/table-motion'
+import { table } from '../game/card-test-support'
+import { view } from '../game/engine'
+import type { PublicReveal } from '../game/reveals'
 
 test('a batched attack, dodge and finish retain the exact participants of both actions', () => {
   const events: PublicEvent[] = [
@@ -35,4 +38,40 @@ test('only successive draws by the same player combine, with distinct skill, dam
   assert.equal(events[0].amount, 2)
   assert.equal(frames[5].chainOrigin, 1)
   assert.ok(beatDuration(frames[4], 12) >= 700)
+})
+
+test('动作与公开亮牌交错时按公共顺序排队，旧记录保留各自顺序',()=>{
+  const draw=(seq:number,publicOrder:number):PublicEvent=>({seq,publicOrder,type:'draw',to:0,label:'摸牌'})
+  const show=(seq:number,publicOrder?:number):PublicReveal=>({seq,publicOrder,step:'show',group:1,title:'五谷丰登',cards:[]})
+  const frames=tableFrames({},[draw(1,1),draw(2,3),draw(3,4),draw(4,6)],new Map())
+  assert.deepEqual(frames.map(f=>[f.seq, f.amount]),[[1,undefined],[2,2],[4,undefined]])
+  const ordered=playbackItems(frames,[show(1,2),show(2,5)])
+  assert.deepEqual(ordered.map(x=>'frame' in x ? 'e'+x.frame.seq : 'r'+x.reveal.seq),['e1','r1','e2','r2','e4'])
+  assert.deepEqual(playbackItems(frames,[show(1)]).map(x=>'frame' in x ? x.frame.seq : 'old'),['old',1,2,4])
+  const burst=Array.from({length:100},(_,i)=>({reveal:show(i+1)}))
+  assert.equal(boundPlayback(burst,'full'),36)
+  assert.equal(burst.length,64)
+  assert.equal(boundPlayback(burst,'quick'),76)
+  assert.equal(burst.length,24)
+  const repeated: {frame:PublicEvent}[]=Array.from({length:28},(_,i)=>({frame:draw(i+1,i+1)}))
+  repeated[0]={frame:{seq:1,publicOrder:1,type:'dying',to:3,label:'濒死'}}
+  boundPlayback(repeated,'quick')
+  assert.equal(repeated[0].frame.type,'dying')
+  assert.equal(repeated.filter(item=>item.frame.type==='draw').reduce((n,item)=>n+(item.frame.amount??1),0),27)
+  assert.ok(beatDuration(draw(1,1),1,'quick')<beatDuration(draw(1,1),1,'full'))
+  assert.ok(beatDuration(draw(1,1),0,'quick')>=600)
+  assert.ok(beatDuration(draw(1,1),0,'full')>=beatDuration(draw(1,1),0,'quick'))
+})
+
+test('两次席位可见快照仅提示标记、数量和解除',()=>{
+  const g=table()
+  const p=g.players[1]
+  p.flags.fogFrom=[0];p.flags.oranges=3;p.flags.stars=[g.pile[0]]
+  const before=view(g,null).players
+  p.flags.fogFrom=[];p.flags.oranges=2;p.flags.stars.push(g.pile[1]);p.flags.galeFrom=[0]
+  const after=view(g,null).players
+  const delta=seatStatusChanges(before,after)
+  assert.deepEqual(Object.keys(delta),['1'])
+  for(const expected of ['大雾解除','获得狂风','橘 3→2','星 1→2'])assert.ok(delta[1].includes(expected))
+  assert.deepEqual(seatStatusChanges(after,after),{})
 })

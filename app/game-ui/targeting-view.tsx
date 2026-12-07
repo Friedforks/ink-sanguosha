@@ -1,8 +1,10 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useRef } from 'react'
 import type { PublicEvent, PublicResolution } from '../../game/types'
 import type { Game, Player } from './types'
 import { Icon } from './visuals'
 import type { ElementalImpact } from './elemental-impact'
+import type { Point, Bounds, TableGeometry } from './table-geometry'
+import { signatureFor } from './event-routes'
 import CardArt from './card-art'
 import './targeting-view.css'
 
@@ -433,9 +435,6 @@ function linksFor(
     })
   return links
 }
-type Point = { x: number; y: number }
-type Bounds = Point & { w: number; h: number }
-type Stage = { w: number; h: number; seats: Record<number, Bounds> }
 function clamp(v: number, min: number, max: number) {
   return Math.max(min, Math.min(v, max))
 }
@@ -451,7 +450,7 @@ function boundary(box: Bounds, towards: Point, pad: number): Point {
     )
   return { x: box.x + x * factor, y: box.y + y * factor }
 }
-function pathFor(l: Link, stage: Stage) {
+function pathFor(l: Link, stage: TableGeometry) {
   const a = stage.seats[l.from],
     b = stage.seats[l.to]
   if (!a || !b) return ''
@@ -512,53 +511,43 @@ export function TargetArrows({
   source,
   preview,
   pulse,
-  layout,
+  stage,
   impact,
+  skillEvent,
 }: {
   v: ResolutionView | null
   source: number | null
   preview: number | null
   pulse: boolean
-  layout: string
+  stage: TableGeometry | null
+  skillEvent?: PublicEvent | null
   impact?: ElementalImpact | null
 }) {
-  const ref = useRef<SVGSVGElement>(null)
-  const [stage, setStage] = useState<Stage | null>(null)
   const uuid = useId().replace(/[^a-zA-Z0-9_-]/g, '')
-  useLayoutEffect(() => {
-    const el = ref.current?.parentElement
-    if (!el) return
-    const measure = () => {
-      const box = el.getBoundingClientRect(),
-        seats: Record<number, Bounds> = {}
-      if (!box.width || !box.height) return
-      for (const btn of Array.from(
-        el.querySelectorAll<HTMLElement>('.round-seat[data-seat]'),
-      )) {
-        const r = btn.getBoundingClientRect()
-        seats[Number(btn.dataset.seat)] = {
-          x: r.x + r.width / 2 - box.x,
-          y: r.y + r.height / 2 - box.y,
-          w: r.width,
-          h: r.height,
-        }
-      }
-      setStage({ w: box.width, h: box.height, seats })
+  const skillLinks: Link[] = []
+  if (skillEvent?.type === 'skill' && skillEvent.from !== undefined) {
+    const kind = signatureFor(skillEvent.label)
+    const targets = skillEvent.targets ?? (skillEvent.to === undefined ? [] : [skillEvent.to])
+    if (kind === 'exchange' && targets.length === 2) {
+      const [a,b] = targets
+      skillLinks.push({from:a,to:b,key:'skill-exchange',ink:'shift',description:'甘露 · 两席交换装备'})
+    } else if (kind === 'stargaze') {
+      skillLinks.push({from:-1,to:skillEvent.from,key:'skill-stargaze',ink:'source',description:'观星 · 查看牌堆并排列'})
+    } else {
+      for (const target of targets) skillLinks.push({from:skillEvent.from,to:target,key:'skill-'+target,
+        ink:kind==='lightning'?'thunder':kind==='rejudge'?'shift':'source',description:skillEvent.label+'的目标'})
     }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [layout])
+  }
+  const drawStage = stage && skillLinks.some(link=>link.from===-1) ?
+    {...stage,seats:{...stage.seats,[-1]:{...stage.deck,w:12,h:12}}} : stage
   const links: Link[] = impact
     ? impact.from !== null && impact.from !== impact.to ? [{
       from: impact.from, to: impact.to, key: 'impact-' + impact.nature + '-' + impact.to,
       ink: impact.nature, description: impact.title + ' · ' + impact.route,
     }] : []
-    : linksFor(v, source, preview)
+    : skillEvent ? skillLinks : linksFor(v, source, preview)
   return (
     <svg
-      ref={ref}
       viewBox={stage ? '0 0 ' + stage.w + ' ' + stage.h : undefined}
       className="ink-arrows"
       aria-hidden="true"
@@ -588,15 +577,15 @@ export function TargetArrows({
             markerWidth="9"
             markerHeight="9"
             markerUnits="userSpaceOnUse"
-            orient="auto"
+            orient="auto-start-reverse"
           >
             <path className={'ink-fill ink-' + ink} d="M0 0 10 5 0 10 3 5Z" />
           </marker>
         ))}
       </defs>
-      {stage &&
+      {drawStage &&
         links.map((l) => {
-          const d = pathFor(l, stage)
+          const d = pathFor(l, drawStage)
           return (
             d && (
               <g
@@ -612,6 +601,7 @@ export function TargetArrows({
                   data-line={l.key}
                   aria-label={l.description}
                   markerEnd={'url(#arrow-' + uuid + '-' + l.ink + ')'}
+                  markerStart={l.key==='skill-exchange' ? 'url(#arrow-'+uuid+'-'+l.ink+')' : undefined}
                 />
                 {l.ink === 'select' && <path d={d} pathLength="100" className="target-sweep" />}
                 {impact?.propagated && <path d={d} pathLength="100" className="chain-discharge" />}

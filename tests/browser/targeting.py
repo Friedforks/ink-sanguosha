@@ -180,11 +180,35 @@ def main():
                 assert state[0]["hp"] == 4 and (scenario != "rescue" or state[1]["hp"] == 1)
             reset(5, "batchBalance")
             page.locator('[data-batch-card]').first.click()
+            # Sample rendered frames from before the action. Sequential locator
+            # assertions can miss a short animation between polling intervals.
+            page.evaluate("""() => {
+                const seen = window.balancePlayback = {stages: [], art: false, flight: false};
+                const seat = document.querySelector('.round-seat[data-seat="0"]');
+                function sample(now) {
+                    const badge = seat.querySelector('[data-motion]');
+                    const stage = badge?.dataset.motion;
+                    if (stage && badge.getBoundingClientRect().width > 0) {
+                        if (seen.stages.at(-1) !== stage) seen.stages.push(stage);
+                        if (stage === 'skill' && badge.textContent === '制衡') {
+                            seen.art ||= !!seat.querySelector('.skill-art')?.getBoundingClientRect().width;
+                        }
+                        if (stage === 'draw' && badge.textContent.includes('摸 1')) {
+                            seen.start ??= now;
+                            const flight = document.querySelector('.fx-flight[data-flight="draw"]');
+                            seen.flight ||= !!flight?.getBoundingClientRect().width;
+                        }
+                    }
+                    if (seen.start !== undefined && stage !== 'draw') seen.end = now;
+                    else requestAnimationFrame(sample);
+                }
+                requestAnimationFrame(sample);
+            }""")
             commit(page.locator('[data-batch-submit]').click)
-            expect(seat(0).locator('[data-motion="skill"]')).to_have_text("制衡")
-            expect(seat(0).locator('.skill-art')).to_be_visible()
-            expect(seat(0).locator('[data-motion="draw"]')).to_contain_text("摸 1")
-            expect(page.locator('.fx-flight[data-flight="draw"]')).to_be_visible()
+            page.wait_for_function("window.balancePlayback.end !== undefined", timeout=6000)
+            timeline = page.evaluate("window.balancePlayback")
+            assert timeline['stages'] == ['skill', 'draw'] and timeline['art'] and timeline['flight'], timeline
+            assert timeline['end'] - timeline['start'] >= 480, timeline
             reset(5,"choice")
             before = len(posts)
             faces = page.locator(".hand-row .printed-card")

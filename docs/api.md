@@ -109,6 +109,8 @@ if (d && state.seats[d.seat].mine && state.seats[d.seat].kind === 'human') {
 
 ## 状态、计时与并发
 
+游戏快照的 `events[]` 与 `reveals[]` 各自保留流内 `seq`。新记录还携带共同递增的 `publicOrder`，用于还原两种公开记录之间的发生顺序。旧记录缺少此字段时，沿用对应流的顺序和亮牌分组。甘露事件的 `targets` 是参与交换的两席，`swapCounts` 按同一顺序给出两席各自移出的装备数。破军扣牌事件的 `amount` 表示扣牌张数。
+
 - 每局 `phase` 依次取 `lobby`、`playing`、`ended`，房主可关房或以 `rematch` 返回 `lobby`。投影的 `matchNumber` 从 1 开始。已入房的客户端应在写入、`tick` 和 `chatTick` 请求中附上最新局号。第一局兼容省略局号的旧客户端；续局后过期的普通操作返回 409。`state` 和 `join` 可直接读取当前局。准备区和对局内聊天均可用。`host`、`me`、`seats[].mine` 都相对于当前会话。`game.phase` 描述选将、出牌等规则阶段，与房间生命周期分开。
 - `game.players[].handCount` 是公开数量。`hand`、`role` 等字段的出现取决于视角或规则揭晓。混合桌的观众只能看到公共信息。纯模型桌可传 `viewAs: 0` 等整数切换座位，或 `viewAs: "all"`。观战投影可能隐藏选目标、观星等决策。可见模型手牌或选择不授予替模型行动的权限。
 - `serverNow` 和 `decisionDeadline` 均为 Unix 毫秒，后者可为 `null`。计算剩余时间可用 `Math.max(0, deadline - serverNow)` 再用本地单调时钟倒计时。秘密响应期间，其他座位可能同时看到 `decision: null`、`pendingSeat: null`、`decisionDeadline: null` 和 `modelPending: true`，照常轮询即可。

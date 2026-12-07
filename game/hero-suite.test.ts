@@ -386,7 +386,7 @@ test('公共事件 · 濒死救援和阵亡顺序、序号与私有信息隔离'
   assert.deepEqual(effects().map(e=>e.type),['damage','dying','card','skill','heal']);
   assert.ok(asViewer().every((e,i)=>e.seq===i+1));assert.equal(effects().at(-1)?.amount,2);
   run(g,damage(3,0,4));assert.deepEqual(effects().slice(-3).map(e=>e.type),['damage','dying','death']);
-  const publicFields=['seq','type','label','from','to','amount','playId','stage','targetKey','targets','previousTarget','remaining','result'];
+  const publicFields=['seq','publicOrder','type','label','from','to','amount','playId','stage','targetKey','targets','previousTarget','remaining','result'];
   assert.ok(asViewer().every(e=>Object.keys(e).every(k=>publicFields.includes(k))));
   delete g.events;assert.deepEqual(asViewer(),[]); // rooms saved before event history was introduced
 });

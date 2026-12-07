@@ -15,7 +15,8 @@ export function emit(g: Game, data: Omit<PublicEvent, 'seq'>) {
   rememberPublic(g,data);
   countOutcome(g, data);spendJilue(g,data);
   const history = g.events ??= [];
-  const event:PublicEvent={...data,seq:(history.at(-1)?.seq??0)+1};
+  const seq=(history.at(-1)?.seq??0)+1;
+  const event:PublicEvent={...data,seq,publicOrder:seq+(g.reveals?.at(-1)?.seq??0)};
   for(const key of Object.keys(event) as (keyof PublicEvent)[]){
     if(event[key]===undefined)delete event[key];
   }
