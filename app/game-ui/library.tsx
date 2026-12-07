@@ -238,7 +238,7 @@ export function HeroDetail({ index, kingdomName, godZhaoyunEdition='mobile' }: {
   return (
     <div className="hero-detail">
       <div className="hero-art">
-        <Portrait index={h.portrait} motionPriority="inspect" />
+        <Portrait index={h.portrait} />
       </div>
       <div className="hero-bio">
         <div className="hero-details-label">

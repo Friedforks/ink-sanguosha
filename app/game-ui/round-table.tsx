@@ -181,7 +181,6 @@ function PlayerSeat({
     ? (event?.from ?? event?.to)
     : (event?.to ?? event?.from)
   const effect = seat === player.seat ? event : null
-  const portraitPriority = effect?.type === 'damage' ? 'hit' : (turn || pending) && player.alive ? 'acting' : undefined
   const guard = effect?.stage === 'response' || effect?.stage === 'counter'
   const accent = guard ? 'guard' : effect?.type === 'damage' || effect?.type === 'heal' ? effect.type : null
   const linked = player.alive && !!player.chained
@@ -242,8 +241,8 @@ function PlayerSeat({
       >
         <span className="seat-frame">
           <span className="seat-faces"><span className="seat-portrait">
-            {player.kingdom?<KingdomPair pair={player.kingdom} motionPriority={portraitPriority}/>:h ? (
-              <Portrait index={h.portrait} motionPriority={portraitPriority} />
+            {player.kingdom?<KingdomPair pair={player.kingdom}/>:h ? (
+              <Portrait index={h.portrait} />
             ) : (
               <Icon name="fan" size={30} />
             )}

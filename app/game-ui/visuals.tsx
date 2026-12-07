@@ -96,7 +96,6 @@ export function Portrait({
   style = {},
 }: {
   index: number
-  motionPriority?: import('./portrait-priority').PortraitPriority
   className?: string
   style?: CSSProperties
 }) {

@@ -3,13 +3,13 @@ import type { Decision, Player } from './types'
 import { Portrait } from './visuals'
 import './kingdom-table.css'
 
-export function KingdomPair({pair,motionPriority}:{pair:NonNullable<Player['kingdom']>;motionPriority?:import('./portrait-priority').PortraitPriority}) {
+export function KingdomPair({pair}:{pair:NonNullable<Player['kingdom']>}) {
   return <span className="kingdom-pair">{(['head','deputy'] as const).map(slot=>{
     const hero=pair[slot]?kingdomHero(pair[slot]!):undefined
     const visible=slot==='head'?pair.headShown:pair.deputyShown
     return <span key={slot} className={'kingdom-half'+(visible?' revealed':' hidden-slot')}
       aria-label={(slot==='head'?'主将':'副将')+' · '+(hero?.name??'未知')+(visible?'已明置':'暗置')}>
-      {hero&&hero.portrait>=0?<Portrait index={hero.portrait} motionPriority={slot==='head'||!pair.head?motionPriority:undefined}/>:<b>{hero?.name.slice(-1)??'隐'}</b>}
+      {hero&&hero.portrait>=0?<Portrait index={hero.portrait}/>:<b>{hero?.name.slice(-1)??'隐'}</b>}
       <small>{slot==='head'?'主':'副'}{visible?'明':'暗'}</small>
     </span>
   })}</span>
