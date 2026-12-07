@@ -1,7 +1,9 @@
 import { useLayoutEffect, useRef } from 'react'
+import { useMotionPreference } from './motion-preference'
 import type { Card } from './types'
 
 export function useHandMotion(cards: Card[] | undefined) {
+  const { reduced } = useMotionPreference()
   const row = useRef<HTMLDivElement>(null)
   const previous = useRef(new Map<string, {x:number; y:number}>())
   const hand = cards?.map(c => c.id).join(',') ?? ''
@@ -16,7 +18,7 @@ export function useHandMotion(cards: Card[] | undefined) {
     }))
     const before = previous.current
     previous.current = positions
-    if (!before.size || origin.width <= 0 || element.closest('.reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!before.size || origin.width <= 0 || reduced) return
     let mounted = true
     const start = performance.now()
     const stops: (()=>void)[] = []
@@ -31,6 +33,6 @@ export function useHandMotion(cards: Card[] | undefined) {
       }
     }).catch(() => {})
     return () => { mounted=false; for (const stop of stops) stop() }
-  },[hand])
+  },[hand,reduced])
   return row
 }

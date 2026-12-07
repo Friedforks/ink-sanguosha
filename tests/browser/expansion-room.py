@@ -82,7 +82,7 @@ def main(url):
         mark.evaluate('img => img.decode()')
         assert mark.evaluate('img => img.currentSrc.startsWith("data:image/svg+xml,") && img.naturalWidth > 0')
         dialog.get_by_role("button",name="关闭",exact=True).click()
-        page.get_by_role("button",name="减少动态效果").click()
+        page.get_by_role("combobox",name="侧栏动画效果").select_option("reduce")
         expect(page.locator('.reduce-motion')).to_be_attached()
         expect(page.locator('.general-card [data-hero-seal="陆抗"]')).to_be_visible()
         page.get_by_role("button",name="规则手册",exact=True).click()

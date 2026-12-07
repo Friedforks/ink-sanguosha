@@ -1,8 +1,9 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef } from 'react'
 import type { CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import CardArt from './card-art'
 import { ArenaStrokes } from './arena-strokes'
+import { useMotionPreference } from './motion-preference'
 import type { TableFrame } from './table-motion'
 import { anchorPoint, routesFor } from './event-routes'
 import type { Point, TableGeometry } from './table-geometry'
@@ -14,20 +15,9 @@ function loadMotion() {
   return flightPlayer ??= import('./ink-flight-motion').then(m=>m.playFlight,()=>undefined)
 }
 export function useBattleMotion(stage: { current: HTMLElement | null }) {
-  const [reduced,setReduced] = useState(false)
-  useLayoutEffect(() => {
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const shell = stage.current?.closest('.ink-app')
-    const update = () => setReduced(!!stage.current?.closest('.reduce-motion') || media.matches)
-    const observer = new MutationObserver(update)
-    if (shell) observer.observe(shell,{attributes:true,attributeFilter:['class']})
-    update()
-    media.addEventListener('change',update)
-    return () => {observer.disconnect();media.removeEventListener('change',update)}
-  },[stage])
+  const { reduced } = useMotionPreference()
   useEffect(() => {
-    if (stage.current && !stage.current.closest('.reduce-motion') && !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-      void loadMotion()
+    if (stage.current && !reduced) void loadMotion()
   },[reduced,stage])
   return reduced
 }

@@ -569,7 +569,7 @@ export function RoundTable({
         {e && geometry && <EventFlights key={e.seq} event={e} geometry={geometry} reduced={reduced}/>}
       </div>
       {resolution && <ResolutionProgress v={resolution} players={g.players} />}
-      <PlaybackControls playback={playback} spectator={personal === undefined} reduced={reduced}/>
+      <PlaybackControls playback={playback} spectator={personal === undefined}/>
       <RevealTray key={viewKey} rows={g.reveals ?? []} players={g.players} releasedSeq={playback.revealSeq}
         jump={playback.jump} catchUp={playback.catchUp}/>
       <EmoteTools room={room} personal={personal} send={send} frame={emote}/>

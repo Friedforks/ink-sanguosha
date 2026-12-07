@@ -27,7 +27,7 @@ def check(browser, origin, width, height, reduced=False):
         expect(arena).to_have_attribute("data-preview-card", "火杀")
         assert dialog.bounding_box()["width"] <= width
         if reduced:
-            expect(dialog.get_by_text("已减少动态效果")).to_be_visible()
+            expect(dialog).to_contain_text("已减少动态效果（系统设置）")
             expect(dialog.locator(".event-flights")).to_have_count(0)
             expect(dialog.get_by_text("赵云受到 1 点火焰伤害")).to_be_visible()
         else:
@@ -53,7 +53,8 @@ def check(browser, origin, width, height, reduced=False):
             elapsed = blade.evaluate("el => el.getAnimations()[0].currentTime")
             assert float(held[1][1]) > 0.2
             page.wait_for_timeout(1200)
-            assert held == [flight.evaluate(css_pose), blade.evaluate(css_pose)]
+            later = [flight.evaluate(css_pose), blade.evaluate(css_pose)]
+            assert held == later, (width, held, later)
             expect(arena).to_have_attribute("data-preview-step","0")
             page.evaluate("""() => {
                 const stage = document.querySelector('.preview-arena');

@@ -46,7 +46,7 @@ def main(origin):
                     for card in page.locator(".hand-card").all():
                         bounds = card.bounding_box()
                         assert bounds["y"] + bounds["height"] <= height, (width, bounds)
-                    expect(page.get_by_role("button", name="减少动态效果")).to_be_visible()
+                    expect(page.get_by_role("combobox", name="侧栏动画效果")).to_be_visible()
                 else:
                     assert hand["y"] >= board["y"] + board["height"], (width, board, hand)
 

@@ -98,10 +98,8 @@
   .seat-status-badge { min-height: 17px; font-size: 10px; padding: 0 2px; gap: 2px; }
   .seat-status-badge b { font-size: 9px; padding-inline-start: 2px; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .seat-status-badge { animation: seat-mark-in .2s ease-out both; }
-}
-.reduce-motion .seat-status-badge { animation: none; }
+.seat-status-badge { animation: seat-mark-in .2s ease-out both; }
+:root[data-ink-motion="reduce"] .seat-status-badge { animation: none; }
 @keyframes seat-mark-in {
   from { opacity: 0; transform: translateY(-2px); }
   to { opacity: 1; transform: translateY(0); }

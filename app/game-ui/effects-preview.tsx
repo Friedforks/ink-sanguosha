@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { heroes } from '../../game/catalog'
 import { EventFlights, useBattleMotion } from './event-flights'
 import { InkSheet } from './ink-sheet'
+import { MotionPreferenceControl } from './motion-preference'
 import { useTableGeometry } from './table-geometry'
 import type { TableFrame } from './table-motion'
 import { Icon, Portrait } from './visuals'
@@ -53,12 +54,21 @@ export default function EffectsPreview({close}:{close:()=>void}) {
   const clock = useRef({beat:'',remaining:0})
   const {stageRef,geometry} = useTableGeometry('effects-preview')
   const reduced = useBattleMotion(stageRef)
+  const previousReduced = useRef(reduced)
   const steps = scripts[card]
   const ready = geometry !== null
   const done = index >= steps.length
   const {frame,caption} = steps[Math.min(index,steps.length-1)]
   const duration = done ? 1500 : frame.duration
   const beat = run+'-'+index
+  useLayoutEffect(()=>{
+    if (previousReduced.current === reduced) return
+    previousReduced.current = reduced
+    // Show the selected card in the newly chosen mode, including from a paused preview.
+    setPaused(false)
+    setIndex(0)
+    setRun(n=>n+1)
+  },[reduced])
   useLayoutEffect(()=>{
     const change = () => {
       setVisible(!document.hidden)
@@ -132,9 +142,10 @@ export default function EffectsPreview({close}:{close:()=>void}) {
       })}
       {!done && started && geometry && <EventFlights key={run+'-'+frame.seq} event={frame} geometry={geometry} reduced={reduced} local/>}
     </div>
+    <MotionPreferenceControl placement="preview"/>
     <footer className="preview-bottom">
       <div className="preview-caption" role="status" aria-atomic="true">
-        <span>{reduced ? '已减少动态效果' : paused ? '已暂停' : done ? '即将重播' : '对局演示'}</span><strong>{caption}</strong>
+        <span>{paused ? '已暂停' : done ? (reduced ? '演示结束' : '即将重播') : '对局演示'}</span><strong>{caption}</strong>
       </div>
       <div className="preview-controls">
         {!reduced && <button type="button" className="btn compact" onClick={()=>setPaused(value=>!value)}>{paused?'继续':'暂停'}</button>}

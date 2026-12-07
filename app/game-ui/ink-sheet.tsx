@@ -1,5 +1,6 @@
 import { Dialog } from 'radix-ui'
 import { useEffect, useRef, type ReactNode } from 'react'
+import { motionIsReduced } from './motion-preference'
 
 /** Form dialogs, card details and the mobile drawer use the same focus and dismissal rules. */
 export function InkSheet({ title, className, close, locked = false, description, children }: {
@@ -14,13 +15,13 @@ export function InkSheet({ title, className, close, locked = false, description,
   const opener = useRef<HTMLElement | null>(null)
   useEffect(() => {
     const element = panel.current
-    if (!element || element.closest('.reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!element || motionIsReduced()) return
     let mounted = true
     let stop: (() => void) | undefined
     // The ink surface is already visible and interactive while the animation code loads.
     const start = performance.now()
     void import('motion/mini').then(({ animate }) => {
-      if (!mounted || performance.now() - start > 120) return
+      if (!mounted || performance.now() - start > 120 || motionIsReduced()) return
       const frames = className.includes('drawer') ? { transform:['translateX(-16px)','translateX(0)'] } : {opacity:[.8,1]}
       const animation = animate(element, frames, { duration: .18, ease: 'easeOut' })
       stop = () => animation.stop()

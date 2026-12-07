@@ -68,5 +68,4 @@
 .event-flights .flight-resolve {width:1.8rem;height:1.8rem;min-height:0;border-radius:50%;color:#fff2c6;background:#763c2f;border:2px double #e5bb8d}
 .round-board .skill-direction {font:600 clamp(11px,1.6cqw,15px)/1.2 var(--sans);color:#fff1c7}
 .round-board .skill-resolution>small {color:#dec49a}
-@media(prefers-reduced-motion:reduce){.event-flights{display:none}}
-.reduce-motion .event-flights {display:none}
+:root[data-ink-motion="reduce"] .event-flights {display:none}

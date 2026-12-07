@@ -171,39 +171,6 @@ input {
   margin-top: auto;
   padding: 14px 19px 22px;
 }
-.motion-toggle {
-  font-size: 12px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  background: none;
-  border: 0;
-  padding: 9px 0;
-  color: #c9cbbf;
-  width: 100%;
-}
-.motion-toggle i {
-  margin-left: auto;
-  width: 25px;
-  height: 13px;
-  border: 1px solid #747c6d;
-  border-radius: 8px;
-  position: relative;
-}
-.motion-toggle i:before {
-  content: '';
-  position: absolute;
-  left: 2px;
-  top: 2px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #aaa;
-}
-.motion-toggle[aria-pressed='true'] i:before {
-  transform: translateX(11px);
-  background: #d7b899;
-}
 .profile {
   display: flex;
   gap: 10px;
@@ -1409,15 +1376,12 @@ input {
     padding: 12px 6px;
   }
   .nav-link span,
-  .side-bottom .profile > span:last-child,
-  .motion-toggle span,
-  .motion-toggle i {
+  .side-bottom .profile > span:last-child {
     display: none;
   }
   .side-bottom {
     padding: 10px 9px 15px;
   }
-  .motion-toggle,
   .profile {
     justify-content: center;
   }
@@ -1471,9 +1435,7 @@ input {
   }
   .wordmark > span:last-child:not(.emblem),
   .nav-link span,
-  .side-bottom .profile > span:last-child,
-  .motion-toggle span,
-  .motion-toggle i {
+  .side-bottom .profile > span:last-child {
     display: block;
   }
   .sidebar nav {
@@ -1486,7 +1448,6 @@ input {
   .side-bottom {
     padding: 14px 18px;
   }
-  .motion-toggle,
   .profile {
     justify-content: flex-start;
   }
@@ -1753,21 +1714,30 @@ input {
     padding-right: 11px;
   }
 }
-.reduce-motion *,
-.reduce-motion *:before,
-.reduce-motion *:after {
+/* Before hydration the browser's preference applies. Once the app sets the
+   effective mode on <html>, it also covers effects portalled into <body>. */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-ink-motion]) *,
+  :root:not([data-ink-motion]) *::before,
+  :root:not([data-ink-motion]) *::after {
+    animation: none !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+  :root:not([data-ink-motion]) :is(.arena-strokes, .event-flights, .fx-flight,
+    .skill-art, .motion-accent, .target-sweep, .emote-travel, .emote-sender) {
+    display: none !important;
+  }
+  :root:not([data-ink-motion]) .emote-arrival {
+    transform: translate(-50%, -50%);
+  }
+}
+:root[data-ink-motion="reduce"] *,
+:root[data-ink-motion="reduce"] *:before,
+:root[data-ink-motion="reduce"] *:after {
   animation-duration: 0.001ms !important;
   transition-duration: 0.001ms !important;
   scroll-behavior: auto !important;
-}
-@media (prefers-reduced-motion: reduce) {
-  .ink-app *,
-  .ink-app *:before,
-  .ink-app *:after {
-    animation-duration: 0.001ms !important;
-    transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
-  }
 }
 .ink-app .model-source {
   font-size: 13px;

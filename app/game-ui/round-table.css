@@ -949,20 +949,11 @@
     font-size: 9px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .round-board .fx-flight {
-    display: none;
-  }
-  .round-board .seat-effect,
-  .felt-event.playing {
-    animation: none !important;
-  }
-}
-.reduce-motion .round-board .fx-flight {
+:root[data-ink-motion="reduce"] .round-board .fx-flight {
   display: none;
 }
-.reduce-motion .round-board .seat-effect,
-.reduce-motion .felt-event.playing {
+:root[data-ink-motion="reduce"] .round-board .seat-effect,
+:root[data-ink-motion="reduce"] .felt-event.playing {
   animation: none !important;
 }
 .skill-art {
@@ -1278,11 +1269,6 @@
     transform: rotate(var(--angle)) scaleX(1.1);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .skill-art {
-    display: none;
-  }
-}
-.reduce-motion .skill-art {
+:root[data-ink-motion="reduce"] .skill-art {
   display: none;
 }

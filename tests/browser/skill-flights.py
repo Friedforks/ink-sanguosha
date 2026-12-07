@@ -104,7 +104,7 @@ def main():
                 room('reset',0,size=8,scenario='inkOranges')
                 page.goto(args.url.rstrip('/')+'/?room=TARGET')
                 expect(page.locator('.round-seat')).to_have_count(8)
-                expect(page.get_by_text('已减少动态效果',exact=True)).to_be_visible()
+                expect(page.get_by_role('group',name='牌桌演出设置')).to_contain_text('已减少动态效果（系统设置）')
                 decide('give','target:3')
                 expect(page.locator('[data-line="skill-3"][data-from="0"][data-to="3"]')).to_be_attached()
                 expect(page.locator('[data-skill-cue="orange"]')).to_contain_text('获得一枚橘')

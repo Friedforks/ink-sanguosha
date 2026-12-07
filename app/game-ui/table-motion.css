@@ -141,11 +141,6 @@
   14%, 78% { opacity: 1; }
   100% { opacity: 0; stroke-dashoffset: -100; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .ink-route .target-sweep { display: none; }
-  :is(.round-stage,.flight-viewport) .fx-flight, .round-seat .motion-accent { display: none; }
-  .round-stage .seat-effect { animation: none; }
-}
-.reduce-motion :is(.round-stage,.flight-viewport) .fx-flight, .reduce-motion .round-seat .motion-accent { display: none; }
-.reduce-motion .ink-route .target-sweep { display: none; }
-.reduce-motion .round-stage .seat-effect { animation: none; }
+:root[data-ink-motion="reduce"] :is(.round-stage,.flight-viewport) .fx-flight, :root[data-ink-motion="reduce"] .round-seat .motion-accent { display: none; }
+:root[data-ink-motion="reduce"] .ink-route .target-sweep { display: none; }
+:root[data-ink-motion="reduce"] .round-stage .seat-effect { animation: none; }

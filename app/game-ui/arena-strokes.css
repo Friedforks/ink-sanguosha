@@ -109,5 +109,4 @@
   42%,78% { opacity: 1; transform: scale(1); }
   100% { opacity: 0; transform: scale(1.08); }
 }
-@media(prefers-reduced-motion: reduce) { .arena-strokes { display: none; } }
-.reduce-motion .arena-strokes { display: none; }
+:root[data-ink-motion="reduce"] .arena-strokes { display: none; }

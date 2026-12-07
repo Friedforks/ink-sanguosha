@@ -469,27 +469,14 @@
     font-size: 8px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .seat-faces {
-    transition: none;
-  }
-  .emote-animation .emote-travel,
-  .emote-animation .emote-sender {
-    display: none;
-  }
-  .emote-animation .emote-arrival {
-    animation: none;
-    transform: translate(-50%, -50%);
-  }
-}
-.reduce-motion .seat-faces {
+:root[data-ink-motion="reduce"] .seat-faces {
   transition: none;
 }
-.reduce-motion .emote-animation .emote-travel,
-.reduce-motion .emote-animation .emote-sender {
+:root[data-ink-motion="reduce"] .emote-animation .emote-travel,
+:root[data-ink-motion="reduce"] .emote-animation .emote-sender {
   display: none;
 }
-.reduce-motion .emote-animation .emote-arrival {
+:root[data-ink-motion="reduce"] .emote-animation .emote-arrival {
   animation: none;
   transform: translate(-50%, -50%);
 }

@@ -38,21 +38,19 @@
   stroke-dashoffset: -74;
   fill: none;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .ink-app:not(.reduce-motion) .seat-chain-band[data-chain-motion="bind"] .half-0 {
-    animation: chain-bind-left 290ms cubic-bezier(.2,.7,.25,1) both;
-  }
-  .ink-app:not(.reduce-motion) .seat-chain-band[data-chain-motion="bind"] .half-1 {
-    animation: chain-bind-right 290ms cubic-bezier(.2,.7,.25,1) both;
-  }
-  .ink-app:not(.reduce-motion) .seat-chain-band[data-chain-motion="release"] .half-0 {
-    animation: chain-release-left 340ms ease-out both;
-  }
-  .ink-app:not(.reduce-motion) .seat-chain-band[data-chain-motion="release"] .half-1 {
-    animation: chain-release-right 340ms ease-out both;
-  }
-  .ink-app:not(.reduce-motion) .chain-discharge { animation: chain-conduct 460ms ease-out both; }
+:root:not([data-ink-motion="reduce"]) .seat-chain-band[data-chain-motion="bind"] .half-0 {
+  animation: chain-bind-left 290ms cubic-bezier(.2,.7,.25,1) both;
 }
+:root:not([data-ink-motion="reduce"]) .seat-chain-band[data-chain-motion="bind"] .half-1 {
+  animation: chain-bind-right 290ms cubic-bezier(.2,.7,.25,1) both;
+}
+:root:not([data-ink-motion="reduce"]) .seat-chain-band[data-chain-motion="release"] .half-0 {
+  animation: chain-release-left 340ms ease-out both;
+}
+:root:not([data-ink-motion="reduce"]) .seat-chain-band[data-chain-motion="release"] .half-1 {
+  animation: chain-release-right 340ms ease-out both;
+}
+:root:not([data-ink-motion="reduce"]) .chain-discharge { animation: chain-conduct 460ms ease-out both; }
 @keyframes chain-bind-left { from {transform: translate(-34px, 2px); opacity: 0;} to {transform: none; opacity: 1;} }
 @keyframes chain-bind-right { from {transform: translate(34px, -2px); opacity: 0;} to {transform: none; opacity: 1;} }
 @keyframes chain-release-left { from {transform: none; opacity: 1;} to {transform: translate(-30px, 4px); opacity: 0;} }

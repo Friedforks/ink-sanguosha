@@ -90,13 +90,11 @@
   .ink-app:has(.battle-page) .wordmark { padding:18px 0; justify-content:center; }
   .ink-app:has(.battle-page) .wordmark > span:last-child:not(.emblem),
   .ink-app:has(.battle-page) .nav-link span,
-  .ink-app:has(.battle-page) .motion-toggle span,
-  .ink-app:has(.battle-page) .motion-toggle i,
   .ink-app:has(.battle-page) .profile > span:last-child { display:none; }
   .ink-app:has(.battle-page) .sidebar nav { padding:8px; gap:6px; }
   .ink-app:has(.battle-page) .nav-link { justify-content:center; padding:12px 0; }
   .ink-app:has(.battle-page) .side-bottom { padding:12px 9px; }
-  .ink-app:has(.battle-page) :is(.profile, .motion-toggle) { justify-content:center; }
+  .ink-app:has(.battle-page) .profile { justify-content:center; }
   .ink-app:has(.battle-page) > .main-col { width:calc(100% - 66px); margin-inline-start:66px; }
   .main-col:has(.battle-page) .topbar { min-height:46px; padding-inline:clamp(16px,1.7vw,34px); }
   .main-col:has(.battle-page) .main-content { max-width:1880px; padding:16px clamp(16px,1.7vw,34px) 24px; }

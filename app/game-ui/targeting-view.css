@@ -54,11 +54,8 @@
 }
 .round-board .seat-effect.impact-fire { background: #8c3929; }
 .round-board .seat-effect.impact-thunder { background: #514079; }
-@media (prefers-reduced-motion: no-preference) {
-  .ink-route.ink-fire .route-line,
-  .ink-route.ink-thunder .route-line { animation: route-emerge .32s ease-out; }
-}
-.reduce-motion .ink-route .route-line { animation: none; }
+.ink-route.ink-fire .route-line,
+.ink-route.ink-thunder .route-line { animation: route-emerge .32s ease-out; }
 .ink-arrows {
   position: absolute;
   pointer-events: none;
@@ -378,11 +375,6 @@
     font-size: 9px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .ink-route .route-line {
-    animation: none !important;
-  }
-}
-.reduce-motion .ink-route .route-line {
+:root[data-ink-motion="reduce"] .ink-route .route-line {
   animation: none !important;
 }

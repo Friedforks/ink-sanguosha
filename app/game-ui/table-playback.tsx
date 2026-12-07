@@ -3,6 +3,7 @@ import type { PublicResolution } from '../../game/types'
 import { snapshotHistory } from './target-history'
 import { beatDuration, boundPlayback, playbackItems, seatStatusChanges, tableFrames, type PlaybackItem, type PlaybackSpeed, type TableFrame } from './table-motion'
 import { tableSound } from './table-sound'
+import { MotionPreferenceControl } from './motion-preference'
 import type { Game } from './types'
 import './table-playback.css'
 
@@ -133,14 +134,14 @@ export function useTablePlayback(game: Game, viewKey: string, spectator: boolean
 }
 
 type Playback = ReturnType<typeof useTablePlayback>
-export function PlaybackControls({playback,spectator,reduced}: {playback: Playback; spectator: boolean; reduced: boolean}) {
+export function PlaybackControls({playback,spectator}: {playback: Playback; spectator: boolean}) {
   return <div className="table-playback" role="group" aria-label="牌桌演出设置">
-    <label>{spectator ? '观战演出' : '对战演出'}
-      <select value={playback.speed} onChange={e=>playback.changeSpeed(e.target.value === 'full' ? 'full' : 'quick')}>
+    <label>{spectator ? '观战演出节奏' : '对战演出节奏'}
+      <select aria-label={spectator ? '观战演出' : '对战演出'} value={playback.speed} onChange={e=>playback.changeSpeed(e.target.value === 'full' ? 'full' : 'quick')}>
         <option value="quick">快速</option><option value="full">完整</option>
       </select>
     </label>
-    {reduced && <span>已减少动态效果</span>}
+    <MotionPreferenceControl placement="table"/>
     {playback.behind && <button type="button" onClick={playback.catchUp}>追上实况</button>}
   </div>
 }

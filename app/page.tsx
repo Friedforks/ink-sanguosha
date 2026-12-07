@@ -5,6 +5,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 const Battle = lazy(() => import('./game-ui/table').then(m => ({ default:m.Battle })))
 const Lobby = lazy(() => import('./game-ui/table').then(m => ({ default:m.Lobby })))
 import { RoleNotesProvider } from './game-ui/role-notes'
+import { MotionPreferenceControl, MotionPreferenceProvider, useMotionPreference } from './game-ui/motion-preference'
 import { Home, Library, Rulebook } from './game-ui/library'
 import { Emblem, Icon, type IconName } from './game-ui/visuals'
 const Modal = lazy(() => import('./game-ui/dialog').then(m => ({ default:m.Modal })))
@@ -67,6 +68,9 @@ function sessionCode(value: string) {
   history.replaceState(null, '', url.pathname + url.search + url.hash)
 }
 export default function GameApp() {
+  return <MotionPreferenceProvider><GameShell/></MotionPreferenceProvider>
+}
+function GameShell() {
   const [page, setPage] = useState<Page>('home')
   const [room, setRoom] = useState<Room | null>(null)
   const [dialog, setDialog] = useState<Dialog | null>(null)
@@ -82,7 +86,7 @@ export default function GameApp() {
   const [preview, setPreview] = useState(false)
   const resumeAfterPreview = useRef<(() => void) | null>(null)
   const deadline = useRef(Infinity)
-  const [reduced, setReduced] = useState(false)
+  const {reduced} = useMotionPreference()
   const current = useRef<Room | null>(null),
     epoch = useRef(0),
     changing = useRef(false),
@@ -141,7 +145,6 @@ export default function GameApp() {
     const invited = !!code
     try {
       setNickname(localStorage.getItem('ink-name') || '')
-      setReduced(localStorage.getItem('ink-motion') === 'reduce')
       if (!code) code = sessionStorage.getItem('ink-room') || ''
     } catch {}
     const restoreRoom = () => {
@@ -405,12 +408,6 @@ export default function GameApp() {
     resumeAfterPreview.current = null
     resume?.()
   }
-  function toggleMotion() {
-    setReduced(!reduced)
-    try {
-      localStorage.setItem('ink-motion', reduced ? 'full' : 'reduce')
-    } catch {}
-  }
   useEffect(() => {
     if (!menu) return
     const mobile = matchMedia('(max-width:680px)')
@@ -465,18 +462,7 @@ export default function GameApp() {
           </a>
         </nav>
         <div className="side-bottom">
-          <button
-            className="motion-toggle"
-            type="button"
-            aria-pressed={reduced}
-            aria-label="减少动态效果"
-            title="减少动态效果"
-            onClick={toggleMotion}
-          >
-            <Icon name="bolt" size={16} />
-            <span>减少动态效果</span>
-            <i />
-          </button>
+          <MotionPreferenceControl placement="sidebar"><Icon name="bolt" size={16}/></MotionPreferenceControl>
           <div className="profile">
             <span className="profile-icon">
               <Icon name="user" size={19} />

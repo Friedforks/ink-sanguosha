@@ -36,10 +36,8 @@
   font:650 .73rem/1.25 var(--sans,sans-serif);
   text-align:center;
 }
-@media (prefers-reduced-motion:no-preference){
-  .seat-status-change {animation:ink-status-rise .23s ease-out both;}
-}
-.reduce-motion .seat-status-change {animation:none;}
+.seat-status-change {animation:ink-status-rise .23s ease-out both;}
+:root[data-ink-motion="reduce"] .seat-status-change {animation:none;}
 @keyframes ink-status-rise{
   from{opacity:.3;transform:translate(-50%,-62%);}
   to{opacity:1;transform:translate(-50%,-92%);}
