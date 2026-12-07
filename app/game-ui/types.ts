@@ -1,4 +1,5 @@
 import type { PublicEvent, PublicResolution } from '../../game/types'
+import type { SeatStatus } from '../../game/status-types'
 import type { Effort } from '../../lib/model-config'
 import type { ChatMessage, ChatMember } from '../../lib/table-chat'
 export type Card = { id: number; name: string; printedName?: string; suit: string; rank: number }
@@ -8,6 +9,7 @@ export type Player = {
   flipped?: boolean
   chained?: boolean
   skillState?: string[]
+  statuses?: SeatStatus[]
   extraSkills?: string[]
   disabledSkills?: string[]
   silenced?: boolean

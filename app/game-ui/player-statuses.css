@@ -1,0 +1,108 @@
+.seat-status-badge,
+.player-status-chip {
+  --status-ink: #5d4526;
+  --status-paper: #eee1bf;
+  --status-line: #bba172;
+  color: var(--status-ink);
+  background: var(--status-paper);
+  border: 1px solid var(--status-line);
+  font-family: var(--sans, sans-serif);
+}
+:is(.seat-status-badge, .player-status-chip)[data-tone="negative"] {
+  --status-ink: #762e28;
+  --status-paper: #f4d9c9;
+  --status-line: #c39279;
+}
+:is(.seat-status-badge, .player-status-chip)[data-tone="positive"] {
+  --status-ink: #294d40;
+  --status-paper: #deead6;
+  --status-line: #92ad95;
+}
+.seat-status-badge {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  width: 100%;
+  min-height: 20px;
+  contain: inline-size;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  box-shadow: 0 1px 3px #1c271c66;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.15;
+  cursor: pointer;
+}
+.seat-status-badge span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seat-status-badge b {
+  flex: none;
+  border-inline-start: 1px solid var(--status-line);
+  padding-inline-start: 3px;
+  font-size: 10px;
+}
+.seat-status-badge:focus-visible,
+.personal-statuses button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.personal-statuses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: -4px 0 10px;
+}
+.player-status-chip {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  border-radius: 3px;
+  padding: 2px 6px;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.personal-statuses button { cursor: pointer; }
+.personal-statuses button:hover,
+.seat-status-badge:hover { border-color: var(--status-ink); }
+.player-dialog .dossier-statuses { grid-column: 1 / -1; }
+.dossier-statuses dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  gap: 8px 16px;
+  margin: 8px 0 0;
+}
+.dossier-statuses dt {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.dossier-statuses dt small { color: #675e4c; }
+.dossier-statuses dd {
+  margin: 3px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink, #334030);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 679px), (max-height: 550px) {
+  .seat-status-badge { min-height: 17px; font-size: 10px; padding: 0 2px; gap: 2px; }
+  .seat-status-badge b { font-size: 9px; padding-inline-start: 2px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .seat-status-badge { animation: seat-mark-in .2s ease-out both; }
+}
+.reduce-motion .seat-status-badge { animation: none; }
+@keyframes seat-mark-in {
+  from { opacity: 0; transform: translateY(-2px); }
+  to { opacity: 1; transform: translateY(0); }
+}

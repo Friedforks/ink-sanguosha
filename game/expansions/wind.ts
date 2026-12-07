@@ -136,7 +136,8 @@ export function handleWind(g:Game,t:Task):boolean {
       bindKingdomDeclaration(g,seat,'神速');break
     }
     case 'windSpeedUse':
-      if(t.second)discard(g,t.id); else g.turn.skipDraw=true
+      if(t.second)discard(g,t.id)
+      else {g.turn.skipDraw=true;g.turn.windSkipDraw=true}
       emit(g,{type:'skill',from:seat,to:t.to,label:'神速'})
       revealUse(g,'use',seat,'杀',[],'神速')
       push(g,{k:'slash',name:'杀',from:seat,to:t.to,ignoreDistance:true,black:false});break

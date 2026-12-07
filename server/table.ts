@@ -2,6 +2,7 @@ import type {MemoryRow} from '../game/match-memory';
 import {modelTable} from './model-context';
 import {modelDefaultOption} from './kingdom-model-actions';
 import {modelDecision} from './model-decision';
+import {pendingJudgment} from '../game/reveals';
 import {historyWrite,readHistory} from './history-store';
 import {publishPublicSpeech} from './chat';
 import {claimChat,finishChat} from './chat-queue';
@@ -163,7 +164,7 @@ export async function handleTable(db:Store,uid:string,b:Data,opts:Options) {
    const archive=await db.history?.(r.code,r.game.memory?.archived??0,r.historyBase)??[];
    const context=modelTable(r.game,d.seat,r.agentVision==='omniscient'&&pure(r),archive);
    const multiCards=cardBatch(r.game)?.ui;
-   const result=await callModel(ai,opts.master,modelScope(r,d.seat),context,modelDecision(d,context,multiCards),r.retry===d.id,opts.request);
+   const result=await callModel(ai,opts.master,modelScope(r,d.seat),context,modelDecision(d,context,multiCards,pendingJudgment(r.game,d.seat)),r.retry===d.id,opts.request);
    for(let tries=0;tries<15;tries++){
      const fresh=await db.load(roomCode,time());if(!fresh)fail("房间已过期。",410);
      const latest=fresh.room;

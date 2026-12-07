@@ -19,6 +19,7 @@ import './table-motion.css'
 import { canMarkRole, useRoleMarks } from './role-notes'
 import { elementalImpact } from './elemental-impact'
 import { ChainBand, TableChains } from './table-chains'
+import { SeatStatusBadge } from './player-statuses'
 import type { PublicResolution } from '../../game/types'
 import type { Action, Game, Player, Room } from './types'
 import { EmoteFlight, EmoteTools, useSeatEmote } from './table-emotes'
@@ -474,6 +475,7 @@ function PlayerSeat({
           </span>
         )}
       </button>
+      {inspect && <SeatStatusBadge player={player} inspect={inspect} />}
       <SeatZoneButtons player={player} open={openZone}/>
       </div>
       {picking && inspect && (

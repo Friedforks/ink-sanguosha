@@ -11,7 +11,7 @@ function deal(
   scenario: 'slash' | 'group' | 'multiple' | 'redirect' | 'stargaze' | 'rende' | 'shadowArmy' | 'mountSoul' | 'awakenedDengAi' |
     'rescue' | 'response' | 'choice' | 'crowdedZones' | 'revealJudge' | 'revealHarvest' |
     'batchDiscard'|'batchBalance'|'batchRaid'|'batchStars'|'batchIce'|'chainToggle'|'chainFire'|'chainThunder'|'chainTable'|
-    'soulDodgeSingle'|'soulDodgeDouble'|'soulDodgeBlocked',
+    'soulDodgeSingle'|'soulDodgeDouble'|'soulDodgeBlocked'|'skillMarks',
 ) {
   const room = makeRoom(code, 'seat0', { size, name: '青山' }, Date.now());
   const chain = scenario.startsWith('chain');
@@ -28,6 +28,14 @@ function deal(
     '许褚',
   ];
   if (scenario === 'awakenedDengAi') { game.ruleset=room.ruleset='expansion';heroes[0]='邓艾' }
+  if (scenario === 'skillMarks') {
+    game.ruleset = room.ruleset = 'expansion';
+    heroes[0] = '张绣';
+    heroes[1] = '神诸葛亮';
+    game.players[1].flags.stars = [game.pile.pop()!];
+    game.players[1].flags.fogFrom = [1];
+    game.turn.xiongluanTo = 1;
+  }
   if (scenario === 'redirect') heroes[1] = '大乔';
   if (scenario === 'revealJudge') heroes[0] = '司马懿';
   if (scenario==='batchBalance') heroes[0]='孙权';

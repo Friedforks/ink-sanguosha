@@ -3,6 +3,7 @@ import {HarvestChoice} from './reveal-tray'
 import { Endgame } from './endgame'
 import { DraftPicker, IdentityComposition } from './draft-picker'
 import { RoundTable, Timer, useDecisionSeconds } from './round-table'
+import { PersonalStatuses } from './player-statuses'
 import { BatchProgress, useCardBatch } from './multi-card-picker'
 import {KingdomDraft} from './kingdom-table'
 import {seatHero} from '../../game/seat-skills'
@@ -403,6 +404,7 @@ export function Battle({
                   体力 {p.maxHp ? p.hp + ' / ' + p.maxHp : '待定'}
                 </span>
               </div>
+              <PersonalStatuses player={p} inspect={() => inspectPlayer(p)} />
               <div className="hand-row">
                 {p.hand?.length ? (
                   p.hand.map((card) => (

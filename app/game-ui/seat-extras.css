@@ -593,10 +593,10 @@
 }
 @media (max-width: 679px) and (orientation: portrait) {
   .round-stage[data-seat-count='8'] {
-    height: clamp(423px, 110vw, 535px);
+    height: clamp(480px, 126vw, 600px);
   }
   .round-stage[data-seat-count='7'] {
-    height: clamp(385px, 103vw, 485px);
+    height: clamp(430px, 115vw, 550px);
   }
 }
 @media (orientation: landscape) and (max-height: 550px) {

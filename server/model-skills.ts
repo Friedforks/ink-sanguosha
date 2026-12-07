@@ -1,4 +1,5 @@
 import type { view } from '../game/engine'
+import { awakenedSkillFlags, spentSkillFlags } from '../game/hero-statuses'
 import { kingdomHero } from '../game/kingdoms-catalog'
 import type { MemoryRow } from '../game/match-memory'
 import { acquiredSkillText, seatHero } from '../game/seat-skills'
@@ -37,22 +38,13 @@ function knownGenerals(g: Game, viewer: number | null, timeline: readonly Memory
   return known
 }
 
-const spent: Record<string,string> = {
-  涅槃:'nirvanaUsed', 乱武:'chaosUsed', 业炎:'infernoUsed', 雄乱:'xiong', 绽火:'blazeUsed',
-  雄异:'kingdomXiongyi', 解烦:'mobileAidUsed', 伏枥:'mobileStall',
-}
-const awakened: Record<string,string> = {
-  凿险:'凿险', 魂姿:'魂姿', 若愚:'若愚', 志继:'志继', 拜印:'拜印', 鸿举:'hongju', 破势:'poshi',
-  自立:'mobileAwake', 勤学:'bt勤学', 潜心:'bt潜心', 成章:'jieChengzhang',
-}
-
 function skillStatus(g: Game, p: BoardPlayer, ability: ModelSkill, slot?: Slot, concealed?: string) {
   const {name} = ability
   const flags = g.players[p.seat].flags
   if (!p.alive) return '已阵亡'
   if (p.silenced || p.disabledSkills?.includes(name) || slot && flags.kgDisabledSlots?.includes(slot)) return '已失效'
-  if (flags[spent[name]]) return '已使用'
-  if (flags[awakened[name]]) return '已觉醒'
+  if (flags[spentSkillFlags[name]]) return '已使用'
+  if (flags[awakenedSkillFlags[name]]) return '已觉醒'
   if (concealed) return concealed
   if (!skill(g,p.seat,name)) return ability.description.includes('主公技') && p.role !== '主公' ? '非主公' : '已失效'
 }

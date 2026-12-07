@@ -103,6 +103,8 @@ const judges: Record<string, string> = {
   forestTyrantResult: '暴虐',
   mountField: '屯田',
   mountElegyResult: '悲歌',
+  fameAmbushResult: '潜袭',
+  fameSecretDraw: '秘计',
 }
 export function judgmentName(then: Task) {
   if (then.k === 'btIronSuit') return '界铁骑'
@@ -147,4 +149,22 @@ export function judgmentOutcome(g: Game, seat: number, id: number, then: Task) {
     }[suit],
   }
   return changed + (outcomes[judgmentName(then)] ?? '判定花色为' + suit)
+}
+
+/** Only the acting seat receives its legal substitutions. Never expose the queued tasks or future judges. */
+export function pendingJudgment(g: Game, viewer: number) {
+  const d = g.decision
+  if (!d || d.seat !== viewer) return
+  const judge = d.options.find(o => o.id === 'pass')?.next.find(t => t.k === 'rejudge')
+  if (!judge?.then || !g.players[judge.seat] || !g.cards[judge.card]) return
+  const seat: number = judge.seat
+  const alternatives = d.options.flatMap(o => {
+    const replacement = o.next.find(t => t.k === 'replaceJudge' || t.k === 'windReplaceJudge')
+    if (!replacement || !g.cards[replacement.card]) return []
+    return [{optionId: o.id, effectiveSuit: effectiveSuit(g, seat, replacement.card),
+      outcome: judgmentOutcome(g, seat, replacement.card, judge.then)}]
+  })
+  return {seat, seatLabel: (seat + 1) + '号席', reason: judgmentName(judge.then),
+    card: {...g.cards[judge.card]}, effectiveSuit: effectiveSuit(g, seat, judge.card),
+    ifUnchanged: judgmentOutcome(g, seat, judge.card, judge.then), alternatives}
 }

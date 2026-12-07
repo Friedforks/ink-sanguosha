@@ -281,7 +281,7 @@ export function view(g:Game,seat:number|null,omniscient=false) {
     players:g.players.map((p,i)=>{
       const self=i===seat, known=omniscient||self||!!g.winner;
       const kingdom=kingdomView(p,known);
-      const status=seatStatus(g,i,known);
+      const {statuses,skillState}=seatStatus(g,i,known);
       const showHero=g.phase!=='选将'||known||p.role==='主公'||g.draftMode==='free';
       const concealedFaction=g.phase==='选将'&&g.draftMode==='free'&&!known&&p.hero;
       return {
@@ -294,7 +294,7 @@ export function view(g:Game,seat:number|null,omniscient=false) {
         ...(p.flags.nightmare?{nightmare:p.flags.nightmare}:{}),
         ...(p.flags.silenced?{silenced:true}:{}),
         ...(showHero?skillChanges(g,i):{}),...(!p.kingdom&&godZhaoyunEdition==='mountain'?{godZhaoyunEdition}:{}),
-        ...(status.length?{skillState:status}:{}),
+        ...(statuses.length?{statuses,skillState}:{}),
         ...(p.flags.army?{army:p.flags.army}:{}),
         hp:showHero?p.hp:0,maxHp:showHero?p.maxHp:0,alive:p.alive,handCount:p.hand.length,
         ...(known||!p.alive||p.role==='主公'||(kingdom&&p.role)?{role:p.role}:{}),

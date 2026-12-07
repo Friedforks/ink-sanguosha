@@ -32,6 +32,6 @@ export function modelTable(g:Game,seat:number,all:boolean,archive:MemoryRow[]=[]
     ...(kingdom?{kingdomPerspective:kingdom}:{}),
     ...(draft.length?{draft}:{}),
     ...(current && current.mode!=='menu' ? {currentSkill:current} : {}),
-    players:board.players.map(p=>({...p,skills:roster[p.seat]})),
+    players:board.players.map(({skillState: _legacyLabels, ...p})=>({...p,skills:roster[p.seat]})),
   }
 }

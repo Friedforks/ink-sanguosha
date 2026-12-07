@@ -64,11 +64,12 @@ export function project(r:Room,uid:string,as:unknown,now=Date.now()) {
  const spectatorView=allowPov&&typeof as==="number"&&Number.isInteger(as)&&as>=0&&as<r.size?as:null;
  const seeAll=allowPov&&as==="all"; const pov=owned>=0?owned:spectatorView;
  const d=r.game?getDecision(r.game):null;
- // Stargaze options contain private deck faces, even when the observer can see players' hands.
- const privateDeck=!!r.game&&(!!currentStargaze(r.game)||!!r.game.decision?.privateToActor||['七星','大雾','狂风','攻心','化身','新生','审时','魄袭','鸿举','征荣'].includes(r.game.decision?.skillContext?.skill??''));
+ const rawDecision=r.game?.decision;
+ // Private looks may include faces outside every player's hand, even in the all-hands spectator view.
+ const brushLook=rawDecision?.options.some(o=>o.next.some(t=>t.k==='mobileBrushResolve'));
+ const privateDeck=!!r.game&&(!!currentStargaze(r.game)||!!rawDecision?.privateToActor||brushLook||['七星','大雾','狂风','攻心','化身','新生','审时','魄袭','鸿举','征荣'].includes(rawDecision?.skillContext?.skill??''));
  const visibleDecision=d&&r.game&&d.seat===owned?humanDecision(r.game,d):
    d&&(seeAll||d.seat===pov)&&!privateDeck&&!d.options.some(o=>o.targetSeat!==undefined)?d:null;
- const rawDecision=r.game?.decision;
  const privateResponse=rawDecision?.privateResponse??rawDecision?.options.some(option=>option.next.some(
    step=>step.k==='payResponse'&&(step.req?.name==='无懈可击'||step.req?.name==='桃')
  ));

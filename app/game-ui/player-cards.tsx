@@ -1,4 +1,5 @@
 import { RoleNoteEditor } from './role-notes'
+import { StatusDetails } from './player-statuses'
 import { cardOrigin } from './card-sources'
 import { cardMeta } from '../../game/catalog'
 import { militaryRules } from '../../game/derived-card-rules'
@@ -357,7 +358,6 @@ export function PlayerDetail({
             体力 {player.maxHp ? player.hp + ' / ' + player.maxHp : '待定'}
             <i>·</i>手牌 {player.handCount} 张
           </p>
-          {player.skillState?.length ? <p>{player.skillState.join('　·　')}</p> : null}
           {seatInfo?.kind === 'model' && (
             <small>
               {seatInfo.model} · 由 {seatInfo.ownerName} 提供
@@ -365,6 +365,7 @@ export function PlayerDetail({
           )}
         </div>
       </div>
+      <StatusDetails player={player} />
       <RoleNoteEditor room={room} player={player} />
       <section className="read-section dossier-skills">
         <h3>武将技能</h3>

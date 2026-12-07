@@ -42,6 +42,7 @@ function publicBoard(room: Room, history: readonly MemoryRow[]) {
           }
         : {}),
       ...(skills[p.seat].length ? { skills: skills[p.seat] } : {}),
+      ...(p.statuses?.length ? { statuses: p.statuses } : {}),
       ...(p.role ? { revealedRole: p.role } : {}),
       equipment: p.equip.map((c) => c.name),
       judgments: p.judge.map((c) => c.name),

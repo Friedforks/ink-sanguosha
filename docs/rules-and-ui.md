@@ -85,6 +85,8 @@ assert.equal(next.turn['制衡'], true)
 
 ## 接入牌桌界面
 
+持续效果由 `game/seat-status.ts` 从当前牌局投影为各席的 `statuses`。增加技能时，请在身份或国战状态模块里读取结算实际使用的标志，为受影响的席位填写稳定的标记 ID、短名称、效果和期限。有明确来源时填写零起算的 `sourceSeat`。私有牌面按查看权限处理，笔伐等临时私看由当事人的决策窗口展示。回归用例从技能发动开始，检查目标席、旁观席以及效果解除后的快照。
+
 - **手牌、目标与技能按钮。** 桌面组件读取 `decision.options` 和当前玩家的 `skillUI` 来标出可用操作。将技能归入 `skillClasses`，并在要暂停的 `ask` 中携带 `skillContext`，可让技能面板展示技能名称、已选牌和已选目标。动作或费用含私人信息时，只把必要信息放进行动席的决策。[技能视图](../game/skill-ui.ts) · [技能控件](../app/game-ui/skill-controls.tsx) · [手牌组件](../app/game-ui/player-cards.tsx)
 - **公开亮牌。** 规则确定牌面已经公开后，用 `reveal` 或 `revealUse` 产生独立步骤。判定、改判与结果使用同一个分组，五谷丰登的展示与领取也用分组关联。亮牌区按序号排队和停留，用户能暂停和回看。私下观星用 `rememberLook` 和专属排列控件。[亮牌记录](../game/reveals.ts) · [展示队列](../app/game-ui/reveal-tray.tsx) · [观星校验](../game/skill-ui.ts)
 - **状态与桌面区域。** 状态在服务端区分公开标记和本席可见信息。已装备或判定区的牌通过投影视图进入弹窗；转化成延时锦囊的牌可能同时有实际名称和 `printedName`。检查窄屏换行、长内容滚动和关闭后焦点是否仍回到原来的牌。[状态投影](../game/seat-status.ts) · [装备与判定区](../app/game-ui/seat-zones.tsx) · [弹窗浏览器测试](../tests/browser/zone-dialog.py)

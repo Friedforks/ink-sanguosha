@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createGame, view } from '../game/engine'
+import { createGame, getDecision, view } from '../game/engine'
+import { give, pick, play, table } from '../game/card-test-support'
 import { showKingdom } from '../game/kingdoms'
 import { handleKingdomCard } from '../game/kingdoms-cards'
 import { handleKingdomGeneral } from '../game/kingdoms-generals'
@@ -10,6 +11,29 @@ import { modelTable } from '../server/model-context'
 import { modelSkillRoster } from '../server/model-skills'
 
 const names=['甲','同名','同名','丁','戊']
+test('旁席奋威保护目标后，全桌看见其已使用，下一张群体锦囊不再询问',()=>{
+  const g=table(5)
+  g.ruleset='all'
+  g.players[2].hero='界甘宁'
+  function fenweiStates() {
+    const publicSkills=modelSkillRoster(g,view(g,null).players,null)[2]
+    const actingSeat=modelTable(g,0,false).players[2].skills
+    const interveningSeat=modelTable(g,2,false).players[2].skills
+    return [publicSkills,actingSeat,interveningSeat].map(skills=>skills.find(s=>s.name==='奋威')!.status)
+  }
+  play(g,give(g,0,'南蛮入侵'))
+  assert.match(getDecision(g)!.prompt,/奋威/)
+  pick(g,'target:1')
+  assert.deepEqual(fenweiStates(),[undefined,undefined,undefined])
+  pick(g,'done')
+  assert.equal(g.players[1].hp,4)
+  assert.deepEqual(fenweiStates(),['已使用','已使用','已使用'])
+  play(g,give(g,0,'南蛮入侵'))
+  assert.equal(getDecision(g),null)
+  assert.equal(g.players[1].hp,3)
+  assert.deepEqual(fenweiStates(),['已使用','已使用','已使用'])
+})
+
 function identity() {
   const g=createGame(names,42,'all','random','identity')
   g.phase='出牌阶段';g.decision=null;g.stack=[];g.active=0
