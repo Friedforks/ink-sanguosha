@@ -4,7 +4,7 @@ import { cardMeta } from './catalog'
 import { attackRange, cardOptions, distance } from './cards'
 import { give, pick, play, run, table } from './card-test-support'
 import { isKingdomPair, isPerfectPair, kingdomDeck, kingdomHeroes } from './kingdoms-catalog'
-import { journal } from './match-memory'
+import { describeCard, journal } from './match-memory'
 import { kingdomActiveOptions, kingdomPhaseSkills } from './kingdoms-generals'
 import { kingdomCanShow, showKingdom } from './kingdoms'
 import { discard, skill } from './shared'
@@ -59,17 +59,23 @@ test('diplomacy excludes concealed and friendly seats; both parts share one coun
 
 test('survey privately reads exactly one general or all hand cards and may be recast', () => {
   const g = nationalTable()
+  g.players[4].name = g.players[3].name
   g.players[4].kingdom!.deputy = '邹氏'
   play(g, give(g,0,'知己知彼')); pick(g,'seat:4');pick(g,'deputy')
   assert.ok(g.decision?.privateToActor)
   assert.match(g.decision!.prompt,/邹氏/)
-  assert.ok(journal(g).rows.some(row=>row[0]===0&&row[1]==='look'&&row[2].includes('邹氏')))
+  assert.deepEqual(journal(g).rows.findLast(row=>row[1]==='look'),
+    [0,'look',['邹氏'],'知己知彼 · '+g.players[4].name,{seat:4,slot:'deputy'}])
   assert.ok(!JSON.stringify(g.log).includes('邹氏'))
   pick(g,'ok')
   const c=give(g,0,'知己知彼'),opt=cardOptions(g,0).find(o=>o.id==='recast:'+c)!
   run(g,...opt.next)
   assert.equal(g.players[0].hand.length,1)
   assert.ok(g.discard.includes(c))
+  const h=nationalTable(), secret=give(h,4,'闪')
+  play(h,give(h,0,'知己知彼'));pick(h,'seat:4');pick(h,'hand')
+  assert.deepEqual(journal(h).rows.findLast(row=>row[1]==='look'),
+    [0,'look',[describeCard(h,secret)],'知己知彼 · '+h.players[4].name])
 })
 
 test('rest draws for every ally before anyone chooses two discards and accepts equipment as cost', () => {

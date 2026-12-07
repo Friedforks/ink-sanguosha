@@ -2,8 +2,9 @@ import type {Game,PublicEvent} from './types'
 
 import type {ChatMessage} from '../lib/table-chat'
 
+type SurveyedGeneral = { seat: number; slot: 'head' | 'deputy' }
 export type MemoryRow = [-1,'chat',ChatMessage] | [-1,'reveal',string,string,string[]] | [number,'log',string] | [number,'event',Omit<PublicEvent,'seq'>] |
-  [number,'decision',string,string,string[]?] | [number,'hand',string[],string[]] | [number,'look',string[],string?]
+  [number,'decision',string,string,string[]?] | [number,'hand',string[],string[]] | [number,'look',string[],string?,SurveyedGeneral?]
 export interface MatchMemory {
   start:'deal'|'retained'
   archived:number
@@ -36,8 +37,11 @@ export function rememberHand(g:Game, seat:number, gains:number[], losses:number[
   if(!gains.length&&!losses.length)return
   journal(g).rows.push([seat,'hand',gains.map(id=>describeCard(g,id)),losses.map(id=>describeCard(g,id))])
 }
-export function rememberLook(g:Game,seat:number,cards:(number|string)[],reason:string) {
-  if(cards.length)journal(g).rows.push([seat,'look',cards.map(item=>typeof item==='number'?describeCard(g,item):item),reason])
+export function rememberLook(g:Game,seat:number,cards:(number|string)[],reason:string,survey?:SurveyedGeneral) {
+  if (!cards.length) return
+  const row: MemoryRow = [seat,'look',cards.map(item=>typeof item==='number'?describeCard(g,item):item),reason]
+  if (survey) row[4] = survey
+  journal(g).rows.push(row)
 }
 export function rememberPublic(g:Game,event:Omit<PublicEvent,'seq'>){journal(g).rows.push([-1,'event',{...event}])}
 export function rememberLog(g:Game,text:string){journal(g).rows.push([-1,'log',text])}

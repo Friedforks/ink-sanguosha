@@ -7,11 +7,13 @@ import {humanDecision} from '../game/skill-ui'
 import {journal,type MemoryRow} from '../game/match-memory'
 import {visibleHistory} from '../lib/public-speech'
 import type {Game} from '../game/types'
+import {kingdomPerspective} from './kingdom-perspective'
 
 export function modelTable(g:Game,seat:number,all:boolean,archive:MemoryRow[]=[]){
   if(g.mode==='kingdoms')all=false
   const memory=journal(g)
   const timeline=visibleHistory([...archive,...memory.rows],seat,all)
+  const kingdom=kingdomPerspective(g,seat,timeline)
   const {events,log,reveals,resolution,resolutionStack,...board}=view(g,seat,all)
   const decision=g.decision?.seat===seat ? getDecision(g) : null
   const current=decision ? humanDecision(g,decision).skillUI : undefined
@@ -26,6 +28,7 @@ export function modelTable(g:Game,seat:number,all:boolean,archive:MemoryRow[]=[]
     history:{start:memory.start,format:'首列 -1 是公开记录，其余数字为座号。event 为牌桌事件，reveal 为实际公开亮牌（原因、席位和结果、牌面），log 为战报，decision 为该席当时的选择及可见资料，hand 为实际获得和离开的手牌，look 为该席私下看过的牌及原因；chat 是房间成员的公开桌聊（序号、昵称、提及和原文）。',timeline},
     ...board, resolving:resolutionStack?.length?resolutionStack:resolution?[resolution]:[],
     perspective:all?'全知纯模型局':'按席位可见',yourSeat:seat,
+    ...(kingdom?{kingdomPerspective:kingdom}:{}),
     ...(draft.length?{draft}:{}),
     ...(current && current.mode!=='menu' ? {currentSkill:current} : {}),
     players:board.players.map(p=>({...p,skills:seatHero(p)?.skills})),

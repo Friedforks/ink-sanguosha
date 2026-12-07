@@ -101,7 +101,8 @@ export function handleKingdomCard(g: Game, t: Task) {
         t.zone === 'deputy' && !p.kingdom?.deputyShown ? [p.kingdom!.deputy] : []
       if (!seen.length) return true
       const text = seen.map(s => typeof s === 'number' ? label(g, s) : s).join('、')
-      rememberLook(g, t.from, seen, '知己知彼 · ' + p.name)
+      const survey = t.zone === 'head' || t.zone === 'deputy' ? {seat: t.to, slot: t.zone} : undefined
+      rememberLook(g, t.from, seen, '知己知彼 · ' + p.name, survey)
       ask(g, t.from, '知己知彼 · ' + p.name + '：' + text, [opt('ok', '已查看')])
       g.decision!.privateToActor = true
       return true

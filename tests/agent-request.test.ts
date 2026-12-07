@@ -4,6 +4,9 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { test, type TestContext } from 'node:test'
 import { give, pick, play, run, table } from '../game/card-test-support'
+import { createGame } from '../game/engine'
+import { showKingdom } from '../game/kingdoms'
+import type { Game } from '../game/types'
 import { journal, type MemoryRow } from '../game/match-memory'
 import { ask, log, opt } from '../game/shared'
 import type { modelTable } from '../server/model-context'
@@ -16,7 +19,7 @@ const actor = 3
 
 type Payload = {
   table: ReturnType<typeof modelTable>
-  decision: {id:string; seat:number; options:{id:string; label:string}[]}
+  decision: {id:string; seat:number; options:{id:string; label:string; target?:{seat:number;relation:string}}[]}
 }
 type Received = {
   payload: Payload
@@ -27,7 +30,7 @@ type Received = {
 
 // The production endpoint and transport options come from handleTable. Only the
 // network destination changes so the test can inspect the actual HTTP bytes.
-async function endpoint(t:TestContext) {
+async function endpoint(t:TestContext, choose=(payload:Payload)=>payload.decision.options[0].id) {
   const received: Received[] = []
   let status = 200
   const server = createServer(async (req,res) => {
@@ -39,7 +42,7 @@ async function endpoint(t:TestContext) {
     received.push({payload, path:req.url, authorization:req.headers.authorization, raw})
     res.writeHead(status,{'Content-Type':'application/json'})
     const response = status===200
-      ? {choices:[{message:{content:JSON.stringify({choice:payload.decision.options[0].id})}}]}
+      ? {choices:[{message:{content:JSON.stringify({choice:choose(payload)})}}]}
       : {error:{code:'context_length_exceeded',message:'Input exceeds the maximum context length.'}}
     res.end(JSON.stringify(response))
   })
@@ -55,8 +58,8 @@ async function endpoint(t:TestContext) {
   return {received,request,setStatus:(n:number)=>{status=n}}
 }
 
-async function fixture(pure:boolean,vision:'seat'|'omniscient',request:typeof fetch) {
-  const r=makeRoom('AGENTS','host',{size:5,agentVision:vision},now)
+async function seatedRoom(pure:boolean,vision:'seat'|'omniscient',mode:'identity'|'kingdoms'='identity') {
+  const r=makeRoom('AGENTS','host',{size:5,agentVision:vision,mode},now)
   for(let i=0;i<5;i++){
     const uid='owner'+i
     await change(r,uid,{op:'join',name:'席'+i},master,now)
@@ -64,6 +67,11 @@ async function fixture(pure:boolean,vision:'seat'|'omniscient',request:typeof fe
       ? {op:'seat',kind:'model',index:i,provider:'openai',model:'test-model',key:'test-token-'+i}
       : {op:'seat',kind:'human',index:i},master,now)
   }
+  return r
+}
+
+async function fixture(pure:boolean,vision:'seat'|'omniscient',request:typeof fetch) {
+  const r=await seatedRoom(pure,vision)
   const g=table()
   g.players.forEach((p,i)=>{p.hero=['孙权','关羽','周瑜','刘备','张飞'][i]})
   const attack=give(g,1,'杀'), dodge=give(g,2,'闪')
@@ -82,6 +90,10 @@ async function fixture(pure:boolean,vision:'seat'|'omniscient',request:typeof fe
   log(g,'归档后继续进行的回合')
   g.active=actor
   run(g,{k:'play',seat:actor})
+  return {...start(r,g,request,archived),cards,archived,game:g}
+}
+
+function start(r:Room,g:Game,request:typeof fetch,archived:MemoryRow[]=[]) {
   r.game=g
   r.phase='playing'
   let saved=structuredClone(r),revision=0
@@ -93,7 +105,7 @@ async function fixture(pure:boolean,vision:'seat'|'omniscient',request:typeof fe
     async history(code,until){assert.equal(code,r.code);reads.push(until);return structuredClone(archived.slice(0,until))},
   }
   const op=(data:Data,uid='host')=>handleTable(store,uid,{code:r.code,...data},{master,clock:()=>now,request})
-  return {op,cards,archived,reads,game:g,stored:():Room=>saved}
+  return {op,reads,stored:():Room=>saved}
 }
 
 for(const [pure,vision,all] of [[false,'omniscient',false],[true,'seat',false],[true,'omniscient',true]] as const){
@@ -129,6 +141,52 @@ for(const [pure,vision,all] of [[false,'omniscient',false],[true,'seat',false],[
     }
     assert.ok(!Object.hasOwn(payload.table,'pile'))
     assert.notEqual(f.stored().game!.decision?.id,initial)
+  })
+}
+
+for (const revealed of [false,true]) {
+  test('国战模型选杀收到本席势力与逐席敌友，暗将仍保密 · '+(revealed?'本席已亮':'本席未亮'), async t => {
+    const http=await endpoint(t, payload => {
+      return payload.decision.options.find(o=>o.target?.relation==='异势力')?.id ?? 'cancel'
+    })
+    const r=await seatedRoom(true,'omniscient','kingdoms')
+    const g=createGame(r.seats.map(s=>s.name),42,'standard','random','kingdoms')
+    g.phase='出牌阶段';g.stack=[];g.decision=null;g.active=actor
+    for(const p of g.players)delete p.flags.kingdomDraft
+    journal(g).rows=[]
+    // Both adjacent targets have the same display name; only their seats distinguish them.
+    const pairs=[['貂蝉','吕布'],['孙权','周泰'],['张飞','关羽'],['刘备','甘夫人'],['曹仁','张辽']]
+    for (const [i,p] of g.players.entries()) {
+      const [head,deputy]=pairs[i]
+      Object.assign(p,{hero:'',faction:'',role:'',flags:{},hp:4,maxHp:4,
+        kingdom:{head,deputy,headShown:false,deputyShown:false}})
+      if(i===2||i===4)p.name='同名玩家'
+    }
+    showKingdom(g,2,['head'],true)
+    showKingdom(g,4,['head'],true)
+    if(revealed)showKingdom(g,actor,['head'],true)
+    play(g,give(g,actor,'杀'),actor)
+    const state=start(r,g,http.request)
+    const response=await state.op({op:'tick',viewAs:'all'})
+    assert.equal(response.paused,null)
+    assert.equal(http.received.length,1)
+    const {payload,raw}=http.received[0]
+    const sides=payload.table.kingdomPerspective!
+    assert.equal(sides.generalFaction,'蜀')
+    assert.equal(sides.publicSide,revealed?'蜀':null)
+    assert.equal(sides.players[2].relation,revealed?'同势力':'若现在明置则同势力')
+    assert.equal(sides.players[4].relation,'异势力')
+    const ally=payload.decision.options.find(o=>o.id==='seat:2')!
+    const enemy=payload.decision.options.find(o=>o.id==='seat:4')!
+    assert.equal(ally.target?.relation,sides.players[2].relation)
+    assert.equal(enemy.target?.seat,4)
+    assert.equal(sides.players[0].relation,'未确定')
+    assert.deepEqual(payload.table.players[0].kingdom,{head:null,deputy:null,headShown:false,deputyShown:false})
+    assert.equal(payload.table.players[0].hand,undefined)
+    assert.doesNotMatch(raw,/貂蝉|吕布/)
+    const after=state.stored().game!
+    assert.equal(after.players[2].hp,4)
+    assert.equal(after.players[4].hp,3)
   })
 }
 

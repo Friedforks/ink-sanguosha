@@ -1,5 +1,6 @@
 import type {MemoryRow} from '../game/match-memory';
 import {modelTable} from './model-context';
+import {modelDefaultOption,modelOptions} from './kingdom-model-actions';
 import {historyWrite,readHistory} from './history-store';
 import {publishPublicSpeech} from './chat';
 import {claimChat,finishChat} from './chat-queue';
@@ -60,7 +61,7 @@ function applyModelResult(r:Room,d:NonNullable<ReturnType<typeof getDecision>>,r
    r.retry=d.id;r.notice=name+" 的回复无效，将请求修正一次。";r.timer=null;return;
  }
  r.notice=result.type==="choice"?"":name+" 的回复超时或无效，采用默认动作。";
- advance(r,d.seat,d.id,result.type==="choice"?result.choice:defaultOption(d));
+ advance(r,d.seat,d.id,result.type==="choice"?result.choice:modelDefaultOption(r.game!,d));
 }
 function wakeCheck(r:Room,now:number) {
  if(r.phase==="playing"&&pure(r)&&!r.paused&&now-r.watch>QUIET){
@@ -148,7 +149,7 @@ export async function handleTable(db:Store,uid:string,b:Data,opts:Options) {
    }
    if(r.lease&&r.lease.until>current)return resultFor(r);
    if(r.lease&&r.lease.decision===d.id){
-     r.notice=seat.name+" 的请求已超时，采用默认动作。";advance(r,d.seat,d.id,defaultOption(d));
+     r.notice=seat.name+" 的请求已超时，采用默认动作。";advance(r,d.seat,d.id,modelDefaultOption(r.game,d));
      if(!await commit(r,rev,current))continue;return resultFor(r);
    }
    if(!ai.cipher||ai.calls>=ai.limit){
@@ -161,7 +162,7 @@ export async function handleTable(db:Store,uid:string,b:Data,opts:Options) {
    const archive=await db.history?.(r.code,r.game.memory?.archived??0,r.historyBase)??[];
    const context=modelTable(r.game,d.seat,r.agentVision==='omniscient'&&pure(r),archive);
    const multiCards=cardBatch(r.game)?.ui;
-   const modelDecision={...d,options:d.options.map(({id,label})=>({id,label})),...(multiCards?{multiCards}:{})};
+   const modelDecision={...d,options:modelOptions(d,context.kingdomPerspective),...(multiCards?{multiCards}:{})};
    const result=await callModel(ai,opts.master,modelScope(r,d.seat),context,modelDecision,r.retry===d.id,opts.request);
    for(let tries=0;tries<15;tries++){
      const fresh=await db.load(roomCode,time());if(!fresh)fail("房间已过期。",410);
