@@ -6,7 +6,7 @@ import { tableSound } from './table-sound'
 import type { Game } from './types'
 import './table-playback.css'
 
-export function useTablePlayback(game: Game, viewKey: string, spectator: boolean, decisionId?: string) {
+export function useTablePlayback(game: Game, viewKey: string, spectator: boolean) {
   const [frame,setFrame] = useState<TableFrame | null>(null)
   const [revealSeq,setReveal] = useState(game.reveals?.at(-1)?.seq ?? 0)
   const [jump,setJump] = useState(0)
@@ -24,8 +24,8 @@ export function useTablePlayback(game: Game, viewKey: string, spectator: boolean
     try { localStorage.setItem(key,next) } catch { /* Storage is optional. */ }
   }
   const feed = useRef({
-    seq: 0, reveal: 0, view: '', decision: undefined as string | undefined,
-    lastArrival: 0, skip: true, speed, holdingDraw: false,
+    seq: 0, reveal: 0, view: '',
+    lastArrival: 0, skip: true, speed, drawYieldAt: 0,
     players: game.players, changeTimer: null as ReturnType<typeof setTimeout> | null,
     history: new Map<number,PublicResolution>(), waiting: [] as PlaybackItem[],
     timer: null as ReturnType<typeof setTimeout> | null,
@@ -34,7 +34,7 @@ export function useTablePlayback(game: Game, viewKey: string, spectator: boolean
     const f=feed.current
     if(f.timer!==null)clearTimeout(f.timer)
     f.timer=null
-    f.holdingDraw=false
+    f.drawYieldAt=0
     if(f.changeTimer!==null)clearTimeout(f.changeTimer)
     f.changeTimer=null
     setChanges({})
@@ -66,7 +66,6 @@ export function useTablePlayback(game: Game, viewKey: string, spectator: boolean
     const oldSeq=f.seq, oldReveal=f.reveal
     const stale=f.skip || document.hidden || f.view!==viewKey || now-f.lastArrival>6000 ||
       head<oldSeq || shown<oldReveal || (events[0]?.seq ?? 0)>oldSeq+1 || (reveals[0]?.seq ?? 0)>oldReveal+1
-    const interrupt=decisionId!==undefined && f.decision!==decisionId
     const oldPlayers=f.players
     f.players=game.players
     f.seq=head
@@ -75,7 +74,6 @@ export function useTablePlayback(game: Game, viewKey: string, spectator: boolean
     f.view=viewKey
     f.skip=document.hidden
     f.speed=speed
-    f.decision=decisionId
     if(stale){
       f.history=snapshotHistory(game)
       catchUp()
@@ -89,29 +87,24 @@ export function useTablePlayback(game: Game, viewKey: string, spectator: boolean
         f.changeTimer=setTimeout(()=>{setChanges({});f.changeTimer=null},1450)
       }
     }
-    if(interrupt && f.waiting.length){
-      // A player with a new live prompt must not first sit through an older batch.
-      if(f.timer!==null)clearTimeout(f.timer)
-      f.timer=null
-      f.waiting.length=0
-      setFrame(null)
-      tableSound(null)
-      setReveal(oldReveal)
-    }
+    // Live choices render from the room snapshot. Opening or confirming a choice
+    // does not cancel the public attack, response or impact already in flight.
     const fresh=events.filter(event=>event.seq>oldSeq)
     const frames=tableFrames(game,fresh,f.history)
     f.history=snapshotHistory(game)
     f.waiting.push(...playbackItems(frames,reveals.filter(row=>row.seq>oldReveal)))
     const skipped=boundPlayback(f.waiting,speed)
     if(skipped)setReveal(s=>Math.max(s,skipped))
-    if(f.holdingDraw && f.timer!==null && f.waiting.length && speed==='quick'){
+    if(f.drawYieldAt && f.timer!==null && f.waiting.length && speed==='quick'){
       clearTimeout(f.timer)
-      f.timer=null
+      const remaining=f.drawYieldAt-performance.now()
+      f.drawYieldAt=0
+      f.timer=remaining>0 ? setTimeout(playNext,remaining) : null
     }
 
     function playNext() {
       f.timer=null
-      f.holdingDraw=false
+      f.drawYieldAt=0
       let item=f.waiting.shift()
       while(item && 'reveal' in item){
         setReveal(item.reveal.seq)
@@ -125,25 +118,29 @@ export function useTablePlayback(game: Game, viewKey: string, spectator: boolean
       const duration=beatDuration(item.frame,f.waiting.length,f.speed)
       const next={...item.frame,duration}
       setFrame(next)
-      f.holdingDraw=item.frame.type==='draw' && f.waiting.length===0
+      // The next action may cut short an idle draw only after its regular beat.
+      // Keep it readable even if the next successful request lands milliseconds later.
+      if(item.frame.type==='draw' && f.waiting.length===0)
+        f.drawYieldAt=performance.now()+beatDuration(item.frame,1,'quick')
       f.timer=setTimeout(playNext,duration)
     }
     if(f.timer===null && f.waiting.length)playNext()
     else setBehind(f.waiting.length>0)
-  },[game,viewKey,decisionId,speed,catchUp])
+  },[game,viewKey,speed,catchUp])
   // Sound begins with the committed visual frame, never with the raw network snapshot.
   useEffect(()=>{if(frame && !document.hidden)tableSound(frame)},[frame])
   return {frame,revealSeq,jump,behind,speed,changes,changeSpeed,catchUp}
 }
 
 type Playback = ReturnType<typeof useTablePlayback>
-export function PlaybackControls({playback,spectator}: {playback: Playback; spectator: boolean}) {
+export function PlaybackControls({playback,spectator,reduced}: {playback: Playback; spectator: boolean; reduced: boolean}) {
   return <div className="table-playback" role="group" aria-label="牌桌演出设置">
     <label>{spectator ? '观战演出' : '对战演出'}
       <select value={playback.speed} onChange={e=>playback.changeSpeed(e.target.value === 'full' ? 'full' : 'quick')}>
         <option value="quick">快速</option><option value="full">完整</option>
       </select>
     </label>
+    {reduced && <span>已减少动态效果</span>}
     {playback.behind && <button type="button" onClick={playback.catchUp}>追上实况</button>}
   </div>
 }

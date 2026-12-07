@@ -23,6 +23,13 @@
 .ink-app .campaign .btn.primary {background:#a73e2b;border-color:#c46e51;box-shadow:0 2px 8px #20161226}
 .ink-app .campaign .btn.primary:hover {background:#903225}
 .ink-app .campaign .btn.paper {color:#25372f;background:#f7f1de;border-color:#eee1c6}
+.ink-app .campaign-actions {flex-wrap:wrap}
+.ink-app .campaign .btn.preview-effects {background:#21352dde;color:#fff0cf;border-color:#c6b58a}
+.ink-app .campaign .btn.preview-effects:hover {background:#384d40}
+@media(max-width:410px) {
+  .ink-app .home-page .campaign-actions {gap:6px}
+  .ink-app .home-page .campaign-actions .btn {padding-inline:8px;gap:4px;font-size:13px}
+}
 .ink-app .home-stat {border-color:#c5c7b6;padding-block:17px}
 .ink-app .general-card {border-radius:6px;box-shadow:0 2px 6px #1a2c2417}
 .ink-app .general-card:focus-visible,.ink-app .general-card:hover {outline:2px solid #ae7453;outline-offset:2px}

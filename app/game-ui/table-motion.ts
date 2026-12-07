@@ -103,15 +103,20 @@ export function tableFrames(game: Pick<Game, 'lastPlay'>, fresh: PublicEvent[], 
 
 export function beatDuration(frame: PublicEvent, queued: number, speed: PlaybackSpeed = 'full') {
   // Let the last draw be read after a skill such as 制衡. Quick playback may
-  // immediately yield this idle time when a new public action arrives.
+  // yield the extra hold when a new public action arrives.
   if (frame.type === 'draw' && queued === 0) return speed === 'quick' ? 650 : 850
-  if (speed === 'quick') {
-    if (frame.type === 'damage' && frame.nature) return 520
-    if (frame.type === 'skill' || frame.type === 'death' || frame.type === 'dying') return 390
-    return queued > 3 ? 155 : 260
+  // Keep the flight and impact legible even when a poll delivered an entire
+  // attack at once. Target advances can be shorter than the actions they join.
+  const busy = queued > 3
+  if (frame.type === 'card' || frame.type === 'skill' || frame.type === 'damage' ||
+      frame.type === 'heal' || frame.type === 'dying' || frame.type === 'death') {
+    if (speed === 'full') return busy ? 850 : 1050
+    return busy ? 570 : 730
   }
-  if (frame.type === 'damage' && frame.nature) return 760
-  if (frame.stage === 'target' || frame.stage === 'result') return queued > 3 ? 190 : 320
-  if (frame.type === 'draw' || frame.type === 'status') return queued > 3 ? 320 : 490
+  if (speed === 'quick') {
+    return busy ? 210 : 340
+  }
+  if (frame.stage === 'target' || frame.stage === 'result') return busy ? 260 : 400
+  if (frame.type === 'draw' || frame.type === 'status') return busy ? 360 : 490
   return queued > 5 ? 410 : queued > 2 ? 510 : 690
 }

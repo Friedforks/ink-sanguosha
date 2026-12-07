@@ -65,7 +65,8 @@ def main():
             browser=pw.chromium.launch(executable_path=exe or (str(edge) if edge.is_file() else None))
             page=browser.new_page()
             page.add_init_script(MONITOR)
-            page.route('**/api/table',lambda route: route.fulfill(json={'room':room('state')}))
+            viewer=-1
+            page.route('**/api/table',lambda route: route.fulfill(json={'room':room('state',viewer)}))
             for width,height in [(1440,900),(390,844),(320,650),(844,390)]:
                 for scenario in ['inkExchange','inkOranges','stargaze']:
                     room('reset',0,size=8,scenario=scenario)
@@ -103,12 +104,25 @@ def main():
                 room('reset',0,size=8,scenario='inkOranges')
                 page.goto(args.url.rstrip('/')+'/?room=TARGET')
                 expect(page.locator('.round-seat')).to_have_count(8)
+                expect(page.get_by_text('已减少动态效果',exact=True)).to_be_visible()
                 decide('give','target:3')
                 expect(page.locator('[data-line="skill-3"][data-from="0"][data-to="3"]')).to_be_attached()
                 expect(page.locator('[data-skill-cue="orange"]')).to_contain_text('获得一枚橘')
                 assert not page.evaluate('inkFlights.some(f=>f.classes.includes("flight-orange"))')
                 page.emulate_media(reduced_motion='no-preference')
                 print(f'{width}x{height}: public skill routes align with their seats and zones, private stargazing faces hidden.',flush=True)
+            # The caster goes straight back to their play phase. Keep their own
+            # skill visible while the next legal action is already available.
+            viewer=0
+            room('reset',0,size=5,scenario='inkOranges')
+            page.set_viewport_size({'width':1440,'height':900})
+            page.goto(args.url.rstrip('/')+'/?room=TARGET')
+            expect(page.locator('.round-seat')).to_have_count(5)
+            decide('give','target:3')
+            expect(page.locator('[data-skill-cue="orange"]')).to_contain_text('获得一枚橘',timeout=10000)
+            expect(page.locator('[data-line="skill-3"][data-from="0"][data-to="3"]')).to_be_attached()
+            expect(page.get_by_role('button',name='结束出牌',exact=True)).to_be_enabled()
+            print('Caster sees their own skill path and result with the next action already enabled.',flush=True)
             browser.close()
     finally:
         fixture.stdin.close()

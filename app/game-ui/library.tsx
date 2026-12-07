@@ -75,12 +75,14 @@ export function Home({
   interactive,
   open,
   showHeroes,
+  previewEffects,
   activeRoom,
   backRoom,
 }: {
   interactive: boolean
   open: Open
   showHeroes: () => void
+  previewEffects: () => void
   activeRoom?: string
   backRoom: () => void
 }) {
@@ -114,6 +116,10 @@ export function Home({
             >
               <Icon name="enter" />
               加入房间
+            </button>
+            <button className="btn preview-effects" type="button" disabled={!interactive}
+              aria-haspopup="dialog" onClick={previewEffects}>
+              <Icon name="play" size={17}/> 试看特效
             </button>
           </div>
         </div>

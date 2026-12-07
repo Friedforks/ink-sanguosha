@@ -2,6 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import CardArt from './card-art'
+import { ArenaStrokes } from './arena-strokes'
 import type { TableFrame } from './table-motion'
 import { anchorPoint, routesFor } from './event-routes'
 import type { Point, TableGeometry } from './table-geometry'
@@ -81,16 +82,17 @@ function Trace({from,to,visual}:{from:Point;to:Point;visual:string}) {
     : 'M'+point(0,0)+'Q'+point(.50,Math.min(22,length*.07))+' '+point(1,0)
   return <svg className={'skill-trace trace-'+visual} aria-hidden="true"><path d={d} pathLength="100"/></svg>
 }
-export function EventFlights({event,geometry,reduced}:{event:TableFrame;geometry:TableGeometry;reduced:boolean}) {
+export function EventFlights({event,geometry,reduced,local=false}:{event:TableFrame;geometry:TableGeometry;reduced:boolean;local?:boolean}) {
+  if (reduced) return null
   const routes = routesFor(event)
-  if (!routes.length || reduced) return null
   const legs = routes.flatMap(r=>{
     const from=anchorPoint(geometry,r.from),to=anchorPoint(geometry,r.to)
     return from&&to ? [{...r,origin:from,end:to}] : []
   })
-  if (!legs.length) return null
+  const strokes=<ArenaStrokes event={event} geometry={geometry}/>
+  if (!legs.length) return strokes
   // Keep the layer mounted as a hand dock scrolls into view or the centre changes to a decision.
-  const outside = legs.some(r=>r.from.zone==='hand'||r.to.zone==='hand'||r.from.zone==='deck'||r.to.zone==='deck')
+  const outside = !local && legs.some(r=>r.from.zone==='hand'||r.to.zone==='hand'||r.from.zone==='deck'||r.to.zone==='deck')
   const children = legs.map((r,i)=><Fragment key={i}>
     {['fire-card','thunder-card','lightning','exchange','exchange-link','cavalry','orange','raid','rejudge'].includes(r.visual) &&
       <Trace from={r.origin} to={r.end} visual={r.visual}/>}
@@ -100,5 +102,5 @@ export function EventFlights({event,geometry,reduced}:{event:TableFrame;geometry
   const style = {'--motion-duration':(event.duration??550)+'ms', ...(outside ? {left:geometry.left,top:geometry.top,width:geometry.w,height:geometry.h} : {})} as CSSProperties
   const layer = <div aria-hidden="true" data-fx-seq={event.seq}
     className={'event-flights'+(outside?' flight-viewport':'')} style={style}>{children}</div>
-  return outside ? createPortal(layer, document.body) : layer
+  return <>{outside ? createPortal(layer, document.body) : layer}{strokes}</>
 }

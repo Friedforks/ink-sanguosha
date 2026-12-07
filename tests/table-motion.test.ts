@@ -75,3 +75,17 @@ test('两次席位可见快照仅提示标记、数量和解除',()=>{
   for(const expected of ['大雾解除','获得狂风','橘 3→2','星 1→2'])assert.ok(delta[1].includes(expected))
   assert.deepEqual(seatStatusChanges(after,after),{})
 })
+
+test('快速播放保留攻防与受击的停留，即使一次轮询收到了多人结算',()=>{
+  const events:PublicEvent[]=[
+    {seq:1,type:'card',stage:'start',from:0,targets:[1,2,3],label:'南蛮入侵'},
+    {seq:2,type:'card',stage:'response',from:1,to:1,label:'杀'},
+    {seq:3,type:'damage',from:0,to:2,label:'南蛮入侵',amount:1},
+    {seq:4,type:'skill',from:2,label:'遗计'},
+  ]
+  for(const event of events){
+    assert.ok(beatDuration(event,12,'quick')>=550)
+    assert.ok(beatDuration(event,0,'quick')>=700)
+    assert.ok(beatDuration(event,12,'full')>beatDuration(event,12,'quick'))
+  }
+})

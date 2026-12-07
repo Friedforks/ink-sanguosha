@@ -9,6 +9,7 @@ import { Home, Library, Rulebook } from './game-ui/library'
 import { Emblem, Icon, type IconName } from './game-ui/visuals'
 const Modal = lazy(() => import('./game-ui/dialog').then(m => ({ default:m.Modal })))
 const InkSheet = lazy(() => import('./game-ui/ink-sheet').then(m => ({ default:m.InkSheet })))
+const EffectsPreview = lazy(() => import('./game-ui/effects-preview'))
 import BackgroundMusic from './game-ui/background-music'
 import TableChat from './game-ui/table-chat'
 import type { Action, ApiFields, Dialog, Room } from './game-ui/types'
@@ -78,6 +79,8 @@ export default function GameApp() {
   const [view, setView] = useState('')
   const [menu, setMenu] = useState(false)
   const [interactive, setInteractive] = useState(false)
+  const [preview, setPreview] = useState(false)
+  const resumeAfterPreview = useRef<(() => void) | null>(null)
   const deadline = useRef(Infinity)
   const [reduced, setReduced] = useState(false)
   const current = useRef<Room | null>(null),
@@ -133,15 +136,16 @@ export default function GameApp() {
   useEffect(() => {
     let alive = true
     setInteractive(true)
-    let code =
-      new URLSearchParams(location.search).get('room')?.toUpperCase() || ''
+    const search = new URLSearchParams(location.search)
+    let code = search.get('room')?.toUpperCase() || ''
     const invited = !!code
     try {
       setNickname(localStorage.getItem('ink-name') || '')
       setReduced(localStorage.getItem('ink-motion') === 'reduce')
       if (!code) code = sessionStorage.getItem('ink-room') || ''
     } catch {}
-    if (code)
+    const restoreRoom = () => {
+      if (!code) return
       request('state', { code, visible: false })
         .then((r) => {
           if (!alive) return
@@ -162,8 +166,14 @@ export default function GameApp() {
             sessionCode('')
           else setNetwork(message(e))
         })
+    }
+    if (!invited && search.get('demo') === 'effects') {
+      setPreview(true)
+      resumeAfterPreview.current = restoreRoom
+    } else restoreRoom()
     return () => {
       alive = false
+      resumeAfterPreview.current = null
     }
   }, [store])
   useEffect(() => {
@@ -384,6 +394,17 @@ export default function GameApp() {
       setToast('邀请码：' + room.code)
     }
   }
+  function closePreview() {
+    setPreview(false)
+    const url = new URL(location.href)
+    if (url.searchParams.get('demo') === 'effects') {
+      url.searchParams.delete('demo')
+      history.replaceState(null, '', url.pathname + url.search + url.hash)
+    }
+    const resume = resumeAfterPreview.current
+    resumeAfterPreview.current = null
+    resume?.()
+  }
   function toggleMotion() {
     setReduced(!reduced)
     try {
@@ -538,6 +559,7 @@ export default function GameApp() {
               interactive={interactive}
               open={open}
               showHeroes={() => go('heroes')}
+              previewEffects={() => setPreview(true)}
               activeRoom={room?.code}
               backRoom={() => go('table')}
             />
@@ -588,6 +610,7 @@ export default function GameApp() {
           }}
         /></Suspense>
       )}
+      {preview && <Suspense fallback={null}><EffectsPreview close={closePreview}/></Suspense>}
       {toast && (
         <div className="toast" role="status">
           <Icon name="check" size={17} />

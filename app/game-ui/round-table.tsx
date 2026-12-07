@@ -365,7 +365,7 @@ export function RoundTable({
     personal !== undefined &&
     room.pendingSeat === personal &&
     room.phase === 'playing'
-  const playback = useTablePlayback(g, viewKey, personal === undefined, watchingLiveChoice ? room.decision?.id : undefined)
+  const playback = useTablePlayback(g, viewKey, personal === undefined)
   const e = playback.frame
   const picking = !!targetOptions && Object.keys(targetOptions).length > 0
   const pickSource = picking ? (room.decision?.seat ?? personal ?? null) : null
@@ -378,9 +378,10 @@ export function RoundTable({
       ? hover.seat
       : null
   const liveResponse = watchingLiveChoice && g.resolutionStack?.some(play => play.phase === 'resolving')
+  const showSkill = e?.type === 'skill' && !picking && !liveResponse
   const impact = liveResponse ? null : elementalImpact(e)
   // Controls use the current decision while the table finishes showing each confirmed action.
-  const resolution = picking ? null : resolutionView(g, watchingLiveChoice ? null : e)
+  const resolution = picking ? null : resolutionView(g, liveResponse ? null : e)
   const positions = g.players.map((p) =>
     seatPoint(p.seat, anchor, g.players.length),
   )
@@ -389,7 +390,7 @@ export function RoundTable({
   const reduced = useBattleMotion(stageRef)
   const measuredSeats = geometry && g.players.every(p=>geometry.seats[p.seat])
     ? seatPercentages(geometry,g.players) : null
-  const skill = e?.type === 'skill' ? skillCaption(e) : null
+  const skill = showSkill ? skillCaption(e) : null
   const pending =
     room.pendingSeat === null ? null : room.seats[room.pendingSeat]
   const pendingPlayer = g.players.find((p) => p.seat === room.pendingSeat)
@@ -432,7 +433,7 @@ export function RoundTable({
           preview={candidate}
           pulse={!!e && e.playId === resolution?.id}
           stage={geometry}
-          skillEvent={skill && !picking && !watchingLiveChoice ? e : null}
+          skillEvent={skill ? e : null}
           impact={picking ? null : impact}
         />
         <div className="table-center">
@@ -455,7 +456,7 @@ export function RoundTable({
               <span>{impact.to + 1}号席受到 {impact.amount} 点伤害</span>
               <Timer seconds={seconds} />
             </div>
-          ) : skill && e && !watchingLiveChoice ? (
+          ) : skill && e ? (
             <div className="resolution-heading skill-resolution" role="status" data-skill-cue={signatureFor(e.label) ?? 'skill'}>
               <small>{skill.source} 发动</small>
               <strong>{e.label}</strong>
@@ -534,7 +535,7 @@ export function RoundTable({
               : impact && !picking ? p.seat === impact.to
                 ? {ink:impact.nature,label:impact.element + '受击'}
                 : p.seat === impact.from && impact.propagated ? {ink:impact.nature,label:'连环起点'} : undefined
-              : skill && e && !picking && !watchingLiveChoice && (e.from===p.seat || e.to===p.seat || e.targets?.includes(p.seat))
+              : skill && e && (e.from===p.seat || e.to===p.seat || e.targets?.includes(p.seat))
                 ? {ink:e.from===p.seat?'source':'current',label:e.from===p.seat?'发动技能':'技能目标'}
                 : seatMark(resolution, p.seat)
           return (
@@ -568,7 +569,7 @@ export function RoundTable({
         {e && geometry && <EventFlights key={e.seq} event={e} geometry={geometry} reduced={reduced}/>}
       </div>
       {resolution && <ResolutionProgress v={resolution} players={g.players} />}
-      <PlaybackControls playback={playback} spectator={personal === undefined}/>
+      <PlaybackControls playback={playback} spectator={personal === undefined} reduced={reduced}/>
       <RevealTray key={viewKey} rows={g.reveals ?? []} players={g.players} releasedSeq={playback.revealSeq}
         jump={playback.jump} catchUp={playback.catchUp}/>
       <EmoteTools room={room} personal={personal} send={send} frame={emote}/>
