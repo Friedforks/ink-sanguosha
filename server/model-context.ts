@@ -1,0 +1,31 @@
+import {heroes} from '../game/catalog'
+import {seatHero} from '../game/seat-skills'
+import {view,getDecision} from '../game/engine'
+import {humanDecision} from '../game/skill-ui'
+import {journal,type MemoryRow} from '../game/match-memory'
+import {visibleHistory} from '../lib/public-speech'
+import type {Game} from '../game/types'
+
+export function modelTable(g:Game,seat:number,all:boolean,archive:MemoryRow[]=[]){
+  const memory=journal(g)
+  const timeline=visibleHistory([...archive,...memory.rows],seat,all)
+  const {events,log,reveals,resolution,resolutionStack,...board}=view(g,seat,all)
+  const decision=g.decision?.seat===seat ? getDecision(g) : null
+  const current=decision ? humanDecision(g,decision).skillUI : undefined
+  const draft=g.decision?.seat===seat&&g.phase==='选将'
+    ? g.decision.options.flatMap(o=>{
+        if(!o.id.startsWith('hero:'))return []
+        const hero=heroes.find(h=>h.name===o.id.slice(5))
+        return hero?[{name:hero.name,faction:hero.faction,hp:hero.hp,skills:hero.skills}]:[]
+      }) : []
+  // Human UI buffers are bounded for animation. The model receives the complete
+  // chronological journal instead, including public actions between two other seats.
+  return {
+    history:{start:memory.start,format:'首列 -1 是公开记录，其余数字为座号。event 为牌桌事件，reveal 为实际公开亮牌（原因、席位和结果、牌面），log 为战报，decision 为该席当时的选择及可见资料，hand 为实际获得和离开的手牌，look 为该席私下看过的牌及原因；chat 是房间成员的公开桌聊（序号、昵称、提及和原文）。',timeline},
+    ...board, resolving:resolutionStack?.length?resolutionStack:resolution?[resolution]:[],
+    perspective:all?'全知纯模型局':'按席位可见',yourSeat:seat,
+    ...(draft.length?{draft}:{}),
+    ...(current && current.mode!=='menu' ? {currentSkill:current} : {}),
+    players:board.players.map(p=>({...p,skills:seatHero(p)?.skills})),
+  }
+}

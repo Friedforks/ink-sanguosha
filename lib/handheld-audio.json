@@ -1,0 +1,736 @@
+{
+  "version": "4.6.2",
+  "download": "https://download.sanguosha.cn/sgswx/sgs462.apk",
+  "tracks": [
+    {
+      "slot": "lobby",
+      "entry": "assets/res/audio/outgame.mp3",
+      "title": "大厅"
+    },
+    {
+      "slot": "battle",
+      "entry": "assets/res/audio/ingame.mp3",
+      "title": "牌局"
+    },
+    {
+      "slot": "fx:hit",
+      "entry": "assets/res/audio/raw_hit_old.mp3",
+      "title": "经典受击"
+    },
+    {
+      "slot": "fx:heal",
+      "entry": "assets/res/audio/raw_addhp.mp3",
+      "title": "回复体力"
+    },
+    {
+      "slot": "fx:equip",
+      "entry": "assets/res/audio/raw_equip.mp3",
+      "title": "装备"
+    },
+    {
+      "slot": "fx:death",
+      "entry": "assets/res/audio/dead.mp3",
+      "title": "阵亡"
+    },
+    {
+      "slot": "fx:finish",
+      "entry": "assets/res/audio/gameEnd.mp3",
+      "title": "对局结束"
+    },
+    {
+      "slot": "fx:thunder",
+      "entry": "assets/res/audio/lightning.mp3",
+      "title": "雷击"
+    },
+    {
+      "slot": "fx:card:杀",
+      "entry": "assets/res/audio/card/card_1_1.mp3",
+      "title": "杀 · 牌音"
+    },
+    {
+      "slot": "fx:card:闪",
+      "entry": "assets/res/audio/card/card_2_1.mp3",
+      "title": "闪 · 牌音"
+    },
+    {
+      "slot": "fx:card:顺手牵羊",
+      "entry": "assets/res/audio/card/card_4_1.mp3",
+      "title": "顺手牵羊 · 牌音"
+    },
+    {
+      "slot": "fx:card:过河拆桥",
+      "entry": "assets/res/audio/card/card_5_1.mp3",
+      "title": "过河拆桥 · 牌音"
+    },
+    {
+      "slot": "fx:card:五谷丰登",
+      "entry": "assets/res/audio/card/card_6_1.mp3",
+      "title": "五谷丰登 · 牌音"
+    },
+    {
+      "slot": "fx:card:无中生有",
+      "entry": "assets/res/audio/card/card_7_1.mp3",
+      "title": "无中生有 · 牌音"
+    },
+    {
+      "slot": "fx:card:决斗",
+      "entry": "assets/res/audio/card/card_8_1.mp3",
+      "title": "决斗 · 牌音"
+    },
+    {
+      "slot": "fx:card:南蛮入侵",
+      "entry": "assets/res/audio/card/card_9_1.mp3",
+      "title": "南蛮入侵 · 牌音"
+    },
+    {
+      "slot": "fx:card:万箭齐发",
+      "entry": "assets/res/audio/card/card_10_1.mp3",
+      "title": "万箭齐发 · 牌音"
+    },
+    {
+      "slot": "fx:card:闪电",
+      "entry": "assets/res/audio/card/card_11_1.mp3",
+      "title": "闪电 · 牌音"
+    },
+    {
+      "slot": "fx:card:桃园结义",
+      "entry": "assets/res/audio/card/card_12_1.mp3",
+      "title": "桃园结义 · 牌音"
+    },
+    {
+      "slot": "fx:card:无懈可击",
+      "entry": "assets/res/audio/card/card_13_1.mp3",
+      "title": "无懈可击 · 牌音"
+    },
+    {
+      "slot": "fx:card:借刀杀人",
+      "entry": "assets/res/audio/card/card_14_1.mp3",
+      "title": "借刀杀人 · 牌音"
+    },
+    {
+      "slot": "fx:card:乐不思蜀",
+      "entry": "assets/res/audio/card/card_15_1.mp3",
+      "title": "乐不思蜀 · 牌音"
+    },
+    {
+      "slot": "fx:card:酒",
+      "entry": "assets/res/audio/card/card_82_1.mp3",
+      "title": "酒 · 牌音"
+    },
+    {
+      "slot": "fx:card:火攻",
+      "entry": "assets/res/audio/card/card_83_1.mp3",
+      "title": "火攻 · 牌音"
+    },
+    {
+      "slot": "fx:card:兵粮寸断",
+      "entry": "assets/res/audio/card/card_84_1.mp3",
+      "title": "兵粮寸断 · 牌音"
+    },
+    {
+      "slot": "fx:card:铁索连环",
+      "entry": "assets/res/audio/card/card_85_1.mp3",
+      "title": "铁索连环 · 牌音"
+    },
+    {
+      "slot": "fx:equip:八卦阵",
+      "entry": "assets/res/audio/equip/16.mp3",
+      "title": "八卦阵 · 装备发动"
+    },
+    {
+      "slot": "fx:equip:诸葛连弩",
+      "entry": "assets/res/audio/equip/23.mp3",
+      "title": "诸葛连弩 · 装备发动"
+    },
+    {
+      "slot": "fx:equip:雌雄双股剑",
+      "entry": "assets/res/audio/equip/24.mp3",
+      "title": "雌雄双股剑 · 装备发动"
+    },
+    {
+      "slot": "fx:equip:青釭剑",
+      "entry": "assets/res/audio/equip/25.mp3",
+      "title": "青釭剑 · 装备发动"
+    },
+    {
+      "slot": "fx:equip:青龙偃月刀",
+      "entry": "assets/res/audio/equip/26.mp3",
+      "title": "青龙偃月刀 · 装备发动"
+    },
+    {
+      "slot": "fx:equip:丈八蛇矛",
+      "entry": "assets/res/audio/equip/27.mp3",
+      "title": "丈八蛇矛 · 装备发动"
+    },
+    {
+      "slot": "fx:equip:贯石斧",
+      "entry": "assets/res/audio/equip/28.mp3",
+      "title": "贯石斧 · 装备发动"
+    },
+    {
+      "slot": "fx:equip:方天画戟",
+      "entry": "assets/res/audio/equip/29.mp3",
+      "title": "方天画戟 · 装备发动"
+    },
+    {
+      "slot": "fx:equip:麒麟弓",
+      "entry": "assets/res/audio/equip/30.mp3",
+      "title": "麒麟弓 · 装备发动"
+    },
+    {
+      "slot": "fx:equip:仁王盾",
+      "entry": "assets/res/audio/equip/200.mp3",
+      "title": "仁王盾 · 装备发动"
+    },
+    {
+      "slot": "fx:equip:寒冰剑",
+      "entry": "assets/res/audio/equip/201.mp3",
+      "title": "寒冰剑 · 装备发动"
+    },
+    {
+      "slot": "fx:skill:奸雄",
+      "entry": "assets/res/audio/skill/SKILL_42_15_1.mp3",
+      "title": "曹操 · 奸雄"
+    },
+    {
+      "slot": "fx:skill:护驾",
+      "entry": "assets/res/audio/skill/SKILL_43_15_1.mp3",
+      "title": "曹操 · 护驾"
+    },
+    {
+      "slot": "fx:skill:反馈",
+      "entry": "assets/res/audio/skill/SKILL_47_16_1.mp3",
+      "title": "司马懿 · 反馈"
+    },
+    {
+      "slot": "fx:skill:鬼才",
+      "entry": "assets/res/audio/skill/SKILL_48_16_1.mp3",
+      "title": "司马懿 · 鬼才"
+    },
+    {
+      "slot": "fx:skill:刚烈",
+      "entry": "assets/res/audio/skill/SKILL_49_17_1.mp3",
+      "title": "夏侯惇 · 刚烈"
+    },
+    {
+      "slot": "fx:skill:突袭",
+      "entry": "assets/res/audio/skill/SKILL_44_18_1.mp3",
+      "title": "张辽 · 突袭"
+    },
+    {
+      "slot": "fx:skill:裸衣",
+      "entry": "assets/res/audio/skill/SKILL_50_19_1.mp3",
+      "title": "许褚 · 裸衣"
+    },
+    {
+      "slot": "fx:skill:天妒",
+      "entry": "assets/res/audio/skill/SKILL_51_20_1.mp3",
+      "title": "郭嘉 · 天妒"
+    },
+    {
+      "slot": "fx:skill:遗计",
+      "entry": "assets/res/audio/skill/SKILL_52_20_1.mp3",
+      "title": "郭嘉 · 遗计"
+    },
+    {
+      "slot": "fx:skill:倾国",
+      "entry": "assets/res/audio/skill/SKILL_46_21_1.mp3",
+      "title": "甄姬 · 倾国"
+    },
+    {
+      "slot": "fx:skill:洛神",
+      "entry": "assets/res/audio/skill/SKILL_45_21_1.mp3",
+      "title": "甄姬 · 洛神"
+    },
+    {
+      "slot": "fx:skill:仁德",
+      "entry": "assets/res/audio/skill/SKILL_31_1_1.mp3",
+      "title": "刘备 · 仁德"
+    },
+    {
+      "slot": "fx:skill:激将",
+      "entry": "assets/res/audio/skill/SKILL_32_1_1.mp3",
+      "title": "刘备 · 激将"
+    },
+    {
+      "slot": "fx:skill:武圣",
+      "entry": "assets/res/audio/skill/SKILL_33_2_1.mp3",
+      "title": "关羽 · 武圣"
+    },
+    {
+      "slot": "fx:skill:咆哮",
+      "entry": "assets/res/audio/skill/SKILL_34_3_1.mp3",
+      "title": "张飞 · 咆哮"
+    },
+    {
+      "slot": "fx:skill:观星",
+      "entry": "assets/res/audio/skill/SKILL_35_4_1.mp3",
+      "title": "诸葛亮 · 观星"
+    },
+    {
+      "slot": "fx:skill:空城",
+      "entry": "assets/res/audio/skill/SKILL_36_4_1.mp3",
+      "title": "诸葛亮 · 空城"
+    },
+    {
+      "slot": "fx:skill:龙胆",
+      "entry": "assets/res/audio/skill/SKILL_37_5_1.mp3",
+      "title": "赵云 · 龙胆"
+    },
+    {
+      "slot": "fx:skill:铁骑",
+      "entry": "assets/res/audio/skill/SKILL_38_6_1.mp3",
+      "title": "马超 · 铁骑"
+    },
+    {
+      "slot": "fx:skill:制衡",
+      "entry": "assets/res/audio/skill/SKILL_53_8_1.mp3",
+      "title": "孙权 · 制衡"
+    },
+    {
+      "slot": "fx:skill:救援",
+      "entry": "assets/res/audio/skill/SKILL_54_8_1.mp3",
+      "title": "孙权 · 救援"
+    },
+    {
+      "slot": "fx:skill:奇袭",
+      "entry": "assets/res/audio/skill/SKILL_57_9_1.mp3",
+      "title": "甘宁 · 奇袭"
+    },
+    {
+      "slot": "fx:skill:克己",
+      "entry": "assets/res/audio/skill/SKILL_63_10_1.mp3",
+      "title": "吕蒙 · 克己"
+    },
+    {
+      "slot": "fx:skill:苦肉",
+      "entry": "assets/res/audio/skill/SKILL_62_11_1.mp3",
+      "title": "黄盖 · 苦肉"
+    },
+    {
+      "slot": "fx:skill:英姿",
+      "entry": "assets/res/audio/skill/SKILL_55_12_1.mp3",
+      "title": "周瑜 · 英姿"
+    },
+    {
+      "slot": "fx:skill:反间",
+      "entry": "assets/res/audio/skill/SKILL_56_12_1.mp3",
+      "title": "周瑜 · 反间"
+    },
+    {
+      "slot": "fx:skill:国色",
+      "entry": "assets/res/audio/skill/SKILL_60_13_1.mp3",
+      "title": "大乔 · 国色"
+    },
+    {
+      "slot": "fx:skill:流离",
+      "entry": "assets/res/audio/skill/SKILL_61_13_1.mp3",
+      "title": "大乔 · 流离"
+    },
+    {
+      "slot": "fx:skill:连营",
+      "entry": "assets/res/audio/skill/SKILL_59_14_1.mp3",
+      "title": "陆逊 · 连营"
+    },
+    {
+      "slot": "fx:skill:结姻",
+      "entry": "assets/res/audio/skill/SKILL_69_25_1.mp3",
+      "title": "孙尚香 · 结姻"
+    },
+    {
+      "slot": "fx:skill:枭姬",
+      "entry": "assets/res/audio/skill/SKILL_41_25_1.mp3",
+      "title": "孙尚香 · 枭姬"
+    },
+    {
+      "slot": "fx:skill:急救",
+      "entry": "assets/res/audio/skill/SKILL_64_22_1.mp3",
+      "title": "华佗 · 急救"
+    },
+    {
+      "slot": "fx:skill:青囊",
+      "entry": "assets/res/audio/skill/SKILL_65_22_1.mp3",
+      "title": "华佗 · 青囊"
+    },
+    {
+      "slot": "fx:skill:无双",
+      "entry": "assets/res/audio/skill/SKILL_66_23_1.mp3",
+      "title": "吕布 · 无双"
+    },
+    {
+      "slot": "fx:skill:离间",
+      "entry": "assets/res/audio/skill/SKILL_68_24_1.mp3",
+      "title": "貂蝉 · 离间"
+    },
+    {
+      "slot": "fx:skill:强袭",
+      "entry": "assets/res/audio/skill/SKILL_91_34_1.mp3",
+      "title": "典韦 · 强袭"
+    },
+    {
+      "slot": "fx:skill:驱虎",
+      "entry": "assets/res/audio/skill/SKILL_92_35_1.mp3",
+      "title": "荀彧 · 驱虎"
+    },
+    {
+      "slot": "fx:skill:节命",
+      "entry": "assets/res/audio/skill/SKILL_93_35_1.mp3",
+      "title": "荀彧 · 节命"
+    },
+    {
+      "slot": "fx:skill:天义",
+      "entry": "assets/res/audio/skill/SKILL_99_38_1.mp3",
+      "title": "太史慈 · 天义"
+    },
+    {
+      "slot": "fx:skill:乱击",
+      "entry": "assets/res/audio/skill/SKILL_102_41_1.mp3",
+      "title": "袁绍 · 乱击"
+    },
+    {
+      "slot": "fx:skill:双雄",
+      "entry": "assets/res/audio/skill/SKILL_101_40_1.mp3",
+      "title": "颜良文丑 · 双雄"
+    },
+    {
+      "slot": "fx:skill:猛进",
+      "entry": "assets/res/audio/skill/SKILL_100_39_1.mp3",
+      "title": "庞德 · 猛进"
+    },
+    {
+      "slot": "fx:skill:八阵",
+      "entry": "assets/res/audio/skill/SKILL_96_37_1.mp3",
+      "title": "卧龙诸葛亮 · 八阵"
+    },
+    {
+      "slot": "fx:skill:火计",
+      "entry": "assets/res/audio/skill/SKILL_97_37_1.mp3",
+      "title": "卧龙诸葛亮 · 火计"
+    },
+    {
+      "slot": "fx:skill:看破",
+      "entry": "assets/res/audio/skill/SKILL_98_37_1.mp3",
+      "title": "卧龙诸葛亮 · 看破"
+    },
+    {
+      "slot": "fx:skill:连环",
+      "entry": "assets/res/audio/skill/SKILL_94_36_1.mp3",
+      "title": "庞统 · 连环"
+    },
+    {
+      "slot": "fx:skill:涅槃",
+      "entry": "assets/res/audio/skill/SKILL_95_36_1.mp3",
+      "title": "庞统 · 涅槃"
+    },
+    {
+      "slot": "fx:skill:神速",
+      "entry": "assets/res/audio/skill/SKILL_73_28_1.mp3",
+      "title": "夏侯渊 · 神速"
+    },
+    {
+      "slot": "fx:skill:据守",
+      "entry": "assets/res/audio/skill/SKILL_74_29_1.mp3",
+      "title": "曹仁 · 据守"
+    },
+    {
+      "slot": "fx:skill:烈弓",
+      "entry": "assets/res/audio/skill/SKILL_71_26_1.mp3",
+      "title": "黄忠 · 烈弓"
+    },
+    {
+      "slot": "fx:skill:狂骨",
+      "entry": "assets/res/audio/skill/SKILL_72_27_1.mp3",
+      "title": "魏延 · 狂骨"
+    },
+    {
+      "slot": "fx:skill:天香",
+      "entry": "assets/res/audio/skill/SKILL_75_30_1.mp3",
+      "title": "小乔 · 天香"
+    },
+    {
+      "slot": "fx:skill:不屈",
+      "entry": "assets/res/audio/skill/SKILL_77_31_1.mp3",
+      "title": "周泰 · 不屈"
+    },
+    {
+      "slot": "fx:skill:雷击",
+      "entry": "assets/res/audio/skill/SKILL_78_32_1.mp3",
+      "title": "张角 · 雷击"
+    },
+    {
+      "slot": "fx:skill:鬼道",
+      "entry": "assets/res/audio/skill/SKILL_79_32_1.mp3",
+      "title": "张角 · 鬼道"
+    },
+    {
+      "slot": "fx:skill:黄天",
+      "entry": "assets/res/audio/skill/SKILL_80_32_1.mp3",
+      "title": "张角 · 黄天"
+    },
+    {
+      "slot": "fx:skill:蛊惑",
+      "entry": "assets/res/audio/skill/SKILL_81_33_1.mp3",
+      "title": "于吉 · 蛊惑"
+    },
+    {
+      "slot": "fx:skill:行殇",
+      "entry": "assets/res/audio/skill/SKILL_105_43_1.mp3",
+      "title": "曹丕 · 行殇"
+    },
+    {
+      "slot": "fx:skill:放逐",
+      "entry": "assets/res/audio/skill/SKILL_106_43_1.mp3",
+      "title": "曹丕 · 放逐"
+    },
+    {
+      "slot": "fx:skill:颂威",
+      "entry": "assets/res/audio/skill/SKILL_107_43_1.mp3",
+      "title": "曹丕 · 颂威"
+    },
+    {
+      "slot": "fx:skill:断粮",
+      "entry": "assets/res/audio/skill/SKILL_104_42_1.mp3",
+      "title": "徐晃 · 断粮"
+    },
+    {
+      "slot": "fx:skill:祸首",
+      "entry": "assets/res/audio/skill/SKILL_115_47_1.mp3",
+      "title": "孟获 · 祸首"
+    },
+    {
+      "slot": "fx:skill:再起",
+      "entry": "assets/res/audio/skill/SKILL_116_47_1.mp3",
+      "title": "孟获 · 再起"
+    },
+    {
+      "slot": "fx:skill:巨象",
+      "entry": "assets/res/audio/skill/SKILL_113_46_1.mp3",
+      "title": "祝融 · 巨象"
+    },
+    {
+      "slot": "fx:skill:烈刃",
+      "entry": "assets/res/audio/skill/SKILL_114_46_1.mp3",
+      "title": "祝融 · 烈刃"
+    },
+    {
+      "slot": "fx:skill:英魂",
+      "entry": "assets/res/audio/skill/SKILL_108_44_1.mp3",
+      "title": "孙坚 · 英魂"
+    },
+    {
+      "slot": "fx:skill:好施",
+      "entry": "assets/res/audio/skill/SKILL_120_49_1.mp3",
+      "title": "鲁肃 · 好施"
+    },
+    {
+      "slot": "fx:skill:缔盟",
+      "entry": "assets/res/audio/skill/SKILL_121_49_1.mp3",
+      "title": "鲁肃 · 缔盟"
+    },
+    {
+      "slot": "fx:skill:酒池",
+      "entry": "assets/res/audio/skill/SKILL_109_45_1.mp3",
+      "title": "董卓 · 酒池"
+    },
+    {
+      "slot": "fx:skill:肉林",
+      "entry": "assets/res/audio/skill/SKILL_110_45_1.mp3",
+      "title": "董卓 · 肉林"
+    },
+    {
+      "slot": "fx:skill:崩坏",
+      "entry": "assets/res/audio/skill/SKILL_111_45_1.mp3",
+      "title": "董卓 · 崩坏"
+    },
+    {
+      "slot": "fx:skill:暴虐",
+      "entry": "assets/res/audio/skill/SKILL_112_45_1.mp3",
+      "title": "董卓 · 暴虐"
+    },
+    {
+      "slot": "fx:skill:完杀",
+      "entry": "assets/res/audio/skill/SKILL_117_48_1.mp3",
+      "title": "贾诩 · 完杀"
+    },
+    {
+      "slot": "fx:skill:乱武",
+      "entry": "assets/res/audio/skill/SKILL_118_48_1.mp3",
+      "title": "贾诩 · 乱武"
+    },
+    {
+      "slot": "fx:skill:帷幕",
+      "entry": "assets/res/audio/skill/SKILL_119_48_1.mp3",
+      "title": "贾诩 · 帷幕"
+    },
+    {
+      "slot": "fx:skill:巧变",
+      "entry": "assets/res/audio/skill/SKILL_122_50_1.mp3",
+      "title": "张郃 · 巧变"
+    },
+    {
+      "slot": "fx:skill:屯田",
+      "entry": "assets/res/audio/skill/SKILL_123_51_1.mp3",
+      "title": "邓艾 · 屯田"
+    },
+    {
+      "slot": "fx:skill:凿险",
+      "entry": "assets/res/audio/skill/SKILL_124_51_1.mp3",
+      "title": "邓艾 · 凿险"
+    },
+    {
+      "slot": "fx:skill:挑衅",
+      "entry": "assets/res/audio/skill/SKILL_125_52_1.mp3",
+      "title": "姜维 · 挑衅"
+    },
+    {
+      "slot": "fx:skill:志继",
+      "entry": "assets/res/audio/skill/SKILL_126_52_1.mp3",
+      "title": "姜维 · 志继"
+    },
+    {
+      "slot": "fx:skill:享乐",
+      "entry": "assets/res/audio/skill/SKILL_127_53_1.mp3",
+      "title": "刘禅 · 享乐"
+    },
+    {
+      "slot": "fx:skill:放权",
+      "entry": "assets/res/audio/skill/SKILL_128_53_1.mp3",
+      "title": "刘禅 · 放权"
+    },
+    {
+      "slot": "fx:skill:若愚",
+      "entry": "assets/res/audio/skill/SKILL_129_53_1.mp3",
+      "title": "刘禅 · 若愚"
+    },
+    {
+      "slot": "fx:skill:激昂",
+      "entry": "assets/res/audio/skill/SKILL_130_54_1.mp3",
+      "title": "孙策 · 激昂"
+    },
+    {
+      "slot": "fx:skill:魂姿",
+      "entry": "assets/res/audio/skill/SKILL_131_54_1.mp3",
+      "title": "孙策 · 魂姿"
+    },
+    {
+      "slot": "fx:skill:制霸",
+      "entry": "assets/res/audio/skill/SKILL_132_54_1.mp3",
+      "title": "孙策 · 制霸"
+    },
+    {
+      "slot": "fx:skill:直谏",
+      "entry": "assets/res/audio/skill/SKILL_133_55_1.mp3",
+      "title": "张昭张纮 · 直谏"
+    },
+    {
+      "slot": "fx:skill:固政",
+      "entry": "assets/res/audio/skill/SKILL_134_55_1.mp3",
+      "title": "张昭张纮 · 固政"
+    },
+    {
+      "slot": "fx:skill:悲歌",
+      "entry": "assets/res/audio/skill/SKILL_137_57_1.mp3",
+      "title": "蔡文姬 · 悲歌"
+    },
+    {
+      "slot": "fx:skill:断肠",
+      "entry": "assets/res/audio/skill/SKILL_138_57_1.mp3",
+      "title": "蔡文姬 · 断肠"
+    },
+    {
+      "slot": "fx:skill:化身",
+      "entry": "assets/res/audio/skill/SKILL_135_56_1.mp3",
+      "title": "左慈 · 化身"
+    },
+    {
+      "slot": "fx:skill:新生",
+      "entry": "assets/res/audio/skill/SKILL_136_56_1.mp3",
+      "title": "左慈 · 新生"
+    },
+    {
+      "slot": "fx:skill:武神",
+      "entry": "assets/res/audio/skill/SKILL_301_201_1.mp3",
+      "title": "神关羽 · 武神"
+    },
+    {
+      "slot": "fx:skill:武魂",
+      "entry": "assets/res/audio/skill/SKILL_302_201_1.mp3",
+      "title": "神关羽 · 武魂"
+    },
+    {
+      "slot": "fx:skill:涉猎",
+      "entry": "assets/res/audio/skill/SKILL_303_202_1.mp3",
+      "title": "神吕蒙 · 涉猎"
+    },
+    {
+      "slot": "fx:skill:攻心",
+      "entry": "assets/res/audio/skill/SKILL_304_202_1.mp3",
+      "title": "神吕蒙 · 攻心"
+    },
+    {
+      "slot": "fx:skill:琴音",
+      "entry": "assets/res/audio/skill/SKILL_305_203_1.mp3",
+      "title": "神周瑜 · 琴音"
+    },
+    {
+      "slot": "fx:skill:业炎",
+      "entry": "assets/res/audio/skill/SKILL_306_203_1.mp3",
+      "title": "神周瑜 · 业炎"
+    },
+    {
+      "slot": "fx:skill:七星",
+      "entry": "assets/res/audio/skill/SKILL_307_204_1.mp3",
+      "title": "神诸葛亮 · 七星"
+    },
+    {
+      "slot": "fx:skill:狂风",
+      "entry": "assets/res/audio/skill/SKILL_308_204_1.mp3",
+      "title": "神诸葛亮 · 狂风"
+    },
+    {
+      "slot": "fx:skill:大雾",
+      "entry": "assets/res/audio/skill/SKILL_309_204_1.mp3",
+      "title": "神诸葛亮 · 大雾"
+    },
+    {
+      "slot": "fx:skill:狂暴",
+      "entry": "assets/res/audio/skill/SKILL_312_206_1.mp3",
+      "title": "神吕布 · 狂暴"
+    },
+    {
+      "slot": "fx:skill:无谋",
+      "entry": "assets/res/audio/skill/SKILL_313_206_1.mp3",
+      "title": "神吕布 · 无谋"
+    },
+    {
+      "slot": "fx:skill:无前",
+      "entry": "assets/res/audio/skill/SKILL_314_206_1.mp3",
+      "title": "神吕布 · 无前"
+    },
+    {
+      "slot": "fx:skill:神愤",
+      "entry": "assets/res/audio/skill/SKILL_315_206_1.mp3",
+      "title": "神吕布 · 神愤"
+    },
+    {
+      "slot": "fx:skill:归心",
+      "entry": "assets/res/audio/skill/SKILL_310_205_1.mp3",
+      "title": "神曹操 · 归心"
+    },
+    {
+      "slot": "fx:skill:忍戒",
+      "entry": "assets/res/audio/skill/SKILL_318_208_1.mp3",
+      "title": "神司马懿 · 忍戒"
+    },
+    {
+      "slot": "fx:skill:拜印",
+      "entry": "assets/res/audio/skill/SKILL_319_208_1.mp3",
+      "title": "神司马懿 · 拜印"
+    },
+    {
+      "slot": "fx:skill:连破",
+      "entry": "assets/res/audio/skill/SKILL_320_208_1.mp3",
+      "title": "神司马懿 · 连破"
+    }
+  ]
+}

@@ -1,0 +1,171 @@
+import {rememberHand,rememberLog,rememberPublic} from './match-memory';
+import { heroesForRuleset } from './catalog';
+import type { DecisionSkillContext, Game, Option, PublicEvent, Task } from './types';
+import {jilueSource,spendJilue} from './expansions/mountain-gods';
+import { countOutcome } from './match-report';
+
+/** Public, monotonic event history for reconnect-safe table animation. */
+export function emit(g: Game, data: Omit<PublicEvent, 'seq'>) {
+  rememberPublic(g,data);
+  countOutcome(g, data);spendJilue(g,data);
+  const history = g.events ??= [];
+  const event:PublicEvent={...data,seq:(history.at(-1)?.seq??0)+1};
+  for(const key of Object.keys(event) as (keyof PublicEvent)[]){
+    if(event[key]===undefined)delete event[key];
+  }
+  history.push(event);
+  if (history.length > 48) history.splice(0, history.length - 48);
+}
+
+export function random(g: Game): number {
+  if(g.secureRandom) return crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+  let x = g.rng;
+  x ^= x << 13;
+  x ^= x >>> 17;
+  x ^= x << 5;
+  g.rng = x >>> 0;
+  return g.rng / 4294967296;
+}
+
+export function shuffled<T>(g: Game, items: readonly T[]): T[] {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(random(g) * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+export function log(g: Game, text: string) {
+  rememberLog(g,text);
+  g.log.push(text);
+  if (g.log.length > 100) g.log.splice(0, g.log.length - 100);
+}
+
+export function push(g: Game, ...tasks: Task[]) {
+  for (let i = tasks.length - 1; i >= 0; i--) g.stack.push(tasks[i]);
+}
+
+export function opt(id: string, label: string, ...next: Task[]): Option {
+  return { id, label, next };
+}
+
+export function ask(g: Game, seat: number, prompt: string, options: Option[], skillContext?:DecisionSkillContext) {
+  if (!options.length || g.decision) throw new Error('决策状态无效');
+  g.decision = { id: String(++g.counter), seat, prompt, options, ...(skillContext?{skillContext}:{}) };
+}
+
+export function order(g: Game, start: number): number[] {
+  const n = g.players.length;
+  return Array.from({length:n}, (_,i) => (start+i+n)%n).filter(i => g.players[i].alive);
+}
+
+/** Publicly announced changes to a general's abilities. Never includes an unused incarnation. */
+export function skillChanges(g: Game, seat: number) {
+  const p=g.players[seat], flags=p.flags
+  const printed=heroesForRuleset(g.ruleset).find(h=>h.name===p.hero)?.skills.map(s=>s.name)??[]
+  const extraSkills=[...new Set<string>([
+    ...(flags.gainedSkills??[]), ...(flags.avatarSkill?[flags.avatarSkill]:[]),
+    ...(flags.hongju?['清侧']:[]), ...(flags.poshi?['怀柔']:[]),
+    ...(seat===g.active?g.turn.granted??[]:[]),
+  ])].filter(name=>!printed.includes(name))
+  const disabledSkills=[...new Set<string>([
+    ...(flags.stolenSilence??[]), ...(flags.poshi?['决堰']:[]),
+    ...(flags.silenced?[...printed,...extraSkills]:[]),
+  ])]
+  return {...(extraSkills.length?{extraSkills}:{}),...(disabledSkills.length?{disabledSkills}:{})}
+}
+export function skill(g: Game, seat: number, name: string): boolean {
+  const p = g.players[seat];
+  return !!p?.alive && !p.flags.silenced && !(p.flags.poshi&&name==='决堰') && !p.flags.stolenSilence?.includes(name) && (p.flags.hongju&&name==='清侧'||p.flags.poshi&&name==='怀柔'||jilueSource(g,seat,name)||g.active===seat&&g.turn.granted?.includes(name) || p.flags.avatarSkill===name || !!p.flags.gainedSkills?.includes(name) || !!heroesForRuleset(g.ruleset).find(h => h.name === p.hero)?.skills.some(s => s.name === name))
+    && (!['若愚','制霸','立军','伪帝'].includes(name) || p.role === '主公')
+    && (!['护驾','激将','救援','血裔','颂威','暴虐','黄天'].includes(name) || p.role === '主公');
+}
+
+export function label(g: Game, id: number): string {
+  const c = g.cards[id];
+  const rank = ({1:'A',11:'J',12:'Q',13:'K'} as Record<number,string>)[c.rank] || c.rank;
+  return c.name + '（' + c.suit + rank + '）';
+}
+
+export function effectiveSuit(g: Game, seat: number, id: number) {
+  const suit=g.cards[id].suit;
+  return suit==='黑桃' && seat>=0 && skill(g,seat,'红颜') ? '红桃' : suit;
+}
+export function red(g: Game, id: number, asSeat?:number): boolean {
+  if(g.cards[id].suit!=='黑桃')return ['红桃','方块'].includes(g.cards[id].suit);
+  const owner=asSeat??g.players.findIndex(p=>p.hand.includes(id)||p.equip.includes(id)||p.judge.includes(id));
+  return effectiveSuit(g,owner,id)==='红桃';
+}
+
+/** A card has exactly one owner/zone. Moving the last hand card or equipment queues its trigger. */
+export function remove(g: Game, id: number) {
+  for (let seat = 0; seat < g.players.length; seat++) {
+    const p = g.players[seat];
+    if(p.flags.ren===id){delete p.flags.ren;return;}
+    for (const zone of [p.hand, p.equip, p.judge, p.flags.windWounds??[],p.flags.fields??[]]) {
+      const idx = zone.indexOf(id);
+      if (idx < 0) continue;
+      zone.splice(idx, 1);
+      if(zone===p.hand)rememberHand(g,seat,[],[id]);
+      if((zone===p.hand||zone===p.equip)&&seat!==g.active&&skill(g,seat,'屯田')&&!g.stack.slice(g.stack.findLastIndex(t=>!t.movementTrigger)+1).some(t=>t.k==='mountFarm'&&t.seat===seat))push(g,{k:'mountFarm',seat,movementTrigger:true});
+      if (zone === p.judge && p.flags.indulgenceBy) delete p.flags.indulgenceBy[id];
+      if (zone === p.hand && !zone.length && skill(g,seat,'连营')) push(g,{k:'lianying',seat});
+      if (zone === p.equip && skill(g,seat,'枭姬')) push(g,{k:'lostEquip',seat,card:id});
+      return;
+    }
+  }
+  for (const zone of [g.table,g.discard,g.pile]) {
+    const idx = zone.indexOf(id);
+    if (idx >= 0) { zone.splice(idx,1); return; }
+  }
+}
+
+export function discard(g: Game, id: number) {
+  const previous=g.players.find(p=>p.hand.includes(id)||p.equip.includes(id)||p.judge.includes(id)||p.flags.ren===id||p.flags.fields?.includes(id)||p.flags.windWounds?.includes(id));
+  if(previous)log(g,previous.name+' 弃置 '+label(g,id)+'。');
+  if(g.phase==='弃牌阶段'&&g.players.some(p=>p.hand.includes(id)||p.equip.includes(id)||p.judge.includes(id))) {
+    (g.turn.allPhaseDiscards??=[]).push(id);
+  }
+  remove(g,id);
+  g.discard.push(id);
+}
+
+export function takeTop(g: Game,bottom=false): number | undefined {
+  if (!g.pile.length && g.discard.length) {
+    g.pile = shuffled(g,g.discard);
+    g.discard = [];
+    log(g,'弃牌堆重新洗入牌堆。');
+  }
+  return bottom?g.pile.shift():g.pile.pop();
+}
+
+/** Record private movements when they happen, even when a later effect returns the same card. */
+export function addToHand(g:Game, seat:number, ...ids:number[]) {
+  if(!ids.length)return;
+  g.players[seat].hand.push(...ids);
+  rememberHand(g,seat,ids,[]);
+}
+
+/** Equipment and judging cards are already face-up, including when a skill takes one. */
+export function moveToHand(g:Game, recipient:number, id:number) {
+  const source=g.players.find(p=>p.equip.includes(id)||p.judge.includes(id));
+  remove(g,id);
+  addToHand(g,recipient,id);
+  if(source)log(g,g.players[recipient].name+' 获得了'+source.name+'场上的 '+label(g,id)+'。');
+}
+
+export function draw(g: Game, seat: number, n: number): number[] {
+  const ids: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const id = takeTop(g,skill(g,seat,'寸目'));
+    if (id === undefined) break;
+    ids.push(id);
+  }
+  if (ids.length) {
+    addToHand(g,seat,...ids);
+    log(g,g.players[seat].name+' 摸了 '+ids.length+' 张牌。');
+    emit(g,{type:'draw',to:seat,label:'摸牌',amount:ids.length});
+  }
+  return ids;
+}

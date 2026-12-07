@@ -1,0 +1,591 @@
+.music-slot {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.music-slot + .top-edition {
+  margin-left: 12px;
+}
+.own-status,
+.own-vitals,
+.own-zones,
+.dossier-facts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.own-status {
+  margin: 1px 0 6px;
+}
+.own-status strong {
+  font: 700 18px var(--serif);
+  margin-right: 3px;
+}
+.own-status > span:not(.camp) {
+  font-size: 12px;
+  padding: 2px 6px;
+  background: #ede9de;
+  border: 1px solid #dcd7c9;
+  border-radius: 3px;
+  color: #686150;
+}
+.own-vitals {
+  gap: 12px;
+  margin-bottom: 12px;
+  color: #635848;
+  font-size: 12px;
+}
+.own-vitals span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.own-vitals svg {
+  color: #967353;
+}
+.own-zones {
+  margin-top: 10px;
+}
+.own-zones button {
+  font-size: 12px;
+  padding: 3px 6px;
+  border: 1px solid #cec7b7;
+  background: #f1ebdd;
+  border-radius: 3px;
+}
+.battle-console .personal-hand .hand-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+  align-items: start;
+  gap: 7px;
+}
+.personal-hand .hand-row > p {
+  grid-column: 1/-1;
+}
+.hand-card {
+  width: 100%;
+  max-width: 98px;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto auto;
+  gap: 2px;
+}
+.printed-card {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 0.68;
+  display: block;
+  padding: 0;
+  color: #302a22;
+  background: #bcb091;
+  border: 1px solid #a8926c;
+  border-radius: 4px;
+  box-shadow: 0 1px 3px #453d2540;
+  text-align: center;
+  transition:
+    transform 0.15s,
+    border-color 0.15s;
+  min-width: 0;
+}
+.printed-card:after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  background: linear-gradient(
+    180deg,
+    #352b1b33,
+    transparent 28%,
+    transparent 49%,
+    #262d24b3 72%,
+    #1c261ff5 100%
+  );
+  box-shadow: inset 0 0 0 2px #ddc69744;
+}
+.printed-card .printed-art {
+  position: absolute;
+  display: block;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  max-width: none;
+  pointer-events: none;
+}
+.printed-top {
+  position: absolute;
+  z-index: 1;
+  left: 2px;
+  right: 2px;
+  top: 2px;
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 2px;
+  white-space: nowrap;
+}
+.printed-top b,
+.printed-top i {
+  border-radius: 2px;
+  box-shadow: 0 1px 2px #211d1440;
+}
+.printed-top b {
+  padding: 2px 3px;
+  color: #312d24;
+  background: #fff6ddf2;
+  font:
+    700 12px/1 Georgia,
+    var(--serif);
+  letter-spacing: -0.025em;
+}
+.printed-top .red-suit {
+  color: #972f26;
+}
+.printed-top i {
+  padding: 2px 3px;
+  color: #f9edcc;
+  background: #3a4133d9;
+  font: 600 9px/1 var(--serif);
+}
+.printed-name {
+  position: absolute;
+  z-index: 1;
+  left: 2px;
+  right: 2px;
+  bottom: 19%;
+  font: 700 clamp(12px, 1.03vw, 16px) / 1.12 var(--serif);
+  color: #fff5d8;
+  text-shadow: 0 1px 3px #171e15;
+  white-space: nowrap;
+  min-width: 0;
+}
+.printed-action {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: 4px;
+  transform: translateX(-50%);
+  padding: 0 3px;
+  max-width: 96%;
+  font-size: 10px;
+  line-height: 1.35;
+  color: #e4ddc9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hand-card.legal .printed-card {
+  border: 1px solid #a37539;
+  box-shadow:
+    0 0 0 1px #b99a5f,
+    0 1px 4px #603c1930;
+}
+.hand-card.legal .printed-action {
+  border-radius: 2px;
+  color: #fff6d7;
+  background: #495a3f;
+  border: 1px solid #b3af7a;
+  min-width: 48%;
+  font-weight: 600;
+}
+.hand-card.legal .printed-card:hover:enabled,
+.hand-card.legal .printed-card:focus-visible {
+  transform: translateY(-2px);
+  border-color: #6f4b29;
+}
+.hand-card .printed-card:disabled {
+  cursor: wait;
+}
+.card-inspect {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  color: #655e4f;
+  font-size: 11px;
+  line-height: 1.25;
+  min-height: 21px;
+  border-radius: 3px;
+}
+.card-inspect:hover {
+  color: #8e4734;
+  background: #ede8da;
+}
+.card-choices {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.card-choices button {
+  border: 1px solid #b89c75;
+  background: #efe6cf;
+  color: #594631;
+  border-radius: 3px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.card-choices button:hover:enabled {
+  background: #e4d6b7;
+}
+.spectator-panel {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.spectator-symbol {
+  display: grid;
+  place-items: center;
+  color: #737b62;
+  width: 31px;
+  height: 31px;
+  flex: none;
+  border: 1px solid #cacbb9;
+  background: #eeecdf;
+  border-radius: 50%;
+}
+.spectator-panel h2 {
+  font-size: 20px;
+}
+.spectator-panel p {
+  font-size: 13px;
+  line-height: 1.7;
+  color: #646a5d;
+  margin-top: 6px;
+}
+.player-dialog {
+  width: min(575px, calc(100vw - 24px));
+}
+.player-read,
+.card-read {
+  padding: 26px;
+  color: var(--ink);
+}
+.player-dossier,
+.read-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-right: 16px;
+}
+.dossier-art {
+  position: relative;
+  flex: none;
+  width: 90px;
+  height: 103px;
+  border: 1px solid #c1b18e;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.dossier-art.missing-art {
+  display: grid;
+  place-items: center;
+  background: #e4e4d4;
+  color: #767662;
+}
+.player-dossier > div:last-child,
+.read-heading > div:last-child {
+  min-width: 0;
+}
+.dossier-art .portrait {
+  inset: 0;
+}
+.player-dossier h2,
+.read-heading h2 {
+  margin: 5px 0 6px;
+  font: 700 31px/1.15 var(--serif);
+}
+.dossier-facts {
+  font-size: 12px;
+  gap: 7px;
+}
+.dossier-facts b {
+  font-weight: 600;
+}
+.dossier-facts > .camp {
+  width: 18px;
+  height: 20px;
+  font-size: 11px;
+}
+.dossier-facts > span:last-child {
+  color: #677257;
+}
+.player-dossier p,
+.read-heading p {
+  font-size: 13px;
+  color: #665f50;
+  margin: 5px 0;
+}
+.player-dossier p i {
+  font-style: normal;
+  margin: 0 5px;
+  color: #9d967f;
+}
+.player-dossier small {
+  font-size: 11px;
+  color: #747668;
+}
+.read-section {
+  margin-top: 17px;
+  border-top: 1px solid #d6d3c3;
+  padding-top: 12px;
+}
+.read-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #3c4235;
+  font: 700 18px var(--serif);
+  margin: 0 0 8px;
+}
+.read-section h3 small {
+  color: #7b796a;
+  font: 400 11px var(--sans);
+}
+.read-section p {
+  font-size: 14px;
+  color: #57604f;
+  line-height: 1.7;
+}
+.read-section h4 {
+  font: 700 15px var(--serif);
+  color: #894c37;
+  margin: 0;
+}
+.dossier-skills .skill {
+  border: 0;
+  margin-top: 6px;
+  padding: 3px 0;
+}
+.dossier-skills .skill p {
+  margin: 2px 0 0;
+}
+.zone-read ul,
+.dossier-hand ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 7px;
+}
+.zone-read li,
+.dossier-hand li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: #f0ecdf;
+  padding: 6px 8px;
+  border: 1px solid #ddd7c7;
+  border-radius: 3px;
+}
+.zone-art {
+  display: block;
+  width: 46px;
+  height: 44px;
+  object-fit: contain;
+  flex: none;
+}
+.zone-read li strong {
+  font: 700 15px var(--serif);
+  margin-right: 7px;
+}
+.zone-read li small {
+  color: #716d5d;
+  font-size: 11px;
+}
+.zone-read li p,
+.dossier-hand li > span:last-child {
+  font-size: 12px;
+  line-height: 1.55;
+  color: #5e6255;
+}
+.printed-card.large-face,
+.printed-card.mini-face {
+  flex: none;
+}
+.printed-card.large-face {
+  width: clamp(172px, 16vw, 210px);
+  aspect-ratio: 2/3;
+}
+.large-face .printed-name {
+  font-size: 25px;
+  bottom: 6%;
+}
+.large-face .printed-top {
+  top: 5px;
+  left: 5px;
+  right: 5px;
+}
+.large-face .printed-top b {
+  font-size: 16px;
+  padding: 3px 5px;
+}
+.large-face .printed-top i {
+  font-size: 11px;
+  padding: 3px 4px;
+}
+.printed-card.mini-face {
+  width: 49px;
+  aspect-ratio: 0.7;
+}
+.mini-face .printed-top b {
+  font-size: 8px;
+  padding: 1px 2px;
+}
+.mini-face .printed-top i {
+  font-size: 7px;
+  padding: 1px;
+}
+.mini-face .printed-name {
+  font-size: 9px;
+  bottom: 7%;
+}
+.player-dialog,
+.card-read,
+.read-heading > div:last-child,
+.dossier-facts,
+.player-dossier small,
+.personal-hand .eyebrow {
+  overflow-wrap: anywhere;
+}
+.personal-hand .section-heading > div {
+  min-width: 0;
+}
+.personal-hand .section-heading .text-action {
+  flex: none;
+}
+.read-heading .eyebrow {
+  margin-bottom: 5px;
+}
+@media (max-width: 680px) {
+  .player-read,
+  .card-read {
+    padding: 21px 16px;
+  }
+  .player-dossier,
+  .read-heading {
+    gap: 11px;
+    padding-right: 19px;
+  }
+  .dossier-art {
+    width: 69px;
+    height: 83px;
+  }
+  .player-dossier h2,
+  .read-heading h2 {
+    font-size: 26px;
+  }
+  .battle-console .personal-hand .hand-row {
+    grid-template-columns: repeat(auto-fill, minmax(67px, 1fr));
+    gap: 6px;
+  }
+  .printed-name {
+    font-size: 12px;
+  }
+  .card-inspect {
+    min-height: 25px;
+  }
+  .printed-top b {
+    font-size: 11px;
+  }
+  .player-dossier .eyebrow {
+    overflow-wrap: anywhere;
+  }
+  .large-face.printed-card {
+    width: clamp(114px, 35.5vw, 165px);
+  }
+  .large-face .printed-name {
+    font-size: 21px;
+  }
+}
+@media (orientation: landscape) and (max-height: 550px) {
+  .battle-console .personal-hand .hand-row {
+    grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  }
+  .printed-name {
+    font-size: 10px;
+  }
+  .printed-top i {
+    font-size: 8px;
+  }
+  .own-status strong {
+    font-size: 15px;
+  }
+  .own-vitals {
+    margin-bottom: 6px;
+  }
+  .printed-top b,
+  .printed-action {
+    font-size: 9px;
+  }
+}
+
+.resolution-heading > .resolution-card-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.resolution-card-name .resolution-card-art {
+  width: 24px;
+  height: 20px;
+  object-fit: cover;
+  border-radius: 2px;
+  border: 1px solid #bea97e;
+  box-shadow: 0 1px 2px #333c2c66;
+}
+.round-board .illustrated-discard {
+  display: grid;
+  grid-template-rows: 16% minmax(0, 1fr) 21%;
+  gap: 0;
+  padding: 2px;
+  align-items: stretch;
+  justify-content: stretch;
+}
+.illustrated-discard .discard-art {
+  position: relative;
+  inset: auto;
+  min-height: 0;
+  max-width: 100%;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.round-board .illustrated-discard small {
+  position: static;
+  text-align: left;
+  line-height: 1;
+  font-size: 6px;
+}
+.round-board .illustrated-discard strong {
+  position: static;
+  writing-mode: horizontal-tb;
+  max-width: 100%;
+  max-height: initial;
+  font: 700 6px/1 var(--serif);
+  align-self: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 680px), (orientation: landscape) and (max-height: 550px) {
+  .resolution-card-name .resolution-card-art {
+    width: 16px;
+    height: 13px;
+  }
+  .round-board .illustrated-discard small {
+    display: block;
+    font-size: 4px;
+  }
+  .round-board .illustrated-discard strong {
+    font-size: 4px;
+  }
+}

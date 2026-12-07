@@ -1,0 +1,156 @@
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { test, type TestContext } from 'node:test'
+import { give, pick, play, run, table } from '../game/card-test-support'
+import { journal, type MemoryRow } from '../game/match-memory'
+import { ask, log, opt } from '../game/shared'
+import type { modelTable } from '../server/model-context'
+import { change, makeRoom, type Data, type Room } from '../server/room'
+import { handleTable, type Store } from '../server/table'
+
+const master = btoa('01234567890123456789012345678901')
+const now = 1_000_000
+const actor = 3
+
+type Payload = {
+  table: ReturnType<typeof modelTable>
+  decision: {id:string; seat:number; options:{id:string; label:string}[]}
+}
+type Received = {
+  payload: Payload
+  path: string | undefined
+  authorization: string | undefined
+  raw: string
+}
+
+// The production endpoint and transport options come from handleTable. Only the
+// network destination changes so the test can inspect the actual HTTP bytes.
+async function endpoint(t:TestContext) {
+  const received: Received[] = []
+  let status = 200
+  const server = createServer(async (req,res) => {
+    const chunks: Buffer[] = []
+    for await (const chunk of req) chunks.push(Buffer.from(chunk))
+    const raw = Buffer.concat(chunks).toString('utf8')
+    const body = JSON.parse(raw)
+    const payload:Payload = JSON.parse(body.messages.find((m:{role:string})=>m.role==='user').content)
+    received.push({payload, path:req.url, authorization:req.headers.authorization, raw})
+    res.writeHead(status,{'Content-Type':'application/json'})
+    const response = status===200
+      ? {choices:[{message:{content:JSON.stringify({choice:payload.decision.options[0].id})}}]}
+      : {error:{code:'context_length_exceeded',message:'Input exceeds the maximum context length.'}}
+    res.end(JSON.stringify(response))
+  })
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  t.after(()=>new Promise<void>(done=>{server.close(()=>done());server.closeAllConnections()}))
+  const port=(server.address() as AddressInfo).port
+  const request:typeof fetch=(input,init)=>{
+    const destination = new URL(String(input))
+    assert.equal(destination.origin,'https://api.openai.com')
+    return fetch('http://127.0.0.1:'+port+destination.pathname,init)
+  }
+  return {received,request,setStatus:(n:number)=>{status=n}}
+}
+
+async function fixture(pure:boolean,vision:'seat'|'omniscient',request:typeof fetch) {
+  const r=makeRoom('AGENTS','host',{size:5,agentVision:vision},now)
+  for(let i=0;i<5;i++){
+    const uid='owner'+i
+    await change(r,uid,{op:'join',name:'席'+i},master,now)
+    await change(r,uid,pure||i===actor
+      ? {op:'seat',kind:'model',index:i,provider:'openai',model:'test-model',key:'test-token-'+i}
+      : {op:'seat',kind:'human',index:i},master,now)
+  }
+  const g=table()
+  g.players.forEach((p,i)=>{p.hero=['孙权','关羽','周瑜','刘备','张飞'][i]})
+  const attack=give(g,1,'杀'), dodge=give(g,2,'闪')
+  play(g,attack,1)
+  pick(g,'seat:2')
+  pick(g,'card:'+dodge)
+  // Generate private history through the same engine decision handler that serves players.
+  for(const seat of [2,actor]){
+    ask(g,seat,'私下确认',[opt('keep','仅第'+seat+'席知道的选择')])
+    pick(g,'keep')
+  }
+  const memory=journal(g)
+  const archived=memory.rows.splice(0)
+  memory.archived=archived.length
+  const cards=['诸葛连弩','乐不思蜀','八卦阵','无中生有','麒麟弓'].map((name,i)=>give(g,i,name))
+  log(g,'归档后继续进行的回合')
+  g.active=actor
+  run(g,{k:'play',seat:actor})
+  r.game=g
+  r.phase='playing'
+  let saved=structuredClone(r),revision=0
+  const reads:number[]=[]
+  const store:Store={
+    async insert(){return false},
+    async load(code){return code===saved.code?{room:structuredClone(saved),rev:revision}:null},
+    async save(next,rev){if(rev!==revision)return false;saved=structuredClone(next);revision++;return true},
+    async history(code,until){assert.equal(code,r.code);reads.push(until);return structuredClone(archived.slice(0,until))},
+  }
+  const op=(data:Data,uid='host')=>handleTable(store,uid,{code:r.code,...data},{master,clock:()=>now,request})
+  return {op,cards,archived,reads,game:g,stored:():Room=>saved}
+}
+
+for(const [pure,vision,all] of [[false,'omniscient',false],[true,'seat',false],[true,'omniscient',true]] as const){
+  test('模型 HTTP 正文按配置与实际座位投递整局历史：'+(pure?'纯模型':'混合桌')+' / '+vision,async t=>{
+    const http=await endpoint(t)
+    const f=await fixture(pure,vision,http.request)
+    const initial=f.game.decision!.id
+    const response=await f.op({op:'tick',viewAs:'all'})
+    assert.equal(response.paused,null)
+    assert.equal(http.received.length,1)
+    const {payload,raw,path,authorization}=http.received[0]
+    assert.equal(path,'/v1/chat/completions')
+    assert.equal(authorization,'Bearer test-token-'+actor)
+    assert.doesNotMatch(raw,/test-token|cipher|"targetSeat"/)
+    assert.equal(payload.decision.id,initial)
+    assert.equal(payload.decision.seat,actor)
+    assert.equal(payload.table.yourSeat,actor)
+    assert.equal(payload.table.perspective,all?'全知纯模型局':'按席位可见')
+    assert.deepEqual(f.reads,[f.archived.length])
+    const timeline=payload.table.history.timeline
+    const playAt=timeline.findIndex(r=>r[1]==='event'&&r[2].stage==='start'&&r[2].from===1&&r[2].targets?.includes(2))
+    const dodgeAt=timeline.findIndex(r=>r[1]==='event'&&r[2].stage==='response'&&r[2].from===2)
+    const tailAt=timeline.findIndex(r=>r[1]==='log'&&r[2]==='归档后继续进行的回合')
+    assert.ok(playAt>=0 && playAt<dodgeAt && dodgeAt<tailAt,'别席的杀、闪和后续事件须保持原顺序')
+    assert.ok(timeline.every(row=>row[0]===-1 || all || row[0]===actor))
+    assert.ok(raw.includes('仅第3席知道的选择'))
+    assert.equal(raw.includes('仅第2席知道的选择'),all)
+    for(const p of payload.table.players){
+      const reveal=all||p.seat===actor
+      assert.equal(Object.hasOwn(p,'hand'),reveal)
+      if(reveal)assert.deepEqual(p.hand?.map(c=>c.id),[f.cards[p.seat]])
+      assert.equal(p.role,reveal||p.seat===0?f.game.players[p.seat].role:undefined)
+    }
+    assert.ok(!Object.hasOwn(payload.table,'pile'))
+    assert.notEqual(f.stored().game!.decision?.id,initial)
+  })
+}
+
+for(const status of [400,413]){
+  test('模型 HTTP '+status+' 上下文超限会保留当前决策，换模型后完整重发',async t=>{
+    const http=await endpoint(t)
+    http.setStatus(status)
+    const f=await fixture(false,'seat',http.request)
+    const initial=f.game.decision!.id
+    const stopped=await f.op({op:'tick'})
+    assert.match(stopped.paused!,/整局记录.*输入上限/)
+    assert.equal(stopped.blockedSeat,actor)
+    assert.equal(f.stored().game!.decision?.id,initial)
+    await f.op({op:'tick'})
+    assert.equal(http.received.length,1)
+    http.setStatus(200)
+    await f.op({op:'seat',index:actor,kind:'model',provider:'openai',model:'test-long-context',key:'new-test-key'},'owner'+actor)
+    const resumed=await f.op({op:'tick'})
+    assert.equal(resumed.paused,null)
+    assert.equal(http.received.length,2)
+    assert.equal(JSON.parse(http.received[1].raw).model,'test-long-context')
+    assert.deepEqual(http.received[1].payload,http.received[0].payload)
+    assert.notEqual(f.stored().game!.decision?.id,initial)
+  })
+}

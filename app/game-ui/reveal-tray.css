@@ -1,0 +1,38 @@
+.reveal-tray {
+  margin: 8px 14px 12px;
+  border-block: 1px solid #b593585e;
+  padding: 8px 0;
+  min-width: 0;
+  color: #f2e6cb;
+}
+.reveal-top,.reveal-heading,.reveal-top nav,.reveal-scroll {display:flex;align-items:center}
+.reveal-top {justify-content:space-between;gap:5px 12px;flex-wrap:wrap;margin-bottom:7px}
+.reveal-heading {gap:8px;flex-wrap:wrap}
+.reveal-stamp {color:#ebc992;border:1px solid #ba975d88;padding:2px 5px;border-radius:2px;font-size:11px;line-height:1.35}
+.reveal-heading strong {font:600 16px/1.3 var(--font-serif,serif);letter-spacing:.06em}
+.reveal-seat,.reveal-note {color:#e2d6b8;font-size:12px}
+.reveal-top nav {gap:2px;color:#dabf91;font:12px/1.4 system-ui;white-space:nowrap;flex-wrap:wrap}
+.reveal-top nav button {min-width:26px;min-height:28px;padding:3px 6px;color:#ebdab6;border:1px solid #bc9e6b63;background:#26261e;border-radius:4px;cursor:pointer}
+.reveal-top nav button:disabled {opacity:.42;cursor:default}
+.reveal-top nav span {padding:0 4px;font-variant-numeric:tabular-nums}
+.reveal-scroll {gap:6px;overflow-x:auto;align-items:stretch;padding:2px 1px 4px;scrollbar-width:thin;scrollbar-color:#a38b62 transparent}
+.reveal-tile {position:relative;isolation:isolate;display:flex;flex:0 0 auto;flex-direction:column;align-items:flex-start;justify-content:space-between;min-width:80px;min-height:58px;padding:4px 8px;overflow:hidden;border-radius:4px;border:1px solid #b39156;background:#e4cf9f;box-shadow:inset 0 0 0 2px #f4e8c38c;color:#292419}
+.reveal-tile .reveal-art {position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 40%}
+.reveal-tile::before {content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(125deg,#f9eacae6 0%,#f9eaca74 46%,transparent 65%),linear-gradient(to top,#ead5ac 8%,#ebd6a9a6 44%,transparent 75%)}
+.reveal-tile small,.reveal-tile b {text-shadow:0 1px 3px #fff3ce}
+.reveal-tile small {font:700 12px/1.2 Georgia,serif;letter-spacing:.02em}
+.reveal-tile .is-red {color:#91281b}
+.reveal-tile b {font:700 16px/1.3 var(--font-serif,serif)}
+.reveal-tile>span:not(.portrait) {line-height:1.25;font-size:11px;color:#4b3824}
+.reveal-tile.just-picked {border-color:#f6c45c;box-shadow:inset 0 0 0 2px #916728}
+.reveal-general .portrait {height:44px;width:42px;align-self:center}
+.reveal-note {margin:2px 0 0;line-height:1.45}
+.decision-options button:has(.harvest-choice) {padding:2px;border-radius:6px}
+@media(max-width:640px){
+  .reveal-tray {margin:6px 7px 9px;padding:5px 0}
+  .reveal-heading {gap:5px}
+  .reveal-top {margin-bottom:4px;gap:3px}
+  .reveal-heading strong {font-size:14px}
+  .reveal-tile {min-width:70px;min-height:52px;padding:3px 6px}
+  .reveal-top nav button {min-width:24px;min-height:25px}
+}

@@ -1,0 +1,565 @@
+'use client'
+import { rulesetName } from '../game/catalog'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Battle, Lobby } from './game-ui/table'
+import { Home, Library, Rulebook } from './game-ui/library'
+import { Emblem, Icon, type IconName } from './game-ui/visuals'
+import { Modal } from './game-ui/dialog'
+import BackgroundMusic from './game-ui/background-music'
+import TableChat from './game-ui/table-chat'
+import type { Action, ApiFields, Dialog, Room } from './game-ui/types'
+import './game-ui/site.css'
+
+type Page = 'home' | 'heroes' | 'rules' | 'table'
+const hasChatWork = (room: Room) => (room.phase === 'lobby' || room.phase === 'playing') &&
+  (room.chatReplyPending ?? !!room.chatReplies?.some(reply => reply.state !== 'failed'))
+const navigation: { page: Page; label: string; icon: IconName }[] = [
+  { page: 'home', label: '对战大厅', icon: 'hall' },
+  { page: 'heroes', label: '武将图鉴', icon: 'heroes' },
+  { page: 'rules', label: '规则手册', icon: 'book' },
+]
+function message(err: unknown) {
+  return err instanceof Error ? err.message : '连接失败，请稍后重试。'
+}
+class ApiError extends Error {
+  constructor(
+    msg: string,
+    public status: number,
+  ) {
+    super(msg)
+  }
+}
+async function request(op: string, fields: ApiFields): Promise<Room> {
+  let res: Response
+  try {
+    res = await fetch('/api/table', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ op, ...fields }),
+      cache: 'no-store',
+    })
+  } catch {
+    throw new ApiError('连接中断，正在尝试恢复。', 0)
+  }
+  const data = (await res.json().catch(() => null)) as {
+    room?: Room
+    error?: string
+  } | null
+  if (!res.ok || !data?.room)
+    throw new ApiError(data?.error || '服务器暂时不可用。', res.status)
+  return data.room
+}
+function sessionCode(value: string) {
+  try {
+    if (value) sessionStorage.setItem('ink-room', value)
+    else sessionStorage.removeItem('ink-room')
+  } catch {}
+  const url = new URL(location.href)
+  if (value) url.searchParams.set('room', value)
+  else url.searchParams.delete('room')
+  history.replaceState(null, '', url.pathname + url.search + url.hash)
+}
+export default function GameApp() {
+  const [page, setPage] = useState<Page>('home')
+  const [room, setRoom] = useState<Room | null>(null)
+  const [dialog, setDialog] = useState<Dialog | null>(null)
+  const [nickname, setNickname] = useState('')
+  const [error, setError] = useState('')
+  const [network, setNetwork] = useState('')
+  const [chatNetwork, setChatNetwork] = useState('')
+  const [toast, setToast] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [view, setView] = useState('')
+  const [menu, setMenu] = useState(false)
+  const deadline = useRef(Infinity)
+  const [reduced, setReduced] = useState(false)
+  const current = useRef<Room | null>(null),
+    epoch = useRef(0),
+    changing = useRef(false),
+    viewRef = useRef('')
+  const exposed = useRef(false)
+  const refreshState = useRef<(() => void) | null>(null)
+  const chatDriver = useRef<{code:string;me:string;kick:(observed:Room, justSent?:boolean)=>void} | null>(null)
+  exposed.current = page === 'table'
+  const store = useCallback((r: Room | null) => {
+    const previous = current.current
+    const receivedDeadline = r?.decisionDeadline && Number.isFinite(r.serverNow)
+      ? performance.now() + r.decisionDeadline - r.serverNow : Infinity
+    deadline.current = r && previous?.code === r.code && previous.decision?.id === r.decision?.id &&
+      previous.decisionDeadline === r.decisionDeadline
+      ? Math.min(deadline.current, receivedDeadline) : receivedDeadline
+    current.current = r
+    setRoom(r)
+  }, [])
+  function go(to: Page) {
+    setPage(to)
+    setMenu(false)
+    setError('')
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }
+  function open(d: Dialog) {
+    setError('')
+    setDialog(d)
+    setMenu(false)
+  }
+  const reset = useCallback(() => {
+    epoch.current++
+    viewRef.current = ''
+    setView('')
+    store(null)
+    setPage('home')
+    sessionCode('')
+    setNetwork('')
+  }, [store])
+  useEffect(() => {
+    let alive = true
+    let code =
+      new URLSearchParams(location.search).get('room')?.toUpperCase() || ''
+    const invited = !!code
+    try {
+      setNickname(localStorage.getItem('ink-name') || '')
+      setReduced(localStorage.getItem('ink-motion') === 'reduce')
+      if (!code) code = sessionStorage.getItem('ink-room') || ''
+    } catch {}
+    if (code)
+      request('state', { code, visible: false })
+        .then((r) => {
+          if (!alive) return
+          store(r)
+          setPage('table')
+          sessionCode(r.code)
+        })
+        .catch((e) => {
+          if (!alive) return
+          if (invited) {
+            setDialog({ type: 'join', initial: code })
+            if (e instanceof ApiError && ![401, 403].includes(e.status))
+              setError(e.message)
+          } else if (
+            e instanceof ApiError &&
+            [403, 404, 410].includes(e.status)
+          )
+            sessionCode('')
+          else setNetwork(message(e))
+        })
+    return () => {
+      alive = false
+    }
+  }, [store])
+  useEffect(() => {
+    if (!toast) return
+    const id = setTimeout(() => setToast(''), 2600)
+    return () => clearTimeout(id)
+  }, [toast])
+  const roomCode = room?.code
+  const roomMember = room?.me
+  useEffect(() => {
+    setChatNetwork('')
+    if (!roomCode || !roomMember) return
+    let inFlight = 0, nextAttempt = 0, failures = 0
+    const driver = {code:roomCode, me:roomMember, kick}
+    chatDriver.current = driver
+    function stillHere() {
+      return chatDriver.current === driver && current.current?.code === roomCode && current.current?.me === roomMember
+    }
+    function kick(observed:Room, justSent = false) {
+      const pendingSeats = new Set(observed.chatReplies?.filter(r=>r.state!=='failed').map(r=>r.seat))
+      const capacity = Math.max(1,Math.min(2,pendingSeats.size))
+      if (!stillHere() || document.hidden || inFlight >= capacity ||
+          (performance.now() < nextAttempt && (!justSent || failures > 0))) return
+      inFlight++
+      nextAttempt = performance.now() + 900
+      void request('chatTick', {code:roomCode}).then(() => {
+        if (!stillHere()) return
+        failures = 0
+        nextAttempt = performance.now() + 900
+        setChatNetwork('')
+        // A model call can span multiple turns or a spectator view change. Read current state afresh.
+        refreshState.current?.()
+      }).catch(e => {
+        if (!stillHere()) return
+        failures++
+        nextAttempt = performance.now() + Math.min(16000, 1000 * 2 ** Math.min(4, failures))
+        setChatNetwork('模型回复暂未连接，正在重试。' + message(e))
+      }).finally(() => { inFlight-- })
+    }
+    return () => { if (chatDriver.current === driver) chatDriver.current = null }
+  }, [roomCode, roomMember])
+  useEffect(() => {
+    if (room && hasChatWork(room)) chatDriver.current?.kick(room)
+    else setChatNetwork('')
+  }, [room])
+  useEffect(() => {
+    if (!roomCode) return
+    let gone = false,
+      reading = false,
+      ticking = false,
+      refreshAgain = false,
+      revision = 0
+    const isVisible = () => !document.hidden && exposed.current
+    const fields = (): ApiFields => ({
+      code: roomCode,
+      visible: isVisible(),
+      viewAs:
+        viewRef.current === 'all'
+          ? 'all'
+          : viewRef.current !== ''
+            ? Number(viewRef.current)
+            : undefined,
+    })
+    async function sync() {
+      if (gone || reading || changing.current || document.hidden) return
+      reading = true
+      const started = epoch.current, readAt = revision
+      try {
+        const r = await request('state', fields())
+        if (gone || readAt !== revision || started !== epoch.current || changing.current) return
+        store(r)
+        setNetwork('')
+        if (
+          isVisible() &&
+          !ticking &&
+          !r.paused &&
+          r.phase === 'playing' &&
+          (r.modelPending ?? (r.pendingSeat !== null && r.seats[r.pendingSeat]?.kind === 'model'))
+        ) {
+          ticking = true
+          void request('tick', fields())
+            .catch((e) => {
+              if (!gone && started === epoch.current) setNetwork(message(e))
+            })
+            .finally(() => {
+              ticking = false
+            })
+        }
+      } catch (e) {
+        if (!gone && readAt === revision && started === epoch.current) {
+          if (e instanceof ApiError && [404, 410, 403].includes(e.status)) {
+            reset()
+            setToast(e.message)
+          } else setNetwork(message(e))
+        }
+      } finally {
+        reading = false
+        if (refreshAgain && !gone) {
+          refreshAgain = false
+          void sync()
+        }
+      }
+    }
+    const refresh = () => {
+      revision++
+      if (reading) refreshAgain = true
+      else void sync()
+    }
+    refreshState.current = refresh
+    void sync()
+    const id = setInterval(sync, 1300)
+    document.addEventListener('visibilitychange', sync)
+    return () => {
+      gone = true
+      if (refreshState.current === refresh) refreshState.current = null
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', sync)
+    }
+  }, [roomCode, view, store, reset])
+  const sendSocial: Action = async (op, fields = {}) => {
+    const driver = chatDriver.current
+    if (!['chat','emote'].includes(op) || !driver) return false
+    const result = await request(op, {code:driver.code, ...fields})
+    if (chatDriver.current !== driver || current.current?.code !== driver.code || current.current.me !== driver.me) return false
+    if (op==='chat' && hasChatWork(result)) driver.kick(result,true)
+    refreshState.current?.()
+    return true
+  }
+  const submit: Action = async (op, fields = {}) => {
+    if (changing.current) return false
+    epoch.current++
+    changing.current = true
+    setBusy(true)
+    setError('')
+    const fresh = op === 'create' || op === 'join'
+    try {
+      const vf = viewRef.current
+      const r = await request(op, {
+        code: current.current?.code,
+        viewAs:
+          !fresh && vf !== '' ? (vf === 'all' ? 'all' : Number(vf)) : undefined,
+        ...fields,
+      })
+      if (op === 'leave' || op === 'close') {
+        reset()
+        setToast(op === 'close' ? '房间已解散' : '已离开房间')
+        return true
+      }
+      if (fresh) {
+        viewRef.current = ''
+        setView('')
+        setPage('table')
+        sessionCode(r.code)
+        setNickname(r.me)
+        try {
+          localStorage.setItem('ink-name', r.me)
+        } catch {}
+      }
+      store(r)
+      setNetwork('')
+      return true
+    } catch (e) {
+      setError(message(e))
+      return false
+    } finally {
+      changing.current = false
+      setBusy(false)
+    }
+  }
+  const run: Action = async (op, fields = {}) => {
+    if (op === 'emote') return sendSocial(op, fields)
+    if (op !== 'act') return submit(op, fields)
+    const r = current.current
+    const d = r?.decision
+    if (!r || !d || d.id !== fields.decisionId || r.phase !== 'playing' || r.paused ||
+        !exposed.current || changing.current || performance.now() >= deadline.current ||
+        !r.seats.some(s => s.mine && s.kind === 'human' && s.index === d.seat)) return false
+    const id = fields.optionId
+    const layout = id === 'stargaze-layout' && d.skillUI?.mode === 'stargaze'
+    const batch = id === 'cards-batch' && !!d.multiCards
+    if (!layout && !batch && !d.options.some(o => o.id === id)) return false
+    return submit(op, fields)
+  }
+  function changeView(v: string) {
+    epoch.current++
+    viewRef.current = v
+    setView(v)
+    setRoom((r) =>
+      r
+        ? {
+            ...r,
+            decision: null,
+            game: r.game
+              ? {
+                  ...r.game,
+                  players: r.game.players.map((p) => ({
+                    ...p,
+                    hand: undefined,
+                    role: p.role === '主公' ? '主公' : undefined,
+                  })),
+                }
+              : null,
+          }
+        : r,
+    )
+  }
+  async function copy() {
+    if (!room) return
+    const url = new URL(location.href)
+    url.searchParams.set('room', room.code)
+    try {
+      await navigator.clipboard.writeText(url.href)
+      setToast('已复制房间邀请链接')
+    } catch {
+      setToast('邀请码：' + room.code)
+    }
+  }
+  function toggleMotion() {
+    setReduced(!reduced)
+    try {
+      localStorage.setItem('ink-motion', reduced ? 'full' : 'reduce')
+    } catch {}
+  }
+  const section =
+    page === 'table'
+      ? '我的牌桌'
+      : navigation.find((n) => n.page === page)?.label || '对战大厅'
+  const props = room ? { room, run, open, busy, copy } : null
+  return (
+    <div
+      className={
+        'ink-app' +
+        (menu ? ' menu-open' : '') +
+        (reduced ? ' reduce-motion' : '')
+      }
+    >
+      {menu && (
+        <button
+          className="mobile-scrim"
+          aria-label="关闭菜单"
+          onClick={() => setMenu(false)}
+        />
+      )}
+      <aside className="sidebar">
+        <button
+          className="wordmark"
+          onClick={() => go('home')}
+          aria-label="墨阵三国杀首页"
+        >
+          <Emblem />
+          <span>
+            <strong>
+              墨阵<span>三国杀</span>
+            </strong>
+            <small>INK SANGUOSHA</small>
+          </span>
+        </button>
+        <nav aria-label="主导航">
+          {navigation.map((n) => (
+            <button
+              key={n.page}
+              aria-label={n.label}
+              title={n.label}
+              className={'nav-link' + (page === n.page ? ' active' : '')}
+              onClick={() => go(n.page)}
+              aria-current={page === n.page ? 'page' : undefined}
+            >
+              <Icon name={n.icon} />
+              <span>{n.label}</span>
+            </button>
+          ))}
+          {room && (
+            <button
+              aria-label="我的牌桌"
+              title="我的牌桌"
+              className={'nav-link' + (page === 'table' ? ' active' : '')}
+              onClick={() => go('table')}
+            >
+              <Icon name="swords" />
+              <span>我的牌桌</span>
+            </button>
+          )}
+          <a className="nav-link" aria-label="本版本源码" title="本版本源码"
+            href={process.env.NEXT_PUBLIC_SOURCE_URL || 'https://github.com/Friedforks/ink-sanguosha'}
+            target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
+            <Icon name="chip" />
+            <span>本版本源码</span>
+          </a>
+        </nav>
+        <div className="side-bottom">
+          <button
+            className="motion-toggle"
+            type="button"
+            aria-pressed={reduced}
+            onClick={toggleMotion}
+          >
+            <Icon name="bolt" size={16} />
+            <span>减少动态效果</span>
+            <i />
+          </button>
+          <div className="profile">
+            <span className="profile-icon">
+              <Icon name="user" size={19} />
+            </span>
+            <span>
+              <strong>{room?.me || nickname || '访客'}</strong>
+              <small>
+                {room?.host ? '房主' : room ? '房间成员' : '未入席'}
+              </small>
+            </span>
+          </div>
+        </div>
+      </aside>
+      <div className="main-col">
+        <header className="topbar">
+          <button
+            className="mobile-menu icon-btn"
+            aria-label="打开导航菜单"
+            onClick={() => setMenu(true)}
+          >
+            <Icon name="menu" />
+          </button>
+          <span className="crumb">
+            <Icon name="hall" size={16} />
+            <span>墨阵</span>
+            <i>/</i>
+            <b>{section}</b>
+          </span>
+          {room && room.phase !== 'closed' && <TableChat key={room.code + ':' + room.me}
+            room={room} send={sendSocial} chatNetwork={chatNetwork}/>}
+          <div className="music-slot">
+            <BackgroundMusic scene={page === 'table' && room?.phase === 'playing' ? 'battle' : 'lobby'}
+              roomCode={page === 'table' && room?.game ? room.code : undefined}
+              events={room?.game?.events} winner={room?.game?.winner}/>
+          </div>
+          <span className="top-edition">
+            <span />
+            {room && page === 'table' ? rulesetName(room.ruleset) : '身份场'}
+          </span>
+        </header>
+        <main className="main-content">
+          {network && (
+            <div className="inline-error" role="status">
+              {network}
+            </div>
+          )}
+          {error && !dialog && (
+            <div className="inline-error" role="alert">
+              {error}
+              <button aria-label="关闭提示" onClick={() => setError('')}>
+                <Icon name="close" size={15} />
+              </button>
+            </div>
+          )}
+          {page === 'home' && (
+            <Home
+              open={open}
+              showHeroes={() => go('heroes')}
+              activeRoom={room?.code}
+              backRoom={() => go('table')}
+            />
+          )}
+          {page === 'heroes' && <Library open={open} />}{' '}
+          {page === 'rules' && <Rulebook open={open} />}
+          {page === 'table' && props && (
+            <>
+              {props.room.phase === 'lobby' ? (
+                <Lobby {...props} />
+              ) : props.room.game ? (
+                <Battle {...props} viewAs={view} setView={changeView} />
+              ) : (
+                <p>房间已关闭</p>
+              )}
+              <div className="room-exit">
+                <button
+                  className="text-action"
+                  onClick={() => open({ type: 'confirm', op: 'leave' })}
+                >
+                  离开房间
+                </button>
+                {props.room.host && (
+                  <button
+                    className="text-action danger"
+                    onClick={() => open({ type: 'confirm', op: 'close' })}
+                  >
+                    解散房间
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+        </main>
+      </div>
+      {dialog && (
+        <Modal
+          key={dialog.type + '-' + dialog.index + '-' + dialog.op}
+          data={dialog}
+          nickname={nickname}
+          room={room}
+          run={run}
+          busy={busy}
+          error={error}
+          close={() => {
+            setDialog(null)
+            setError('')
+          }}
+        />
+      )}
+      {toast && (
+        <div className="toast" role="status">
+          <Icon name="check" size={17} />
+          {toast}
+        </div>
+      )}
+    </div>
+  )
+}

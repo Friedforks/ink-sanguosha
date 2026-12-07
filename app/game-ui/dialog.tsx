@@ -1,0 +1,401 @@
+import { useEffect, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
+import { expansionNames, rulesetName, heroesForRuleset, type Ruleset } from '../../game/catalog'
+import { HeroDetail } from './library'
+import type { DraftMode } from '../../game/room-rules'
+import { IdentityComposition } from './draft-picker'
+import { CardDetail, PlayerDetail } from './player-cards'
+import type { Action, ApiFields, Dialog, Room } from './types'
+import { Icon } from './visuals'
+import { defaultModels as defaults, defaultEffort, effortLabels, knownEfforts, type Effort, type ModelChoice } from '../../lib/model-config'
+import './model-controls.css'
+
+const providers: Record<string, string> = {
+  deepseek: 'DeepSeek',
+  openai: 'OpenAI',
+  openrouter: 'OpenRouter',
+  gemini: 'Google Gemini',
+  custom: '自定义兼容服务',
+}
+const confirmations: Record<string, [string, string, string]> = {
+  close: ['解散房间', '房间将关闭，所有玩家都会离开这桌。', '解散房间'],
+  leave: [
+    '离开房间',
+    '准备阶段离开会释放你占用的席位。对局开始后可凭房号返回。',
+    '离开房间',
+  ],
+  unseat: ['离开这个席位', '你将回到旁观席，可以重新选择座位。', '确认离座'],
+  revoke: [
+    '撤销模型凭据',
+    '此席位将无法继续调用你的密钥。进行中的对局会暂停，等待你重新配置。',
+    '撤销凭据',
+  ],
+}
+export function Modal({
+  data,
+  room,
+  close,
+  run,
+  busy,
+  error,
+  nickname,
+}: {
+  data: Dialog
+  room: Room | null
+  close: () => void
+  run: Action
+  busy: boolean
+  error: string
+  nickname: string
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const s = room?.seats[data.index ?? -1]
+  const [name, setName] = useState(
+    data.type === 'model' ? (s?.kind === 'model' ? s.name : '') : nickname,
+  )
+  const [size, setSize] = useState(room?.size ?? 5)
+  const [agentVision,setAgentVision]=useState<'seat'|'omniscient'>('seat')
+  const [ruleset, setRuleset] = useState<Ruleset>('standard')
+  const [draftMode,setDraftMode] = useState<DraftMode>('random')
+  const [code, setCode] = useState(data.initial || '')
+  const [provider, setProvider] = useState(s?.provider || 'deepseek')
+  const [model, setModel] = useState(s?.model || defaults.deepseek)
+  const [key, setKey] = useState('')
+  const [endpoint, setEndpoint] = useState('')
+  const [limit, setLimit] = useState(String(s?.limit || 160))
+  const [effort, setEffort] = useState<Effort>(s?.effort ?? defaultEffort(provider))
+  const [models, setModels] = useState<ModelChoice[]>([])
+  const [manual, setManual] = useState(true)
+  const [loading, setLoading] = useState(false)
+  const [feedback, setFeedback] = useState('')
+  const lookup = useRef<AbortController | null>(null)
+  const levels = models.find(m=>m.id===model)?.efforts ?? knownEfforts(provider,model)
+  const selectedEffort = levels.includes(effort) ? effort : levels[0]
+  function clearModels(){
+    lookup.current?.abort()
+    setLoading(false);setModels([]);setFeedback('');setManual(true)
+  }
+  async function fetchModels(){
+    if(!room||!key.trim()||loading)return
+    const controller=new AbortController()
+    lookup.current=controller;setLoading(true);setFeedback('')
+    try{
+      const res=await fetch('/api/table',{method:'POST',credentials:'same-origin',cache:'no-store',
+        headers:{'Content-Type':'application/json'},signal:controller.signal,
+        body:JSON.stringify({op:'models',code:room.code,provider,key})})
+      const body=await res.json() as {models?:ModelChoice[];error?:string}
+      if(controller.signal.aborted)return
+      if(!res.ok||!Array.isArray(body.models))throw new Error(body.error||'无法获取模型目录。')
+      setModels(body.models)
+      if(!body.models.length){setManual(true);setFeedback('这个账户没有返回可用的对话模型。');return}
+      setModel(body.models.some(m=>m.id===model)?model:body.models[0].id)
+      setManual(false);setFeedback('已获取 '+body.models.length+' 个模型')
+    }catch(e){if(!controller.signal.aborted)setFeedback(e instanceof Error?e.message:'无法连接模型目录。')}
+    finally{if(!controller.signal.aborted)setLoading(false)}
+  }
+  const title =
+    data.type === 'create'
+      ? '创建房间'
+      : data.type === 'join'
+        ? '加入房间'
+        : data.type === 'model'
+          ? '接入模型'
+          : confirmations[data.op || 'leave']?.[0]
+  useEffect(() => {
+    const el = ref.current
+    el?.showModal()
+    return () => {lookup.current?.abort();el?.close()}
+  }, [])
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (busy) return
+    let op: string = data.type,
+      fields: ApiFields = {}
+    if (op === 'create') fields = { name, size, ruleset:draftMode==='free'?'expansion':ruleset, draftMode, agentVision }
+    else if (op === 'join') fields = { name, code: code.trim().toUpperCase() }
+    else if (op === 'model') {
+      op = 'seat'
+      fields = {
+        index: data.index,
+        kind: 'model',
+        name,
+        provider,
+        model,
+        effort:selectedEffort,
+        endpoint: provider === 'custom' ? endpoint : undefined,
+        key,
+        limit: Number(limit),
+      }
+    } else if (op === 'confirm') {
+      op = data.op || 'leave'
+      fields = { index: data.index }
+      if (op === 'unseat') {
+        op = 'seat'
+        fields.kind = 'empty'
+      }
+    }
+    if (await run(op, fields)) {
+      setKey('')
+      close()
+    }
+  }
+  return (
+    <dialog
+      ref={ref}
+      className={
+        'ink-dialog ' + (data.type === 'hero' ? 'portrait-dialog' : data.type === 'player' ? 'player-dialog' : '')
+      }
+      onCancel={(e) => {
+        e.preventDefault()
+        if (!busy) close()
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !busy) close()
+      }}
+      aria-labelledby="dialog-title"
+    >
+      <div className="dialog-body">
+        <button
+          type="button"
+          className="dialog-x icon-btn"
+          onClick={close}
+          disabled={busy}
+          aria-label="关闭"
+        >
+          <Icon name="close" size={20} />
+        </button>
+        {data.type === 'player' ? (
+          <PlayerDetail room={room} seat={data.index ?? -1} />
+        ) : data.type === 'card' ? (
+          <CardDetail room={room} cardId={data.index ?? -1} catalogName={data.initial}
+            busy={busy} error={error} run={run} close={close} />
+        ) : data.type === 'hero' ? (
+          <HeroDetail index={data.index ?? 0} />
+        ) : (
+          <form onSubmit={submit}>
+            <div className="eyebrow">
+              <span />
+              {data.type === 'model'
+                ? '模型席位'
+                : data.type === 'confirm'
+                  ? '房间操作'
+                  : '经典身份场'}
+            </div>
+            <h2 id="dialog-title">{title}</h2>
+            {(data.type === 'join' || data.type === 'create') && (
+              <label className="field">
+                你的昵称
+                <input
+                  autoFocus
+                  required
+                  maxLength={24}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  autoComplete="nickname"
+                  placeholder="输入牌桌昵称"
+                />
+              </label>
+            )}
+            {data.type === 'join' && (
+              <label className="field">
+                房间号
+                <input
+                  className="code-entry"
+                  required
+                  minLength={6}
+                  maxLength={6}
+                  pattern="[A-Z2-9]{6}"
+                  value={code}
+                  onChange={(e) =>
+                    setCode(
+                      e.target.value.toUpperCase().replace(/[^A-Z2-9]/g, ''),
+                    )
+                  }
+                  placeholder="六位房号"
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+              </label>
+            )}
+            {data.type === 'create' && (
+              <label className="field">选将方式
+                <select aria-label="选将方式" value={draftMode} onChange={e=>setDraftMode(e.target.value as DraftMode)}>
+                  <option value="random">标准抽选</option><option value="free">全武将自由选将</option>
+                </select>
+                <small>{draftMode==='free'
+                  ? '开放标准与风、火、林、山、阴、雷全部 '+heroesForRuleset('expansion').length+' 将。主公先选，之后按座次锁定并公开，每将限一席。'
+                  : '从下方武将包抽取候选。主公先选，其余角色各从三名候选中选一位。'}</small>
+              </label>
+            )}
+            {data.type === 'create' && draftMode==='random' && (
+              <fieldset className="edition-select">
+                <legend>武将版本</legend>
+                {(['standard', 'expansion'] as const).map((edition) => (
+                  <label key={edition}>
+                    <input type="radio" name="ruleset" value={edition}
+                      checked={edition==='standard'?ruleset==='standard':ruleset!=='standard'} onChange={() => setRuleset(edition)} />
+                    <span><b>{edition === 'expansion' ? '神话再临扩展版' : '标准版'}</b>
+                      <small>{edition === 'expansion' ? '风、火、林、山、阴、雷' : '经典标准 25 将'}</small>
+                    </span>
+                  </label>
+                ))}
+                {ruleset!=='standard' && <label className="pack-choice">武将池
+                  <select aria-label="扩展武将池" value={ruleset} onChange={e=>setRuleset(e.target.value as Ruleset)}>
+                    <option value="expansion">标准＋全部六包</option>
+                    {Object.keys(expansionNames).map(k=><option key={k} value={k}>{'标准＋'+rulesetName(k as Ruleset)}</option>)}
+                  </select><small>{heroesForRuleset(ruleset).length} 将</small></label>}
+              </fieldset>
+            )}
+            {data.type === 'create' && (
+              <label className="field">模型记忆视角
+                <select aria-label="模型记忆视角" value={agentVision} onChange={e=>setAgentVision(e.target.value as 'seat'|'omniscient')}>
+                  <option value="seat">整局公开记录＋本席私有信息</option>
+                  <option value="omniscient">纯人机全知：所有席位身份、手牌和记录</option>
+                </select><small>有真人参赛时模型按各自席位获取整局记录。</small>
+              </label>
+            )}
+            {data.type === 'create' && (
+              <fieldset className="size-select">
+                <legend>参战人数</legend>
+                {[5, 6, 7, 8].map((i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    aria-pressed={i === size}
+                    className={i === size ? 'selected' : ''}
+                    onClick={() => setSize(i)}
+                  >
+                    {i} 人
+                  </button>
+                ))}
+              </fieldset>
+            )}
+            {data.type==='create'&&<IdentityComposition size={size}/>}
+            {data.type === 'model' && (
+              <>
+                <label className="field">
+                  模型平台
+                  <select
+                    value={provider}
+                    onChange={(e) => {
+                      setProvider(e.target.value)
+                      clearModels()
+                      setEffort(defaultEffort(e.target.value))
+                      setModel(defaults[e.target.value])
+                      setKey('')
+                      setEndpoint('')
+                    }}
+                  >
+                    {Object.entries(providers).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {provider === 'custom' && (
+                  <label className="field">
+                    API 地址
+                    <input
+                      required
+                      type="url"
+                      placeholder="https://example.com/v1"
+                      value={endpoint}
+                      onChange={(e) => setEndpoint(e.target.value)}
+                    />
+                  </label>
+                )}
+                <label className="field">API Key
+                  <input type="password" required autoComplete="off" value={key} maxLength={4096}
+                    onChange={e=>{setKey(e.target.value);clearModels()}} placeholder="输入此平台的 API Key"/>
+                </label>
+                {provider!=='custom' && <div className="model-lookup">
+                  <button type="button" disabled={!key.trim()||loading} onClick={fetchModels}>{loading?'获取中…':'获取可用模型'}</button>
+                  {models.length>0 && <button type="button" onClick={()=>{if(manual&&!models.some(m=>m.id===model))setModel(models[0].id);setManual(!manual)}}>{manual?'从列表选择':'手动输入 ID'}</button>}
+                  <span role="status">{feedback}</span>
+                </div>}
+                <div className="dual-fields">
+                  <label className="field">
+                    模型 ID
+                    {!manual&&models.length>0 ? <select aria-label="模型 ID" value={model} onChange={e=>setModel(e.target.value)}>
+                      {models.map(m=><option value={m.id} key={m.id}>{m.name===m.id?m.id:m.name+' · '+m.id}</option>)}
+                    </select> : <input
+                      required
+                      value={model}
+                      maxLength={150}
+                      onChange={(e) => setModel(e.target.value)}
+                      spellCheck={false}
+                    />}
+                  </label>
+                  <label className="field">
+                    本局调用上限
+                    <input
+                      required
+                      type="number"
+                      min={room?.phase === 'playing' ? (s?.calls || 0) + 1 : 1}
+                      max={10000}
+                      value={limit}
+                      onChange={(e) => setLimit(e.target.value)}
+                    />
+                  </label>
+                </div>
+                <label className="field">思考强度
+                  <select aria-label="思考强度" value={selectedEffort} disabled={levels.length<2} onChange={e=>setEffort(e.target.value as Effort)}>
+                    {levels.map(level=><option key={level} value={level}>{effortLabels[level]}</option>)}
+                  </select>
+                  {levels.length<2&&<small>此模型使用平台默认设置。</small>}
+                </label>
+                <label className="field">
+                  席位名称 <small>可选</small>
+                  <input
+                    maxLength={24}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    disabled={room?.phase === 'playing'}
+                    placeholder={model || '模型昵称'}
+                  />
+                </label>
+                <p className="form-hint">
+                  出牌请求包含该席可见的身份、手牌和合法动作。桌聊回复单独请求，只提供公开信息。两者都计入调用上限，由你的 API 账户计费。
+                </p>
+              </>
+            )}
+            {data.type === 'confirm' && (
+              <p className="confirm-message">
+                {confirmations[data.op || 'leave'][1]}
+              </p>
+            )}
+            {error && (
+              <p role="alert" className="form-error">
+                {error}
+              </p>
+            )}
+            <button
+              type="submit"
+              className="btn primary submit-btn"
+              disabled={busy}
+            >
+              <Icon
+                name={
+                  data.type === 'create'
+                    ? 'plus'
+                    : data.type === 'model'
+                      ? 'chip'
+                      : data.type === 'join'
+                        ? 'enter'
+                        : 'check'
+                }
+                size={17}
+              />
+              {busy
+                ? '处理中…'
+                : data.type === 'confirm'
+                  ? confirmations[data.op || 'leave'][2]
+                  : title}
+            </button>
+          </form>
+        )}
+      </div>
+    </dialog>
+  )
+}

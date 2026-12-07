@@ -1,0 +1,211 @@
+import {createGame,act,applyCardBatch,arrangeStargaze,getDecision,view,type Game} from "../game/engine";
+import {currentStargaze,humanDecision} from "../game/skill-ui";
+import {validRuleset,type Ruleset} from '../game/catalog';
+import {roleCounts,type DraftMode} from '../game/room-rules';
+import {fail,presets,endpointURL,seal,seatKeyScope,type ModelSeat,type ModelResult} from "./models";
+import {defaultEffort,isEffort,knownEfforts,modelWaitMs} from "../lib/model-config";
+
+import type {MatchMemory} from '../game/match-memory';
+import type {ChatMessage} from '../lib/table-chat';
+import {publicEmotes,type EmoteFeed} from './emotes'
+import {publicChatMessages} from '../lib/public-speech';
+import {ambientAfterDeal,chatStatuses,invalidateChat,type ChatJob} from './chat-queue';
+import {chatMembers,sendChat,type ChatReceipt} from './chat';
+import { fillModelSeats } from './fill-model-seats';
+
+export interface Seat { chatGeneration?:string; kind:"empty"|"human"|"model"; name:string; owner:string; ai?:ModelSeat; }
+export interface Room {
+ emoteFeed?:EmoteFeed;
+ chatJobs?:ChatJob[]; chatCursor?:number; nextChatAt?:Record<number,number>; chatAmbient?:'armed'|'done';
+ chat?: ChatMessage[]; chatReceipts?:Record<string,ChatReceipt>; lobbyHistory?:MatchMemory;
+ agentVision?:'seat'|'omniscient';
+ ruleset?:Ruleset;
+ draftMode?:DraftMode;
+ code:string; size:number; host:string; members:Record<string,string>; seats:Seat[];
+ phase:"lobby"|"playing"|"ended"|"closed"; game:Game|null; paused:string|null; blocked:number|null;
+ lease:{id:string;decision:string;until:number;deadline?:number;reply?:ModelResult}|null; retry:string|null; watch:number; notice:string;
+ timer?:{id:string;expires:number}|null;
+}
+export type Data=Record<string,unknown>;
+export function str(value:unknown,max=48){return typeof value==="string"?value.trim().slice(0,max):"";}
+export function integer(value:unknown,min:number,max:number,msg:string) {
+ if(typeof value!=="number"||!Number.isInteger(value)||value<min||value>max)fail(msg);
+ return value;
+}
+function blank():Seat{return {kind:"empty",name:"",owner:""};}
+export const pure=(r:Room)=>r.seats.every(s=>s.kind==="model");
+export function makeRoom(code:string,uid:string,data:Data,now:number):Room {
+ const name=str(data.name,24)||"房主";const size=integer(data.size,5,8,"请选择 5 至 8 人桌。");
+ const ruleset=data.ruleset??'standard';
+ if(!validRuleset(ruleset))fail('未知的武将包。');
+ const draftMode=data.draftMode??'random';
+ if(draftMode!=='free'&&draftMode!=='random')fail('未知的选将方式。');
+ const agentVision=data.agentVision??'seat';if(agentVision!=='seat'&&agentVision!=='omniscient')fail('未知的模型视角。');
+ return {code,size,ruleset:draftMode==='free'?'expansion':ruleset,draftMode,agentVision,host:uid,members:{[uid]:name},seats:Array.from({length:size},blank),phase:"lobby",game:null,paused:null,blocked:null,lease:null,retry:null,watch:now,notice:""};
+}
+export function project(r:Room,uid:string,as:unknown,now=Date.now()) {
+ const pureAI=pure(r);
+ const owned=r.seats.findIndex(s=>s.kind==="human"&&s.owner===uid);
+ const spectatorView=pureAI&&typeof as==="number"&&Number.isInteger(as)&&as>=0&&as<r.size?as:null;
+ const seeAll=pureAI&&as==="all"; const pov=owned>=0?owned:spectatorView;
+ const d=r.game?getDecision(r.game):null;
+ // Stargaze options contain private deck faces, even when the observer can see players' hands.
+ const privateDeck=!!r.game&&(!!currentStargaze(r.game)||!!r.game.decision?.privateToActor||['七星','大雾','狂风','攻心','化身','新生','审时','魄袭','鸿举','征荣'].includes(r.game.decision?.skillContext?.skill??''));
+ const visibleDecision=d&&r.game&&d.seat===owned?humanDecision(r.game,d):
+   d&&(seeAll||d.seat===pov)&&!privateDeck&&!d.options.some(o=>o.targetSeat!==undefined)?d:null;
+ const rawDecision=r.game?.decision;
+ const privateResponse=rawDecision?.privateResponse??rawDecision?.options.some(option=>option.next.some(
+   step=>step.k==='payResponse'&&(step.req?.name==='无懈可击'||step.req?.name==='桃')
+ ));
+ const hiddenResponse=!!(d&&privateResponse&&!seeAll&&d.seat!==pov);
+ const pendingSeat=d&&!hiddenResponse?d.seat:null;
+ // During a private response, polling permission must not identify which seat holds a playable card.
+ const modelPending=!!(d&&r.phase==='playing'&&!r.paused&&(
+   hiddenResponse?r.seats.some(s=>s.kind==='model'):r.seats[d.seat]?.kind==='model'
+ ));
+ return {code:r.code,size:r.size,roleCounts:roleCounts(r.size),draftMode:r.draftMode??'random',agentVision:r.agentVision??'seat',ruleset:r.ruleset??'standard',host:r.host===uid,me:r.members[uid]??"",phase:r.phase,pureAI,paused:r.paused,notice:r.notice,blockedSeat:r.blocked,
+   chat:publicChatMessages(r.chat??[]),chatMembers:chatMembers(r),...chatStatuses(r),emotes:publicEmotes(r,now),
+   decisionDeadline:r.paused||hiddenResponse?null:r.timer?.expires??null,serverNow:now,
+   seats:r.seats.map((s,index)=>({index,kind:s.kind,name:s.name,ownerName:r.members[s.owner]??"",mine:s.owner===uid,provider:s.ai?.provider,model:s.ai?.model,effort:s.ai?(s.ai.effort??defaultEffort(s.ai.provider)):undefined,limit:s.ai?.limit,
+     ...(s.ai&&(r.phase!=='playing'||s.owner===uid||seeAll||spectatorView===index)?{calls:s.ai.calls}:{})})),
+   game:r.game?view(r.game,pov,seeAll):null,pendingSeat,modelPending,decision:visibleDecision};
+}
+export function modelScope(r:Room,i:number){return seatKeyScope(r.code,i,r.seats[i].owner);}
+export function syncTimer(r:Room,now:number){
+ const d=r.game?.decision;
+ if(r.phase!=='playing'||r.paused||!d){
+   const changed=!!r.timer;r.timer=null;return changed;
+ }
+ if(r.timer?.id===d.id)return false;
+ const ai=r.seats[d.seat].ai;
+ const deadline=r.lease?.decision===d.id?r.lease.deadline:undefined;
+ const freePick=r.game?.draftMode==='free'&&r.game.phase==='选将'&&d.options[0]?.id.startsWith('hero:');
+ r.timer={id:d.id,expires:deadline??now+(ai?modelWaitMs(ai.effort,ai.provider):freePick?120000:45000)};
+ return true;
+}
+export function endIfWon(r:Room){
+ if(r.game?.winner){
+   invalidateChat(r,'牌局已结束。');r.phase="ended";r.paused=null;r.blocked=null;r.lease=null;r.retry=null;
+   for(const seat of r.seats)if(seat.ai)seat.ai.cipher="";
+ }
+}
+export function defaultOption(d:NonNullable<ReturnType<typeof getDecision>>){
+ for(const id of ['pass','end','done','confirm','cancel']){
+   if(d.options.some(o=>o.id===id))return id;
+ }
+ return (d.options.find(o=>/^(?:放弃|跳过|不发动|结束出牌|取消|不使用|不打出|不响应)/.test(o.label))??d.options[0]).id;
+}
+export function resetLease(r:Room){r.lease=null;r.retry=null;}
+export function advance(r:Room,seat:number,id:string,choice:string){
+ if(!r.game)fail("牌局尚未开始。");
+ const decision=getDecision(r.game);
+ if(!decision||decision.seat!==seat||decision.id!==id||!decision.options.some(o=>o.id===choice))fail("选择已过期，请刷新牌桌。",409);
+ r.game=act(r.game,seat,id,choice);resetLease(r);endIfWon(r);ambientAfterDeal(r);
+}
+export function advanceBatch(r:Room,seat:number,id:string,ids:unknown):boolean{
+ const game=r.game&&applyCardBatch(r.game,seat,id,ids);
+ if(!game)return false;
+ r.game=game;resetLease(r);endIfWon(r);ambientAfterDeal(r);return true;
+}
+export async function change(r:Room,uid:string,b:Data,master:string,now:number){
+ const op=b.op;
+ if(op==="join"){
+   if(r.phase==="closed")fail("房间已关闭。",410);
+   if(!r.members[uid]&&Object.keys(r.members).length>=100)fail("观战席已满。");
+   r.members[uid]=str(b.name,24)||r.members[uid]||"访客";return;
+ }
+ if(!r.members[uid])fail("请先输入昵称加入房间。",403);
+ if(r.phase==="closed")fail("房间已关闭。",410);
+ const host=r.host===uid;
+ if(op==='fillModels'){
+   const source=integer(b.index,0,r.size-1,'无效座位。');
+   await fillModelSeats(r,uid,source,master);return;
+ }
+ if(op==="chat"){sendChat(r,uid,b.text,b.clientId,now);return;}
+ if(op==="close"){
+   if(!host)fail("仅房主可关闭房间。",403);
+   for(const s of r.seats)if(s.ai)s.ai.cipher="";
+   invalidateChat(r,'房间已关闭。');r.phase="closed";r.game=null;r.lease=null;return;
+ }
+ if(op==="leave"){
+   if(r.phase==="lobby"){
+     for(let i=0;i<r.size;i++)if(r.seats[i].owner===uid){invalidateChat(r,'提供者已离席。',i);r.seats[i]=blank();}
+     delete r.members[uid];if(r.chatReceipts)delete r.chatReceipts[uid];
+     if(host){r.host=Object.keys(r.members)[0]??"";if(!r.host)r.phase="closed";}
+   }
+   return;
+ }
+ if(op==="seat"||op==="revoke"){
+   const i=integer(b.index,0,r.size-1,"无效座位。"), seat=r.seats[i];
+   if(op==="revoke"){
+     if(seat.owner!==uid||!seat.ai)fail("只能撤销自己提供的模型。",403);
+     invalidateChat(r,'模型凭据已撤销。',i);
+     if(r.phase==="lobby")r.seats[i]=blank();
+     else{seat.ai.cipher="";r.paused="模型凭据已撤销，等待提供者重新连接。";r.blocked=i;resetLease(r);}
+     return;
+   }
+   const replace=r.phase==="playing"&&r.paused&&r.blocked===i&&seat.owner===uid&&seat.kind==="model"&&b.kind==="model";
+   if(r.phase!=="lobby"&&!replace)fail("开局后已锁定座位。",409);
+   if(seat.kind!=="empty"&&seat.owner!==uid)fail("此座位属于另一名玩家。",403);
+   if(b.kind==="empty"){invalidateChat(r,"模型已离席。",i);r.seats[i]=blank();return;}
+   if(b.kind==="human"){
+      if(r.seats.some((s,idx)=>idx!==i&&s.owner===uid&&s.kind==="human"))fail("每人可亲自坐一个座位。",409);
+      invalidateChat(r,"模型席位已更换。",i);r.seats[i]={kind:"human",owner:uid,name:r.members[uid]};return;
+   }
+   if(b.kind!=="model")fail("请选择座位类型。");
+   const provider=str(b.provider);const preset=Object.hasOwn(presets,provider)?presets[provider]:null;
+   if(!preset&&provider!=="custom")fail("请选择模型平台。");
+   const base=preset?.url??str(b.endpoint,512);
+   const endpoint=endpointURL(base);
+   const model=str(b.model,150)||preset?.model||"";
+   const effort=b.effort??defaultEffort(provider);
+   if(!isEffort(effort))fail('无效的思考强度。');
+   if((provider==='openai'||provider==='gemini'||provider==='custom')&&!knownEfforts(provider,model).includes(effort))fail('当前模型不支持所选思考强度。');
+   const key=typeof b.key==="string"?b.key.trim():"";
+   if(!model||!key||key.length>4096)fail("请填写模型名称和有效的 API Key。");
+   const calls=replace?(seat.ai?.calls??0):0;
+   const limit=integer(b.limit??160,1,10000,"调用上限须为 1 至 10000 的整数。");
+   if(limit<=calls)fail("调用上限须高于已使用次数。");
+   const cipher=await seal(master,seatKeyScope(r.code,i,uid),key);
+   invalidateChat(r,"模型席位已重新配置。",i);r.seats[i]={kind:"model",owner:uid,name:replace?seat.name:str(b.name,24)||model.slice(0,24),ai:{provider,endpoint,model,effort,cipher,calls,limit}};
+   if(replace){r.paused=null;r.blocked=null;r.watch=now;resetLease(r);}
+   return;
+ }
+ if(op==="start"){
+   if(!host)fail("仅房主可开局。",403);
+   if(r.phase!=="lobby"||r.seats.some(s=>s.kind==="empty"))fail("请先坐满所选人数。",409);
+   r.game=createGame(r.seats.map(s=>s.name),undefined,r.ruleset??'standard',r.draftMode??'random');if(r.lobbyHistory&&r.game.memory){
+     r.game.memory.archived=r.lobbyHistory.archived;
+     r.game.memory.rows.unshift(...r.lobbyHistory.rows);delete r.lobbyHistory;
+   }
+   if(pure(r))r.chatAmbient='armed';
+   r.phase="playing";r.watch=now;return;
+ }
+ if(op==="resume"){
+   if(r.phase!=="playing")fail("当前没有进行中的对局。");
+   if(r.blocked!==null){
+      const s=r.seats[r.blocked];if(s.owner!==uid)fail("请模型提供者恢复自己的席位。",403);
+      if(!s.ai?.cipher||s.ai.calls>=s.ai.limit)fail("请先为该座位重新配置凭据或提高上限。");
+   }
+   r.paused=null;r.blocked=null;r.watch=now;return;
+ }
+ if(op==="act"){
+   if(!r.game||r.phase!=="playing"||r.paused)fail("牌局尚未开始或已暂停。",409);
+   const i=r.seats.findIndex(s=>s.kind==="human"&&s.owner===uid);
+   if(i<0)fail("观战席无法为玩家出牌。",403);
+   if(b.optionId==='cards-batch'){
+     let ids:unknown=b.cardIds;
+     if(typeof ids==='string'){try{ids=JSON.parse(ids)}catch{fail('选牌格式无效。')}}
+     if(!advanceBatch(r,i,str(b.decisionId,100),ids))fail('选牌已过期或不符合本次牌数、牌区及花色要求。',409);
+     return;
+   }
+   if(b.optionId==='stargaze-layout'){
+     let layout:unknown;
+     try{layout=JSON.parse(str(b.layout,500));}catch{fail('观星排列格式无效。');}
+     if(!arrangeStargaze(r.game,i,str(b.decisionId,100),layout))fail('观星选择已失效或牌序无效。',409);
+     resetLease(r);endIfWon(r);return;
+   }
+   advance(r,i,str(b.decisionId,100),str(b.optionId,300));return;
+ }
+ fail("未知的牌桌操作。",400);
+}

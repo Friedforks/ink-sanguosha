@@ -1,0 +1,278 @@
+import { seatStatus } from './seat-status';
+import {rememberDecision,describeCard} from './match-memory';
+import {campStart,handleGodThunder} from './expansions/thunder-gods';
+import {handlePicks} from './expansions/picks';
+import {beforeThunder,handleThunder} from './expansions/thunder';
+import { deck, heroesForRuleset, type Ruleset } from './catalog';
+import { roleCounts, roleDeck, type DraftMode } from './room-rules';
+import {batchOption,cardBatch,validBatch} from './multi-cards';
+import { handleCard } from './cards';
+import {handleShadow} from './expansions/shadow';
+import {handleMountainGod} from './expansions/mountain-gods';
+import {handleMountain,mountainPhase} from './expansions/mountain';
+import {handleWind,wounds} from './expansions/wind';
+import {handleShadowGod} from './expansions/shadow-gods';
+import {handleFire} from './fire';
+import {handleMilitary} from './military';
+import {handleFireForestGod} from './expansions/fire-forest-gods';
+import {handleForest} from './forest';
+import { finalReport, newMatchStats } from './match-report';
+import { handleGeneral } from './generals';
+import { handlePhase } from './phases';
+import { handleReaction } from './reactions';
+import { closePlay, snapshot, startTarget, targetResult } from './resolution';
+import {moveToHand, discard, draw, emit, log, opt, order, push, remove, shuffled, skillChanges } from './shared';
+import type { Game, Player, Task } from './types';
+import { currentStargaze, validStargaze, type DecisionView } from './skill-ui';
+export type { Game } from './types';
+
+export function createGame(names: string[], seed?: number,ruleset:Ruleset='standard',draftMode:DraftMode='random'): Game {
+  const identities = roleDeck(names.length);
+  const g: Game = {
+    players: [], cards: deck.map((c,i)=>({...c,id:i})), pile: [], discard: [], table: [], stack: [],
+    memory:{start:'deal',archived:0,rows:[]},ruleset:draftMode==='free'?'expansion':ruleset,draftMode, active: 0, phase:'选将', round:0, turns:0, turn:{}, counter:0,
+    rng: ((seed ?? 1) >>> 0) || 0x9e3779b9, secureRandom:seed===undefined,
+    log:[], winner:null, decision:null, lastCard:null, stats:newMatchStats(names.length,null),
+  };
+  const roles = shuffled(g,identities);
+  g.players=names.map((name,i):Player=>({
+    name, hero:'', faction:'', gender:'', hp:0, maxHp:0, alive:true, role:roles[i],
+    hand:[],equip:[],judge:[],flags:{},
+  }));
+  g.pile=shuffled(g,g.cards.map(c=>c.id));
+  const lord = roles.indexOf('主公');
+  g.active=lord;
+  log(g,g.players[lord].name+' 担任主公，开始选将。');
+  push(g,...order(g,lord).map(seat=>({k:'draft',seat})),{k:'deal'},{k:'startTurn',seat:lord});
+  return settle(g);
+}
+
+function common(g: Game,t: Task): boolean {
+  switch(t.k) {
+    case 'useTargetStart':startTarget(g,t.playId,t.targetKey);break;
+    case 'useTargetResult': {
+      const dead=t.to!==undefined && !g.players[t.to]?.alive;
+      targetResult(g,t.playId,t.targetKey,dead?'skipped':t.result,dead?'目标已阵亡':t.label);break;
+    }
+    case 'useFinish':closePlay(g,t.playId);break;
+    case 'draft': {
+      const free=heroesForRuleset(g.ruleset).filter(h=>!g.players.some(p=>p.hero===h.name));
+      let pool=free;
+      if(g.draftMode!=='free'){
+        if(g.players[t.seat].role==='主公'){
+          const lordSkill=(h:typeof free[number])=>h.skills.some(skill=>skill.description.includes('主公技'));
+          pool=[...free.filter(lordSkill),...shuffled(g,free.filter(h=>!lordSkill(h))).slice(0,2)];
+        }else pool=free.filter(h=>(g.players[t.seat].flags.draft as string[]).includes(h.name));
+      }
+      g.decision={id:String(++g.counter),seat:t.seat,prompt:'选择你的武将',options:pool.map(h=>opt('hero:'+h.name,h.name,{k:'pickHero',seat:t.seat,hero:h.name}))};
+      break;
+    }
+    case 'pickHero': {
+      const heroes=heroesForRuleset(g.ruleset),p=g.players[t.seat],h=heroes.find(v=>v.name===t.hero)!;
+      p.hero=h.name; p.faction=h.faction; p.gender=h.gender;
+      p.hp=p.maxHp=h.hp+(p.role==='主公'?1:0);
+      if(h.name==='神甘宁')p.hp-=3;
+      if(h.faction==='神')push(g,{k:'divineFaction',seat:t.seat});
+      if (p.role==='主公') {
+        log(g,p.name+' 以 '+p.hero+' 出任主公。');
+        if(g.draftMode==='free')break;
+        const pool=shuffled(g,heroes.filter(v=>v.name!==h.name));
+        for(const i of order(g,t.seat+1).filter(i=>i!==t.seat))
+          g.players[i].flags.draft=pool.splice(0,3).map(v=>v.name);
+      } else if(g.draftMode==='free')log(g,p.name+' 锁定了 '+p.hero+'。');
+      else delete p.flags.draft;
+      break;
+    }
+    case 'divineFaction':
+      g.decision={id:String(++g.counter),seat:t.seat,prompt:'神将 · 选择本局势力',options:['魏','蜀','吴','群'].map(faction=>opt('faction:'+faction,faction,{k:'setFaction',seat:t.seat,faction}))};break;
+    case 'setFaction': g.players[t.seat].faction=t.faction;break;
+    case 'deal':
+      if(g.draftMode==='free')g.phase='发牌阶段';
+      for(const p of g.players)if(p.hero==='神刘备')p.flags.chained=true;
+      campStart(g);
+      for (const i of order(g,g.active)) { log(g,g.players[i].name+' 选择了 '+g.players[i].hero+'。'); draw(g,i,4); }
+      for(const seat of order(g,g.active).reverse()){
+        if(g.players[seat].hero==='神吕布')g.players[seat].flags.rage=2;
+        if(g.players[seat].hero==='神诸葛亮')push(g,{k:'godsFirstStars',seat});
+      }
+      for(const seat of order(g,g.active).reverse()){
+        if(g.players[seat].hero==='陆绩')g.players[seat].flags.oranges=3;
+        if(g.players[seat].hero==='卢植')push(g,{k:'draw',seat,n:1},{k:'shadowRen',seat});
+      }
+      for(const seat of order(g,g.active).reverse())if(g.players[seat].hero==='左慈')push(g,{k:'mountFirstAvatar',seat});
+      break;
+    case 'finishCard':
+      if (g.table.includes(t.card)) discard(g,t.card);
+      break;
+    case 'draw':
+      if (g.players[t.seat]?.alive) draw(g,t.seat,t.n);
+      break;
+    case 'discard':
+      for(const id of t.cards ?? [t.card]) discard(g,id);
+      break;
+    case 'moveHand':
+      if(g.players[t.to]?.alive) {
+        for(const id of t.cards ?? [t.card]) {moveToHand(g,t.to,id);}
+      }
+      break;
+    case 'heal': {
+      const p=g.players[t.to];
+      if (p?.alive && p.hp<p.maxHp) {
+        const n=Math.min(t.n,p.maxHp-p.hp);
+        p.hp+=n; log(g,p.name+' 回复 '+n+' 点体力（'+p.hp+'/'+p.maxHp+'）。');
+        if(wounds(g,t.to).length)push(g,{k:'windRecoverWound',seat:t.to,n});
+        emit(g,{type:'heal',label:'回复体力',from:t.from??undefined,to:t.to,amount:n});
+        targetResult(g,t.playId,t.targetKey,'resolved','回复'+n+'点体力',t.to);
+      }else if(p?.alive)targetResult(g,t.playId,t.targetKey,'resolved','体力已满',t.to);
+      break;
+    }
+    case 'lianying': case 'lostEquip': {
+      if (!g.players[t.seat].alive) break;
+      const name=t.k==='lianying'?'连营':'枭姬',n=t.k==='lianying'?1:2;
+      g.decision={id:String(++g.counter),seat:t.seat,prompt:'是否发动'+name+'摸'+n+'张牌？',
+        skillContext:{skill:name},
+        options:[opt('invoke','发动'+name,{k:'skillEvent',seat:t.seat,name},{k:'draw',seat:t.seat,n}),opt('pass','放弃发动')]};
+      break;
+    }
+    case 'skillEvent': emit(g,{type:'skill',from:t.seat,to:t.to,label:t.name}); break;
+    case 'message': log(g,t.text); break;
+    default:return false;
+  }
+  return true;
+}
+
+/** Drain only automatic tasks. The complete paused stack survives JSON storage and reconnects. */
+export function settle(g: Game): Game {
+  let n=0;
+  while (!g.winner && !g.decision && g.stack.length) {
+    if (++n>5000) throw new Error('规则结算未收束');
+    const t=g.stack.pop()!;
+    if(handleGodThunder(g,t)||beforeThunder(g,t)||handleThunder(g,t)||handlePicks(g,t))continue;
+    if(mountainPhase(g,t)||handleMountain(g,t)||handleShadow(g,t)||handleMountainGod(g,t))continue;
+    if (!(common(g,t)||handlePhase(g,t)||handleReaction(g,t)||handleGeneral(g,t)||handleCard(g,t)||handleFire(g,t)||handleMilitary(g,t)||handleForest(g,t)||handleFireForestGod(g,t))) {
+      if(!handleWind(g,t)&&!handleShadowGod(g,t))throw new Error('未知结算 '+t.k);
+    }
+  }
+  if(g.winner) {
+    while(g.resolutionStack?.length)closePlay(g,g.resolutionStack.at(-1)!.id,true);
+    g.stack=[];g.decision=null;g.phase='已结束';
+  }
+  return g;
+}
+
+export function getDecision(g: Game):DecisionView|null {
+  const d=g.decision;
+  return d ? {id:d.id,seat:d.seat,prompt:d.prompt,options:d.options.map(({id,label})=>{
+    const match=/^(?:seat|target):(\d+)$/.exec(id);
+    return match?{id,label,targetSeat:Number(match[1])}:{id,label};
+  })} : null;
+}
+
+/** Commit a human's complete drag-and-drop arrangement in one decision and one storage transaction. */
+export function arrangeStargaze(g:Game,seat:number,decisionId:string,layout:unknown):boolean {
+  const d=g.decision;
+  if(g.winner||!d||d.seat!==seat||d.id!==decisionId)return false;
+  const current=currentStargaze(g);
+  if(!current||!validStargaze(current,layout))return false;
+  rememberDecision(g,seat,'观星 · 堆顶 '+layout.top.map(id=>describeCard(g,id)).join('、')+' / 堆底 '+layout.bottom.map(id=>describeCard(g,id)).join('、'),[...current.top,...current.bottom]);
+  g.decision=null;
+  push(g,{k:'arrange',seat,ids:[],top:[...layout.top],bottom:[...layout.bottom]});
+  settle(g);
+  return true;
+}
+
+export function act(g:Game,seat:number,decisionId:string,optionId:string):Game {
+  const d=g.decision;
+  if (!d || d.seat!==seat || d.id!==decisionId || g.winner) throw new Error('选择已过期或未轮到该座位');
+  const choice=d.options.find(o=>o.id===optionId);
+  if(!choice) throw new Error('当前选择无效');
+  const stars=currentStargaze(g);
+  rememberDecision(g,seat,choice.label,stars?[...stars.top,...stars.bottom]:[]);
+  g.decision=null;
+  push(g,...choice.next);
+  return settle(g);
+}
+
+/** Validate the complete selection before touching the live board. An interrupt can pause the queued effect. */
+export function applyCardBatch(g:Game,seat:number,decisionId:string,ids:unknown):Game|null {
+  const current=g.decision;
+  if(g.winner||!current||current.id!==decisionId||current.seat!==seat)return null;
+  const batch=cardBatch(g);
+  if(!batch||!validBatch(batch.ui,ids))return null;
+  const next=structuredClone(g),t=batch.task,kind=batch.kind;
+  const selected=(group:string)=>ids.filter(id=>batch.ui.cards.find(c=>c.id===id)?.group===group);
+  let task:Task|undefined;
+  if(kind==='cardExtract'){
+    const first=ids[0]<0?current.options.find(o=>o.id==='hand'):batchOption(next,ids[0]);
+    if(!first)return null;
+    task={...first.next[0],batchRest:ids.slice(1)};
+  }else if(kind==='discardOne'||kind==='packDiscardOne'||kind==='packAdjust'){
+    task={...batchOption(next,ids[0])!.next[0],batchRest:ids.slice(1)};
+  }else if(kind==='stars'){
+    task={...t,k:'godsSwapApply',give:[...t.give.slice(0,-1),...selected('手牌')],take:[...t.take,...selected('星')]};
+  }else if(kind==='rong'){
+    task={k:'tSwapRong',seat,used:t.used,batchPairs:selected('荣').map((id,i)=>[id,selected('手牌')[i]])};
+  }else if(kind==='yijiWho'){
+    task={...t,cards:ids};
+  }else if(kind==='godsWeather'){
+    task={...t,ids:[...t.ids.slice(0,-1),...ids],batch:true,paying:false};
+  }
+  if(task){
+    rememberDecision(next,seat,batch.ui.label+' '+ids.map(id=>id<0?'随机手牌':describeCard(next,id)).join('、'),ids.filter(id=>id>=0));
+    next.decision=null;push(next,task);
+    return settle(next);
+  }
+  for(const id of ids){
+    const d=next.decision;
+    const option=batchOption(next,id);
+    if(!d||d.seat!==seat||!option)return null;
+    const step=option.next[0];
+    if(step.k!==kind&&!(kind==='fireArrows'&&step.k==='cardSelect'&&step.conversion==='乱击')&&
+      !(kind==='cardSpear'&&step.k==='cardSelect'&&option.id.startsWith('spear:')))return null;
+    act(next,seat,d.id,option.id);
+  }
+  // Some costs have a separate "done" after selecting a subset. Only consume that exact continuation.
+  const done=next.decision?.options.find(o=>o.id==='done')?.next[0];
+  if(next.decision?.seat===seat&&((kind==='genBuild'&&t.s==='制衡'&&done?.k==='genBuild'&&done.s==='制衡'&&done.paid)
+    ||(kind==='tStored'&&done?.k==='tReserveNotify')))act(next,seat,next.decision.id,'done');
+  return next;
+}
+
+export function view(g:Game,seat:number|null,omniscient=false) {
+  const resolution=g.resolutionStack?.at(-1)??g.lastResolution;
+  return {
+    ruleset:g.ruleset??'standard',draftMode:g.draftMode??'random',roleCounts:roleCounts(g.players.length),active:g.active, phase:g.phase, round:g.round, log:[...g.log],winner:g.winner,
+    events:(g.events??[]).map(e=>({...e,...(e.targets?{targets:[...e.targets]}:{}),...(e.order?{order:[...e.order]}:{})})),
+    reveals:(g.reveals??[]).map(row=>({...row,cards:row.cards.map(card=>({...card})),...(row.captions?{captions:[...row.captions]}:{})})),
+    ...(g.winner?{report:finalReport(g)}:{}),
+    resolution:resolution?snapshot(resolution):null,resolutionStack:(g.resolutionStack??[]).map(snapshot),
+    deckCount:g.pile.length,discardCount:g.discard.length,lastCard:g.lastCard==null?null:{...g.cards[g.lastCard]},
+    lastPlay:g.lastPlay?{...g.lastPlay,targets:[...g.lastPlay.targets]}:null,
+    players:g.players.map((p,i)=>{
+      const self=i===seat, known=omniscient||self||!!g.winner;
+      const status=seatStatus(g,i,known);
+      const showHero=g.phase!=='选将'||known||p.role==='主公'||g.draftMode==='free';
+      const concealedFaction=g.phase==='选将'&&g.draftMode==='free'&&!known&&p.hero;
+      return {
+        seat:i,name:p.name,hero:showHero?p.hero:'',faction:concealedFaction?heroesForRuleset(g.ruleset).find(h=>h.name===p.hero)!.faction:showHero?p.faction:'',gender:showHero?p.gender:'',
+        ...(p.flags.flipped?{flipped:true}:{}),...(p.flags.chained?{chained:true}:{}),
+        ...(typeof p.flags.rage==='number'?{rage:Number(p.flags.rage)}:{}),...(p.flags.stars?{starCount:p.flags.stars.length}:{}),
+        ...(p.flags.fogFrom?.length?{fog:true}:{}),...(p.flags.galeFrom?.length?{gale:true}:{}),
+        ...(wounds(g,i).length?{wounds:wounds(g,i).map(id=>({...g.cards[id]}))}:{}),
+        ...(p.flags.nightmare?{nightmare:p.flags.nightmare}:{}),
+        ...(p.flags.silenced?{silenced:true}:{}),
+        ...(showHero?skillChanges(g,i):{}),
+        ...(status.length?{skillState:status}:{}),
+        ...(p.flags.army?{army:p.flags.army}:{}),
+        hp:showHero?p.hp:0,maxHp:showHero?p.maxHp:0,alive:p.alive,handCount:p.hand.length,
+        ...(known||!p.alive||p.role==='主公'?{role:p.role}:{}),
+        ...(known?{hand:p.hand.map(id=>({...g.cards[id]}))}:{}),
+        equip:p.equip.map(id=>({...g.cards[id]})),
+        judge:p.judge.map(id=>{
+          const card=g.cards[id], delayed=p.flags.delayedAs?.[id];
+          return {...card,...(delayed&&delayed!==card.name?{name:delayed,printedName:card.name}:{})};
+        }),
+      };
+    }),
+  };
+}

@@ -1,0 +1,69 @@
+.illustrated-deck {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(145px, 100%), 1fr));
+  gap: clamp(10px, 1.5vw, 20px);
+  align-items: start;
+}
+.gallery-card {
+  display: block;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  aspect-ratio: 2 / 3;
+  width: 100%;
+  padding: 0;
+  background: #35372d;
+  border: 1px solid #423b2e;
+  border-radius: 5px;
+  box-shadow: 0 3px 8px #211e1624;
+  color: #fff5da;
+  text-align: left;
+  transition:
+    transform 0.18s,
+    box-shadow 0.18s;
+}
+.gallery-card::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 4px;
+  border: 1px solid #ddc79a96;
+  border-radius: 2px;
+  pointer-events: none;
+}
+.gallery-caption {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 28% 10% 8%;
+  background: linear-gradient(transparent, #18170fdd 69%, #18170ff8);
+  text-shadow: 0 1px 2px #15110e;
+}
+.gallery-caption small {
+  color: #f6d4a7;
+  font-size: 0.77rem;
+}
+.gallery-caption strong {
+  font: 700 clamp(1.1rem, 1.7vw, 1.55rem) / 1.35 var(--serif);
+}
+@media (hover: hover) {
+  .gallery-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px #211e1636;
+  }
+}
+@media (max-width: 550px) {
+  .illustrated-deck {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gallery-card {
+    transition: none;
+  }
+}
+.reduced-motion .gallery-card {
+  transition: none;
+}

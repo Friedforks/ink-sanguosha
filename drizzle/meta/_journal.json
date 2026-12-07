@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1796597483779,
+      "tag": "0000_clean_jack_murdock",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796605681119,
+      "tag": "0001_flashy_alex_wilder",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796606980948,
+      "tag": "0002_room_chat_receipts",
+      "breakpoints": true
+    }
+  ]
+}

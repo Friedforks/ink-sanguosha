@@ -1,0 +1,244 @@
+.sg-skill-controls {
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+  color: #eee6d6;
+  font-size: 0.77rem;
+}
+.sg-skill-controls :is(button, small, span, b) {
+  letter-spacing: normal;
+}
+.sg-skill-controls button {
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+}
+.sg-skill-controls button:disabled {
+  opacity: 0.43;
+  cursor: default;
+}
+.sg-skill-controls button:focus-visible {
+  outline: 2px solid #f1c679;
+  outline-offset: 2px;
+}
+.sg-skill-list,
+.sg-skill-choice,
+.sg-stars {
+  display: grid;
+  gap: 0.38rem;
+}
+.sg-skill-name {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 0.45rem;
+  padding: 0.34rem 0.5rem;
+  background: #21292b;
+  border: 1px solid #485051;
+  border-radius: 4px;
+}
+.sg-skill-name b {
+  font-family: serif;
+  font-size: 0.88rem;
+}
+.sg-skill-name small,
+.sg-skill-name span,
+.sg-skill-muted,
+.sg-skill-picked small {
+  font-size: 0.68rem;
+  color: #cbc1ad;
+}
+.sg-skill-name span {
+  margin-left: auto;
+}
+.sg-skill-name.sg-can-use,
+.sg-skill-actions .sg-skill-primary {
+  border-color: #b69456;
+  background: #45391e;
+  color: #ffe5ad;
+}
+.sg-skill-name.sg-can-use span {
+  color: #f5d28f;
+}
+.sg-skill-detail {
+  padding: 0.18rem 0.4rem 0.34rem;
+}
+.sg-skill-controls p {
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: #d8d0bf;
+  margin: 0.12rem 0;
+}
+.sg-skill-detail p {
+  color: #514d40;
+}
+.sg-skill-choice,
+.sg-stars {
+  padding: 0.46rem;
+  background: #23282a;
+  border: 1px solid #756347;
+  border-radius: 5px;
+}
+.sg-skill-choice > strong,
+.sg-stars > strong {
+  color: #f2d99f;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+.sg-skill-actions,
+.sg-skill-picked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.sg-skill-actions > button,
+.sg-skill-picked > span {
+  background: #2e3637;
+  border: 1px solid #666d66;
+  padding: 0.22rem 0.42rem;
+  border-radius: 4px;
+}
+.sg-skill-actions .sg-skill-card,
+.sg-star-card {
+  padding: 0;
+  border: 1px solid #8d7c59;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.sg-skill-face {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.1rem;
+  color: #302d28;
+  background: #ece2cb;
+  width: 3.1rem;
+  min-height: 3.35rem;
+  padding: 0.21rem 0.27rem;
+  text-align: left;
+  box-sizing: border-box;
+}
+.sg-skill-face small,
+.sg-skill-face em {
+  font-family: system-ui, sans-serif;
+  font-size: 0.61rem;
+  font-style: normal;
+  line-height: 1;
+}
+.sg-skill-face.sg-red small {
+  color: #8f2d2a;
+}
+.sg-skill-face .painted-card-art {
+  height: 1.75rem;
+  align-self: stretch;
+  object-fit: cover;
+  border-radius: 2px;
+  pointer-events: none;
+}
+.sg-skill-face b {
+  color: #302d28;
+  font: 700 0.78rem/1.06 serif;
+  overflow-wrap: anywhere;
+}
+.sg-skill-face em {
+  color: #766746;
+}
+.sg-skill-picked > span {
+  padding: 0;
+  border-color: #86754e;
+  overflow: hidden;
+}
+.sg-skill-picked > span .sg-skill-face {
+  width: 2.6rem;
+  min-height: 2.8rem;
+}
+.sg-skill-picked > span .painted-card-art {
+  height: 1.35rem;
+}
+.sg-star-lane {
+  padding: 0.28rem;
+  background: #1b2223;
+  border: 1px solid #5f5b4e;
+  border-radius: 4px;
+}
+.sg-star-lane.sg-hover {
+  border-color: #ebc77b;
+}
+.sg-star-lane header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 0.22rem;
+}
+.sg-star-lane header b {
+  font-size: 0.73rem;
+  color: #e4cd9b;
+}
+.sg-star-lane header span,
+.sg-star-empty {
+  font-size: 0.62rem;
+  color: #c1baa9;
+}
+.sg-stars-row {
+  display: flex;
+  align-items: center;
+  align-content: flex-start;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 3.5rem;
+}
+.sg-star-card {
+  touch-action: none;
+  position: relative;
+  cursor: grab !important;
+  flex: none;
+}
+.sg-star-card .sg-skill-face {
+  width: 2.65rem;
+}
+.sg-star-card[aria-pressed='true'] {
+  outline: 2px solid #e4ba70;
+  outline-offset: 0;
+}
+.sg-star-card.sg-lifted {
+  opacity: 0.55;
+}
+.sg-star-card.sg-before {
+  box-shadow: -4px 0 #eac173;
+}
+.sg-star-card.sg-after {
+  box-shadow: 4px 0 #eac173;
+}
+.sg-star-empty {
+  width: 100%;
+  padding: 0.25rem;
+  text-align: center;
+}
+.sg-star-ghost {
+  pointer-events: none;
+  position: fixed;
+  z-index: 9999;
+  display: block;
+  opacity: 0.9;
+  box-shadow: 0 4px 12px #0006;
+  transform: rotate(3deg);
+}
+.sg-star-tools button {
+  min-height: 1.7rem;
+}
+@media (pointer: coarse) {
+  .sg-star-card .sg-skill-face,
+  .sg-skill-card .sg-skill-face {
+    min-width: 2.875rem;
+    min-height: 3.75rem;
+  }
+  .sg-star-tools button,
+  .sg-skill-actions button,
+  .sg-skill-name {
+    min-height: 2.75rem;
+  }
+}

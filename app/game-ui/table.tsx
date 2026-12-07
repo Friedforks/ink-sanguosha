@@ -1,0 +1,509 @@
+import { useState } from 'react'
+import {HarvestChoice} from './reveal-tray'
+import { Endgame } from './endgame'
+import { DraftPicker, IdentityComposition } from './draft-picker'
+import { RoundTable, Timer, useDecisionSeconds } from './round-table'
+import { BatchProgress, useCardBatch } from './multi-card-picker'
+import { heroes, rulesetName } from '../../game/catalog'
+import { HandCard, optionCard, playerState } from './player-cards'
+import { SkillControls, skillOwnsOption } from './skill-controls'
+import { Camp } from './library'
+import { Heading, Icon, Portrait } from './visuals'
+import type { Action, Dialog, Player, Room } from './types'
+
+type TableProps = {
+  room: Room
+  run: Action
+  open: (d: Dialog) => void
+  busy: boolean
+  copy: () => void
+}
+const nums = ['一', '二', '三', '四', '五', '六', '七', '八']
+function Numbered({ index }: { index: number }) {
+  return <span className="seat-index">第{nums[index]}席</span>
+}
+function TableHeading({ room, copy }: { room: Room; copy: () => void }) {
+  return (
+    <div className="table-heading">
+      <div className="page-title">
+        <div className="eyebrow">
+          <span />
+          {rulesetName(room.ruleset)} · {room.size} 人 · {room.draftMode==='free'?'全武将自由选将':'标准抽选'}
+        </div>
+        <h1>{room.phase === 'lobby' ? '房间准备' : '对弈牌桌'}</h1>
+        <div className="table-identity"><IdentityComposition size={room.size} counts={room.roleCounts}/></div>
+      </div>
+      <button className="room-code" onClick={copy} title="复制邀请链接">
+        <span>房号</span>
+        <b>{room.code}</b>
+        <Icon name="copy" size={16} />
+      </button>
+    </div>
+  )
+}
+export function Lobby({ room, run, open, busy, copy }: TableProps) {
+  const filled = room.seats.filter((s) => s.kind !== 'empty').length
+  const human = room.seats.some((s) => s.mine && s.kind === 'human')
+  return (
+    <div className="page-in">
+      <TableHeading room={room} copy={copy} />
+      <div className="lobby-top">
+        <div>
+          <span className="eyebrow light">
+            <span />
+            入席
+          </span>
+          <h2>{filled === room.size ? '全员就位' : '虚席以待'}</h2>
+          <p>邀请好友落座，或接入自己的 AI 模型。</p>
+        </div>
+        <div className="seat-meter">
+          <b>{filled}</b>
+          <span> / {room.size} 席</span>
+        </div>
+      </div>
+      <div className="seat-grid">
+        {room.seats.map((s) => (
+          <article className={'lobby-seat kind-' + s.kind} key={s.index}>
+            <div className="seat-top">
+              <Numbered index={s.index} />
+              {s.mine && <small>我的席位</small>}
+            </div>
+            <div className="seat-avatar">
+              <Icon
+                name={
+                  s.kind === 'human'
+                    ? 'user'
+                    : s.kind === 'model'
+                      ? 'chip'
+                      : 'plus'
+                }
+                size={25}
+              />
+            </div>
+            <h3>{s.kind === 'empty' ? '空席' : s.name}</h3>
+            <p>
+              {s.kind === 'model' ? (
+                <>
+                  {s.model}
+                  <br />由 {s.ownerName} 提供
+                </>
+              ) : s.kind === 'human' ? (
+                '真人玩家'
+              ) : (
+                '待人入座'
+              )}
+            </p>
+            <div className="seat-actions">
+              {s.kind === 'empty' ? (
+                <>
+                  {!human && (
+                    <button
+                      disabled={busy}
+                      onClick={() =>
+                        run('seat', { index: s.index, kind: 'human' })
+                      }
+                    >
+                      入座
+                    </button>
+                  )}
+                  <button
+                    disabled={busy}
+                    onClick={() => open({ type: 'model', index: s.index })}
+                  >
+                    接入模型
+                  </button>
+                </>
+              ) : s.mine ? (
+                <>
+                  {s.kind === 'model' && (
+                    <button
+                      onClick={() => open({ type: 'model', index: s.index })}
+                    >
+                      配置
+                    </button>
+                  )}
+                  <button
+                    disabled={busy}
+                    onClick={() =>
+                      open({
+                        type: 'confirm',
+                        op: s.kind === 'model' ? 'revoke' : 'unseat',
+                        index: s.index,
+                      })
+                    }
+                  >
+                    {s.kind === 'model' ? '撤销' : '离座'}
+                  </button>
+                </>
+              ) : (
+                <span>已入座</span>
+              )}
+            </div>
+            {s.kind === 'model' && s.mine && filled < room.size && (
+              <div className="fill-model-seats">
+                <button type="button" disabled={busy}
+                  onClick={() => run('fillModels', { index: s.index })}>
+                  <Icon name="copy" size={14} />
+                  填充其余 {room.size - filled} 个空席
+                </button>
+                <small>沿用此模型，每席上限 {s.limit} 次</small>
+              </div>
+            )}
+          </article>
+        ))}
+      </div>
+      <div className="lobby-footer">
+        <span>
+          <Icon name={room.host ? 'crown' : 'eye'} size={17} />
+          {room.host ? '你是房主' : human ? '已入座' : '旁观席'}
+        </span>
+        {room.host ? (
+          <button
+            className="btn primary"
+            disabled={busy || filled !== room.size}
+            onClick={() => run('start')}
+          >
+            <Icon name="play" size={16} />
+            开始对局
+          </button>
+        ) : (
+          <span>等待房主开局</span>
+        )}
+      </div>
+    </div>
+  )
+}
+export function Battle({
+  room,
+  run,
+  open,
+  busy,
+  copy,
+  viewAs,
+  setView,
+}: TableProps & { viewAs: string; setView: (v: string) => void }) {
+  const g = room.game!
+  const [logOpen, setLogOpen] = useState(false)
+  const [reviewTable, setReviewTable] = useState<string | null>(null)
+  const seconds = useDecisionSeconds(room)
+  const my = room.seats.find((s) => s.mine && s.kind === 'human')
+  const p = g.players.find((player) => player.seat === my?.index)
+  const hero = heroes.find((h) => h.name === p?.hero)
+  const decision = room.decision
+  const mine =
+    !!decision &&
+    my?.index === decision.seat &&
+    !room.paused &&
+    room.phase === 'playing'
+  const blocked =
+    room.blockedSeat === null ? null : room.seats[room.blockedSeat]
+  const batch=useCardBatch(room.code+'/'+viewAs,mine?decision:null,busy,seconds===0,run)
+  const act = (id: string) => {
+    if (mine && !busy && decision && !batch)
+      void run('act', { decisionId: decision.id, optionId: id })
+  }
+  const handOptions = mine && decision ? decision.options : []
+  const freePick=mine&&room.draftMode==='free'&&decision?.options[0]?.id.startsWith('hero:')
+  const ownHand = new Set(p?.hand?.map((c) => c.id) || [])
+  const ordinaryOptions =
+    decision?.options.filter((option) => {
+      if(batch)return false
+      if (!mine || !p) return true
+      const cardId = optionCard(option)
+      if (cardId !== undefined && ownHand.has(cardId)) return false
+      return !skillOwnsOption(decision, option)
+    }) || []
+  const targetOptions: Record<number, string> = {}
+  if (mine && decision && !batch) {
+    for (const option of decision.options) {
+      if (option.targetSeat !== undefined)
+        targetOptions[option.targetSeat] = option.id
+    }
+  }
+  function inspectPlayer(player: Player) {
+    open({ type: 'player', index: player.seat })
+  }
+  if (room.phase === 'ended' && g.winner && reviewTable !== room.code) {
+    return <Endgame game={g} code={room.code} personal={my?.index} back={() => setReviewTable(room.code)} inspect={inspectPlayer}/>
+  }
+  return (
+    <div className="battle-page page-in">
+      <TableHeading room={room} copy={copy} />
+      <div className="match-controls">
+        <span>
+          <Icon name={my ? 'user' : 'eye'} size={16} />
+          {my ? '你的席位 · ' + nums[my.index] : '旁观席'}
+        </span>
+        {room.pureAI && (
+          <label>
+            观战视角{' '}
+            <select
+              aria-label="观战视角"
+              value={viewAs}
+              onChange={(e) => {
+                setView(e.target.value)
+              }}
+            >
+              <option value="">公开视角</option>
+              {room.seats.map((s) => (
+                <option key={s.index} value={s.index}>
+                  {s.name} · {nums[s.index]}席
+                </option>
+              ))}
+              <option value="all">全局明牌</option>
+            </select>
+          </label>
+        )}
+        <button className="text-action" onClick={() => setLogOpen(!logOpen)}>
+          <Icon name="scroll" size={17} />
+          战报
+        </button>
+        {room.phase==='ended' && <button className="text-action" onClick={()=>setReviewTable(null)}><Icon name="flag" size={17}/>查看终局战报</button>}
+      </div>
+      {room.paused && (
+        <div className="pause-banner" role="status">
+          <Icon name="time" />
+          <div>
+            <strong>牌局已暂停</strong>
+            <p>{room.paused}</p>
+          </div>
+          {(!blocked || blocked.mine) && (
+            <button
+              className="btn paper compact"
+              disabled={busy}
+              onClick={() => run('resume')}
+            >
+              继续
+            </button>
+          )}
+          {blocked?.mine && (
+            <button
+              className="btn paper compact"
+              onClick={() => open({ type: 'model', index: blocked.index })}
+            >
+              调整模型
+            </button>
+          )}
+        </div>
+      )}
+      {room.notice && <p className="room-notice">{room.notice}</p>}
+      {freePick&&decision&&<DraftPicker key={room.code+'/'+decision.id} decision={decision} seconds={seconds} busy={busy} confirm={act}/>}
+      <div className="battle-workspace">
+        <RoundTable
+          room={room}
+          send={run}
+          anchor={
+            my?.index ??
+            (viewAs !== '' && viewAs !== 'all' ? Number(viewAs) : 0)
+          }
+          personal={my?.index}
+          focused={p?.seat ?? -1}
+          viewKey={room.code + '/' + viewAs}
+          seconds={seconds}
+          targetOptions={targetOptions}
+          inspect={inspectPlayer}
+          choose={(player) => {
+            const option = targetOptions[player.seat]
+            if (option !== undefined) act(option)
+            else {
+              inspectPlayer(player)
+            }
+          }}
+        />
+        <div className="battle-console">
+          {mine && decision && !freePick && (
+            <section
+              className={'decision-panel' + (mine ? ' my-decision' : '')}
+            >
+              <div className="decision-head">
+                <div className="eyebrow">
+                  <span />
+                  {mine ? '轮到你了' : '席位决策'}
+                </div>
+                <Timer seconds={seconds} />
+              </div>
+              <h3>{batch ? decision.skillUI?.name || decision.prompt.split(/[·：（(]/)[0].trim() : decision.prompt}</h3>
+              {batch && <BatchProgress batch={batch}/>}
+              <div className="decision-options">
+                {ordinaryOptions.map((o) => {
+                  const h = o.id.startsWith('hero:')
+                    ? heroes.find((item) => item.name === o.label)
+                    : undefined
+                  return (
+                    <button
+                      key={o.id}
+                      className={h ? 'hero-option' : ''}
+                      disabled={!mine || busy}
+                      onClick={() => act(o.id)}
+                    >
+                      {h && <Portrait index={h.portrait} />}
+                      {o.id.startsWith('pick:') && decision.prompt.startsWith('五谷丰登') ? <HarvestChoice rows={g.reveals??[]} id={o.id} label={o.label}/> : <span>{o.label}</span>}
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
+          )}
+          {p ? (
+            <section
+              className="hand-section personal-hand"
+              aria-label="我的状态和手牌"
+              data-personal-seat={p.seat}
+            >
+              <Heading
+                eyebrow={'第' + nums[p.seat] + '席 · ' + p.name}
+                title="我的手牌"
+                right={
+                  <button
+                    className="text-action"
+                    onClick={() => inspectPlayer(p)}
+                  >
+                    <Icon name="info" size={15} />
+                    角色详情
+                  </button>
+                }
+              />
+              <div className="own-status">
+                {hero && <Camp faction={hero.faction} />}
+                <strong>{p.hero || '待选武将'}</strong>
+                <span>{p.role || '身份未亮明'}</span>
+                <span>{playerState(p, room)}</span>
+              </div>
+              <div className="own-vitals">
+                <span>
+                  <Icon name="heart" size={14} />
+                  体力 {p.maxHp ? p.hp + ' / ' + p.maxHp : '待定'}
+                </span>
+                <span>
+                  <Icon name="cards" size={14} />
+                  手牌 {p.handCount} 张
+                </span>
+              </div>
+              <div className="hand-row">
+                {p.hand?.length ? (
+                  p.hand.map((card) => (
+                    <HandCard
+                      key={card.id}
+                      card={card}
+                      decision={mine ? decision : null}
+                      busy={busy}
+                      choices={handOptions.filter(
+                        (o) => optionCard(o) === card.id,
+                      )}
+                      batch={batch}
+                      act={act}
+                      inspect={() => open({ type: 'card', index: card.id })}
+                    />
+                  ))
+                ) : (
+                  <p>{p.hero ? '当前没有手牌。' : '选将后发放手牌。'}</p>
+                )}
+              </div>
+              {(p.equip.length > 0 || p.judge.length > 0) && (
+                <div className="own-zones">
+                  {p.equip.map((c) => (
+                    <button key={c.id} data-batch-card={batch?.contains(c.id)?c.id:undefined} aria-pressed={batch?.contains(c.id)?batch.selected.some(card=>card.id===c.id):undefined}
+                      disabled={batch?.contains(c.id)?batch.locked||!batch.allows(c.id):false}
+                      onClick={() => batch?.contains(c.id)?batch.toggle(c.id):inspectPlayer(p)}>
+                      装备 · {c.name}
+                    </button>
+                  ))}
+                  {p.judge.map((c) => (
+                    <button key={c.id} data-batch-card={batch?.contains(c.id)?c.id:undefined} aria-pressed={batch?.contains(c.id)?batch.selected.some(card=>card.id===c.id):undefined}
+                      disabled={batch?.contains(c.id)?batch.locked||!batch.allows(c.id):false}
+                      onClick={() => batch?.contains(c.id)?batch.toggle(c.id):inspectPlayer(p)}>
+                      判定 · {c.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {(hero||batch) && (
+                <SkillControls
+                  player={p}
+                  tablePlayers={g.players}
+                  decision={mine ? decision : null}
+                  batch={batch}
+                  busy={busy}
+                  act={act}
+                  commitOrder={(decisionId, top, bottom) =>
+                    void run('act', {
+                      decisionId,
+                      optionId: 'stargaze-layout',
+                      layout: JSON.stringify({ top, bottom }),
+                    })
+                  }
+                />
+              )}
+            </section>
+          ) : (
+            <section
+              className="hand-section spectator-panel"
+              aria-label="观战状态"
+            >
+              <span className="spectator-symbol">
+                <Icon name="eye" size={23} />
+              </span>
+              <div>
+                <h2>观战席</h2>
+                <p>
+                  你没有自己的手牌。点开武将头像可查看角色状态、技能与牌区。
+                </p>
+                {room.pureAI && viewAs !== '' && (
+                  <p>
+                    当前为
+                    {viewAs === 'all'
+                      ? '全局明牌'
+                      : (room.seats[Number(viewAs)]?.name || '席位') + '视角'}
+                    ，可见手牌位于对应角色详情中。
+                  </p>
+                )}
+              </div>
+            </section>
+          )}
+        </div>
+      </div>
+      {logOpen && (
+        <section className="combat-log">
+          <div>
+            <h3>战报</h3>
+            <button
+              className="icon-btn"
+              onClick={() => setLogOpen(false)}
+              aria-label="收起战报"
+            >
+              <Icon name="close" size={16} />
+            </button>
+          </div>
+          <ol>
+            {[...g.log].reverse().map((entry, i) => (
+              <li key={i}>{entry}</li>
+            ))}
+          </ol>
+        </section>
+      )}
+      {room.phase === 'playing' &&
+        room.seats.some((s) => s.mine && s.kind === 'model') && (
+          <details className="keys-detail">
+            <summary>我的模型席位</summary>
+            {room.seats
+              .filter((s) => s.mine && s.kind === 'model')
+              .map((s) => (
+                <div key={s.index}>
+                  <span>
+                    {s.name} · 已用 {s.calls}/{s.limit} 次
+                  </span>
+                  <button
+                    className="text-action"
+                    onClick={() =>
+                      open({ type: 'confirm', op: 'revoke', index: s.index })
+                    }
+                  >
+                    撤销凭据
+                  </button>
+                </div>
+              ))}
+          </details>
+        )}
+    </div>
+  )
+}
