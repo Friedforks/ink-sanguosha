@@ -32,7 +32,7 @@ def verify(url):
                     role+' '+str(count) for role,count in zip(['主公','忠臣','反贼','内奸'],counts)]
             dialog.get_by_role('button',name='5 人',exact=True).click()
             dialog.get_by_label('选将方式').select_option('free')
-            expect(dialog.get_by_text('开放当前全部',exact=False)).to_contain_text('131')
+            expect(dialog.get_by_text('开放当前全部',exact=False)).to_contain_text('138')
             expect(dialog.locator('input[name=ruleset]')).to_have_count(0)
             dialog.locator('input[required]').first.fill('澄江')
             with home.expect_response(lambda r:r.url.endswith('/api/table') and r.request.post_data_json.get('op')=='create') as created:
@@ -49,7 +49,7 @@ def verify(url):
             actor=contexts[lord].new_page()
             actor.goto(url+'/?room='+code)
             picker=actor.get_by_label('全武将自由选将')
-            expect(picker.get_by_role('status')).to_contain_text('131')
+            expect(picker.get_by_role('status')).to_contain_text('138')
             expect(actor.get_by_label('全桌身份构成')).to_contain_text('内奸 1')
             actor.set_viewport_size({'width':360,'height':740})
             search=picker.get_by_label('搜索可选武将')
@@ -74,12 +74,16 @@ def verify(url):
             nxt=(lord+1)%5
             next_view=contexts[nxt].new_page(); next_view.goto(url+'/?room='+code)
             next_picker=next_view.get_by_label('全武将自由选将')
-            expect(next_picker.get_by_role('status')).to_contain_text('130')
+            expect(next_picker.get_by_role('status')).to_contain_text('137')
             expect(next_picker.get_by_role('button',name='查看神赵云',exact=True)).to_have_count(0)
-            next_picker.get_by_label('搜索可选武将').fill('张辽')
-            next_picker.get_by_role('button',name='查看张辽',exact=True).click()
+            next_picker.get_by_label('筛选可选武将包').select_option('fame2011Jie')
+            expect(next_picker.get_by_role('status')).to_contain_text('7')
+            next_picker.get_by_label('搜索可选武将').fill('破军')
+            expect(next_picker.get_by_role('button',name='查看徐盛',exact=True)).to_have_count(0)
+            next_picker.get_by_role('button',name='查看界徐盛',exact=True).click()
+            expect(next_picker.get_by_label('待确认的武将')).to_contain_text('伤害加一')
             with next_view.expect_response(observe_action):
-                next_picker.get_by_role('button',name='确认选择张辽',exact=True).click()
+                next_picker.get_by_role('button',name='确认选择界徐盛',exact=True).click()
             for _ in range(3):
                 seat=table(url,viewer,'state',code)['pendingSeat']
                 private=table(url,contexts[seat],'state',code)['decision']
@@ -87,6 +91,7 @@ def verify(url):
                 table(url,contexts[seat],'act',code,decisionId=private['id'],optionId=hero['id'])
             end=table(url,viewer,'state',code)['game']
             assert end['round']==1 and len(set(p['hero'] for p in end['players']))==5
+            assert end['players'][nxt]['hero']=='界徐盛'
             assert end['players'][lord]['faction']=='蜀' and sum('role' in p for p in end['players'])==1
         finally:
             if code: table(url,contexts[0],'close',code)

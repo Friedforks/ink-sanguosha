@@ -1,4 +1,5 @@
 import {rememberLook} from '../match-memory'
+import {setFameFace} from './limit-fame-support'
 import {addToHand,ask,discard,emit,label,log,opt,order,push,random,remove,skill,takeTop} from '../shared'
 import type {Game,Option,Task} from '../types'
 
@@ -147,7 +148,7 @@ export function handleFireForestGod(g:Game,t:Task):boolean{
       if(opts.length)ask(g,seat,'归心 · 从'+victim.name+'的牌区获得一张牌',opts,{skill:'归心'});break
     }
     case 'godsFlip':
-      if(p.alive){p.flags.flipped=!p.flags.flipped;emit(g,{type:'status',to:seat,label:p.flags.flipped?'翻至背面':'翻回正面'})}break
+      if(p.alive){setFameFace(g,seat,!p.flags.flipped);emit(g,{type:'status',to:seat,label:p.flags.flipped?'翻至背面':'翻回正面'})}break
     case 'godsRash':
       if(p.alive){use(g,seat,'无谋')
         if(!p.flags.rage){push(g,{k:'loseHp',to:seat,n:1});break}

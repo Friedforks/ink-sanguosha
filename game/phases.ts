@@ -1,6 +1,8 @@
 import {godThunderOptions,campEnd,collectCamp,clearSteal} from './expansions/thunder-gods';
+import {setFameFace} from './expansions/limit-fame-support'
 import {prepThunder,extraEnd,thunderOptions} from './expansions/thunder';
 import { cardOptions } from './cards';
+import { assaultExempt } from './expansions/limit-fame-warriors';
 import { breakthroughDraw } from './expansions/mobile-breakthrough';
 import { hiddenKingdomSlot, kingdomRevealOptions } from './kingdoms';
 import { kingdomActiveOptions, kingdomHuoshuiOption, kingdomPairedDraw, kingdomPhaseSkills } from './kingdoms-generals';
@@ -27,7 +29,7 @@ export function handlePhase(g:Game,t:Task):boolean {
       if(t.returnTo!==undefined)g.turn.returnTo=t.returnTo;
       if(t.pendingExtras?.length)g.turn.pendingExtras=t.pendingExtras;
       clearWeather(g,seat);
-      if(p.flags.flipped){p.flags.flipped=false;log(g,p.name+' 翻回正面，跳过本回合。');emit(g,{type:'status',to:seat,label:'翻回正面，跳过回合'});push(g,{k:'nextTurn',seat});break;}
+      if(p.flags.flipped){setFameFace(g,seat,false);log(g,p.name+' 翻回正面，跳过本回合。');emit(g,{type:'status',to:seat,label:'翻回正面，跳过回合'});push(g,{k:'nextTurn',seat});break;}
       log(g,'第 '+g.round+' 轮 · '+p.name+(p.hero?'（'+p.hero+'）':'')+'的回合。');
       push(g,{k:'turnPreparation',seat});
       identityStartTurn(g,seat);
@@ -122,7 +124,7 @@ export function handlePhase(g:Game,t:Task):boolean {
       options.push(...kingdomRevealOptions(g,seat,options,build),...kingdomHuoshuiOption(g,seat),...identityMobileOptions(g,seat));
 
       for(const option of options) option.next.push({k:'play',seat});
-      options.push(opt('end','结束出牌',...(skill(g,seat,'掣政')?[{k:'shadowBudget',seat}]:[]),...(p.hero==='界张飞'&&skill(g,seat,'替身')?[{k:'btEndPlay',seat}]:[])));
+      options.push(opt('end','结束出牌',...(g.turn.assaultPhase?[{k:'fameEndAssault'}]:[]),...(skill(g,seat,'掣政')?[{k:'shadowBudget',seat}]:[]),...(p.hero==='界张飞'&&skill(g,seat,'替身')?[{k:'btEndPlay',seat}]:[])));
       ask(g,seat,'出牌阶段 · 选择牌或技能',options);break;
     }
     case 'discardPhase':
@@ -145,11 +147,11 @@ export function handlePhase(g:Game,t:Task):boolean {
         push(g,{k:'godsMusic',seat});break;
       }
       if(!p.alive||p.hand.length<=limit)break;
-      if(t.batchRest?.length&&p.hand.includes(t.batchRest[0])){
+      if(t.batchRest?.length&&p.hand.includes(t.batchRest[0])&&!assaultExempt(g,seat,t.batchRest[0])){
         push(g,{k:'discardOne',seat,card:t.batchRest[0],batchRest:t.batchRest.slice(1)});break;
       }
       ask(g,seat,'手牌上限 '+limit+'（还需弃 '+(p.hand.length-limit)+' 张）',
-        p.hand.map(id=>opt('card:'+id,'弃置 '+label(g,id),{k:'discardOne',seat,card:id})));break;
+        p.hand.filter(id=>!assaultExempt(g,seat,id)).map(id=>opt('card:'+id,'弃置 '+label(g,id),{k:'discardOne',seat,card:id})));break;
     }
     case 'discardOne': if(skill(g,seat,'忍戒'))p.flags.endurance=(p.flags.endurance??0)+1;(g.turn.phaseDiscards??=[]).push(t.card);push(g,{k:'discardLimit',seat,batchRest:t.batchRest});discard(g,t.card);break;
     case 'endPhase':

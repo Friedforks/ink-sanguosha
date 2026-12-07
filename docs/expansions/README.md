@@ -4,7 +4,7 @@
 
 | 规则底本 | 对照资料 | 查阅时注意 |
 | --- | --- | --- |
-| 移动版身份场 | [一将成名、首发界限突破及 SP](identity-generals.md) | 两届一将成名分别为 11 张、12 张，首发界包含 21 张，另外两张 SP 为曹昂、陈琳。包归属按发行名单，技能按对应的手杀身份牌核对。 |
+| 移动版身份场 | [一将成名、界一将、首发界限突破及 SP](identity-generals.md) | 两届一将成名分别为 11 张、12 张，首发界包含 21 张，另外两张 SP 为曹昂、陈琳。界一将成名 2011 的七位按手杀分包图鉴选取，技能逐人核对移动版官网。 |
 | 经典实体军争 | [52 张逐牌清单、八人身份配置及结算场景](military-deck.md) | 普通经典身份和军八都使用标准含 EX 的 108 张，加军争 52 张。纯标准身份保留 108 张。选将包与牌堆分开配置。 |
 | 经典国战 | [四势力基础国战的版本和结算](classic-kingdoms.md) | 4–8 人，60 名基础武将和 108 张牌。首亮、半鱼与珠联璧合按 2019 年改标记前的即时奖励结算。 |
 
@@ -34,13 +34,16 @@
 node --import tsx --test tests/classic-modes.test.ts game/kingdoms-cards.test.ts
 node --import tsx --test game/military-deck.test.ts tests/elemental-impact.test.ts
 node --import tsx --test game/expansions/identity-mobile.test.ts game/expansions/mobile-breakthrough.test.ts game/expansions/identity-playthrough.test.ts
+node --import tsx --test game/expansions/limit-fame-warriors.test.ts game/expansions/limit-fame-support.test.ts
 ```
 
-启动本地服务并安装 Python Playwright 与 Chromium 后，从另一个终端运行以下两项浏览器测试。将地址换成本机实际端口。
+启动本地服务并安装 Python Playwright 与 Chromium 后，从另一个终端运行下面的浏览器测试。将地址换成本机实际端口。
 
 ```sh
 python -X utf8 tests/browser/classic-modes.py http://127.0.0.1:8787
 python -X utf8 tests/browser/elemental-chain.py http://127.0.0.1:8787
+python -X utf8 tests/browser/expansion-room.py http://127.0.0.1:8787
+python -X utf8 tests/browser/free-draft.py http://127.0.0.1:8787
 ```
 
-第一项建立八人军争房和四人国战房，用独立浏览器会话核对暗选、明置与旁观视角。第二项使用固定牌局，在桌面和手机宽度检查火杀、雷杀的传导顺序和减少动态效果的显示。这些命令均无需模型 API Key。
+第一项建立八人军争房和四人国战房，用独立浏览器会话核对暗选、明置与旁观视角。第二项在桌面和手机宽度检查火杀、雷杀的传导。第三项逐一打开七张界一将的图鉴和来源链接，再创建限定此包的房间并重连。第四项通过五名真人会话自由选将，由玩家筛选出界徐盛并正式落座开局。这些命令均无需模型 API Key。

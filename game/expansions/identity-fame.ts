@@ -1,11 +1,13 @@
 import { attackRange, distance, playable, canSlash } from '../cards'
 import { phaseDrawCount } from './mountain-gods'
+import { assaultSlash, handleFameWarriors, isFameWarrior, wineForbidden } from './limit-fame-warriors'
+import { handleLimitFameSupport, setFameFace } from './limit-fame-support'
 import { chooseCards, chooseSeats, chooseZone, others } from './picks'
 import { ruleFor } from '../military'
 import { reveal } from '../reveals'
 import { targetResult } from '../resolution'
 import { rememberLook } from '../match-memory'
-import { ask, discard, draw, effectiveSuit, emit, label, moveToHand, opt, order, push, red, remove, skill, takeTop } from '../shared'
+import { ask, discard, draw, effectiveSuit, emit, label, log, moveToHand, opt, order, push, red, remove, skill, takeTop } from '../shared'
 import type { Game, Option, Task } from '../types'
 
 const possession=(g:Game,s:number)=>[...g.players[s].hand,...g.players[s].equip]
@@ -29,9 +31,9 @@ export function identityResponse(g:Game,t:Task):Option[] {
   const p=g.players[t.seat]
   if(!p?.alive)return []
   const out:Option[]=[]
-  if(t.name==='桃'&&t.dyingSeat===t.seat&&skill(g,t.seat,'酒诗')&&!p.flags.flipped)
+  if(t.name==='桃'&&t.dyingSeat===t.seat&&!wineForbidden(g,t.seat)&&skill(g,t.seat,'酒诗')&&!p.flags.flipped)
     out.push(opt('skill:酒诗','酒诗 · 翻面用酒自救',{k:'fameWineRescue',seat:t.seat,req:t}))
-  if(p.flags.mobileScepter?.length&&skill(g,t.seat,'节钺')&&['闪','无懈可击'].includes(t.name)&&g.turn.xiongluanTo!==t.seat)
+  if(p.hero!=='界于禁'&&p.flags.mobileScepter?.length&&skill(g,t.seat,'节钺')&&['闪','无懈可击'].includes(t.name)&&g.turn.xiongluanTo!==t.seat&&g.turn.btOath?.[t.seat]===undefined)
     for(const card of p.hand.filter(id=>red(g,id,t.seat)===(t.name==='闪')))
       out.push(opt('scepter:'+card,'节钺 · '+label(g,card),{k:'payResponse',req:t,ids:[card],skill:'节钺'}))
   return out
@@ -67,7 +69,7 @@ export function fameOptions(g:Game,seat:number) {
   add('解烦','fameAid',!p.flags.mobileAidUsed)
   add('排异','fameExpel',!!p.flags.mobilePower?.length)
   add('明策','fameStrategy',p.hand.some(id=>slash(g.cards[id].name)||isEquip(g,id))||p.equip.length>0)
-  add('眩惑','fameDazzle',p.hand.some(id=>effectiveSuit(g,seat,id)==='红桃'))
+  add('眩惑','fameDazzle',p.hero!=='界法正'&&p.hand.some(id=>effectiveSuit(g,seat,id)==='红桃'))
   add('陷阵','fameDuel',p.hand.length>0&&others(g,seat).some(i=>g.players[i].hand.length&&!skill(g,i,'谦节')))
   return out
 }
@@ -76,21 +78,37 @@ function intercepted(g:Game,t:Task):boolean {
   const steps:Task[]=[], seat:number=t.seat,to:number=t.to,from:number|undefined=t.from
   const p=g.players[seat],v=g.players[to]
   switch(t.k){
+    case 'turnPreparation':
+      if(p.hero==='界曹植'&&!p.flags.jieChengzhang&&skill(g,seat,'成章'))steps.push({k:'jieAwaken',seat})
+      break
     case 'endPhase':
       if(!p.alive)break
       if(skill(g,seat,'举荐')&&possession(g,seat).some(id=>ruleFor(g.cards[id].name).type!=='基本'))steps.push({k:'fameRecommend',seat})
-      if(skill(g,seat,'节钺')&&p.hand.length)steps.push({k:'fameScepter',seat})
+      if(skill(g,seat,'节钺')){
+        if(p.hero==='界于禁'&&possession(g,seat).length)steps.push({k:'jieScepter',seat})
+        else if(p.hero!=='界于禁'&&p.hand.length)steps.push({k:'fameScepter',seat})
+      }
       if(skill(g,seat,'秘计')&&p.hp<p.maxHp)steps.push({k:'fameSecret',seat})
       if(skill(g,seat,'醇醪')&&!p.flags.mobileBrews?.length&&p.hand.some(id=>slash(g.cards[id].name)))steps.push({k:'fameBrew',seat,cards:[]})
       break
     case 'drawPhase':
       if(!p.alive||g.turn.skipDraw)break
+      if(p.hero==='界法正'&&skill(g,seat,'眩惑')&&others(g,seat).length){
+        g.phase='摸牌阶段'
+        const options=others(g,seat).map(to=>opt('target:'+to,'令'+g.players[to].name+'摸两张',{k:'jieDazzleDraw',seat,to}))
+        options.push(opt('pass','正常摸牌',{...t,fameChecked:t.k}))
+        ask(g,seat,'是否以眩惑替代摸牌？',options,{skill:'眩惑'});return true
+      }
       for(const [name,kind] of [['父魂','fameSouls'],['将驰','fameRider'],['自守','fameGuard']])if(skill(g,seat,name)){
         g.phase='摸牌阶段';offer(g,seat,name,{k:kind,seat},{...t,fameChecked:t.k});return true
       }
       break
     case 'damage':
       if(!v.alive)break
+      if(!t.raidBonus&&!t.chain&&!t.transferred&&t.name==='杀'&&from!=null&&isFameWarrior(g,from,'界徐盛')&&skill(g,from,'破军')
+        &&v.hand.length<=g.players[from].hand.length&&v.equip.length<=g.players[from].equip.length){
+        t.raidBonus=true;t.n=(t.n??1)+1;announce(g,from,'破军',to)
+      }
       if(from!=null&&skill(g,from,'绝情')){
         announce(g,from,'绝情',to);push(g,{k:'loseHp',to,n:t.n??1,playId:t.playId,targetKey:t.targetKey});return true
       }
@@ -109,15 +127,18 @@ function intercepted(g:Game,t:Task):boolean {
     case 'afterDamage':
       if(g.turn.mobileFires?.[t.playId])g.turn.mobileFires[t.playId].hit=true
       if(!v.alive)break
-      if(skill(g,to,'酒诗')&&v.flags.flipped)steps.push({k:'fameSober',seat:to})
+      if(skill(g,to,'酒诗')&&v.flags.flipped&&t.wineWasFaceDown!==false)steps.push({k:'fameSober',seat:to})
       if(skill(g,to,'伤逝'))steps.push({k:'mobileShangshi',seat:to})
       if(skill(g,to,'权计'))for(let n=0;n<t.n;n++)steps.push({k:'famePower',seat:to})
-      if(from!=null&&from!==to&&g.players[from].alive&&skill(g,to,'恩怨'))steps.push({k:'fameGrudge',seat:to,from})
+      if(from!=null&&g.players[from].alive&&skill(g,to,'恩怨')){
+        if(v.hero==='界法正')for(let n=0;n<t.n;n++)steps.push({k:'jieGrudge',seat:to,source:from})
+        else if(from!==to)steps.push({k:'fameGrudge',seat:to,from})
+      }
       if(g.active!==to&&skill(g,to,'智迟'))(g.turn.mobileSlow??={})[to]=true
       break
     case 'heal': {
       const n=v.alive?Math.max(0,Math.min(t.n,v.maxHp-v.hp)):0
-      if(n&&from!=null&&from!==to&&skill(g,to,'恩怨')){push(g,{...t,fameChecked:t.k},{k:'draw',seat:from,n});return true}
+      if(n&&v.hero!=='界法正'&&from!=null&&from!==to&&skill(g,to,'恩怨')){push(g,{...t,fameChecked:t.k},{k:'draw',seat:from,n});return true}
       break
     }
     case 'loseHp':
@@ -125,7 +146,7 @@ function intercepted(g:Game,t:Task):boolean {
       break
     case 'dying':
       if(v.hp<=0&&skill(g,to,'伏枥')&&!v.flags.mobileStall)steps.push({k:'fameStallOffer',seat:to})
-      if(v.hp<=0&&v.alive)for(const i of order(g,g.active))if(skill(g,i,'醇醪')&&g.players[i].flags.mobileBrews?.length)
+      if(v.hp<=0&&v.alive&&!wineForbidden(g,to))for(const i of order(g,g.active))if(skill(g,i,'醇醪')&&g.players[i].flags.mobileBrews?.length)
         steps.push({k:'fameBrewRescue',seat:i,to})
       break
     case 'rejudge':
@@ -172,7 +193,7 @@ function intercepted(g:Game,t:Task):boolean {
       break
     }
     case 'packAfterDiscard':
-      if(skill(g,seat,'旋风')&&g.turn.phaseDiscards?.length>=2)steps.push({k:'fameWhirlwind',seat})
+      if(skill(g,seat,'旋风')&&Math.max(g.turn.phaseDiscards?.length??0,g.turn.whirlDiscards??0)>=2)steps.push({k:'fameWhirlwind',seat})
       break
     case 'forestBurial':
       if(g.players[t.to].hero==='步练师'&&!g.players[t.to].flags.silenced)
@@ -185,10 +206,11 @@ function intercepted(g:Game,t:Task):boolean {
     case 'nextTurn':
       for(const i of order(g,g.active))if(g.players[i].flags.mobileArmy?.length){
         const ids=g.players[i].flags.mobileArmy.splice(0);for(const id of ids)moveToHand(g,i,id)
+        log(g,g.players[i].name+' 收回破军扣置的'+ids.length+'张牌。')
       }
       break
     case 'cardPrepareOne':
-      if(g.active===t.strike.from&&g.phase==='出牌阶段'&&skill(g,t.strike.from,'破军'))
+      if((isFameWarrior(g,t.strike.from,'界徐盛')||g.active===t.strike.from&&g.phase==='出牌阶段')&&skill(g,t.strike.from,'破军'))
         steps.push({k:'fameRaid',seat:t.strike.from,to:t.strike.to,remaining:g.players[t.strike.to].hp})
       break
     case 'response':
@@ -199,15 +221,21 @@ function intercepted(g:Game,t:Task):boolean {
   push(g,...steps,{...t,fameChecked:t.k});return true
 }
 export function handleFame(g:Game,t:Task):boolean {
+  if(handleFameWarriors(g,t))return true
+  if(g.turn.assaultPhase&&['discardPhase','fameCloseExtra','endPhase','playPhase','fameEndAssault'].includes(t.k)){
+    delete g.turn.assaultPhase;delete g.turn.mobileDuelTarget;delete g.turn.mobileUseNoSlash
+  }
+  if(t.k==='fameEndAssault')return true
+  if(t.k.startsWith('jie')&&handleLimitFameSupport(g,t))return true
   if(!t.k.startsWith('fame'))return intercepted(g,t)
   const seat:number=t.seat,to:number=t.to,p=g.players[seat]
   switch(t.k){
     case 'fameWine':
-      p.flags.flipped=true;push(g,{k:'cardCommit',from:seat,name:'酒',costs:[],chosen:[],conversion:'酒诗'});break
+      setFameFace(g,seat,true);push(g,{k:'cardCommit',from:seat,name:'酒',costs:[],chosen:[],conversion:'酒诗'});break
     case 'fameWineRescue':
-      p.flags.flipped=true;announce(g,seat,'酒诗');push(g,...t.req.success);break
-    case 'fameSober':offer(g,seat,'酒诗',{k:'fameFlipUp',seat});break
-    case 'fameFlipUp':p.flags.flipped=false;announce(g,seat,'酒诗');break
+      setFameFace(g,seat,true);announce(g,seat,'酒诗');push(g,...t.req.success);break
+    case 'fameSober':if(p.flags.flipped&&skill(g,seat,'酒诗'))offer(g,seat,'酒诗',{k:'fameFlipUp',seat});break
+    case 'fameFlipUp':setFameFace(g,seat,false,true);announce(g,seat,'酒诗');break
     case 'fameClub':
       if(g.discard.includes(t.card)&&skill(g,seat,'落英'))offer(g,seat,'落英',{k:'moveHand',to:seat,card:t.card});break
     case 'fameRecommend':
@@ -218,7 +246,7 @@ export function handleFame(g:Game,t:Task):boolean {
       discard(g,t.card);announce(g,seat,'举荐',to)
       ask(g,to,'举荐 · 选择收益',[opt('draw','摸两张',{k:'draw',seat:to,n:2}),opt('heal','回复一点',{k:'heal',to,from:seat,n:1}),opt('reset','复原武将牌',{k:'fameReset',seat:to})],{skill:'举荐'});break
     case 'fameReset':
-      p.flags.flipped=false;p.flags.chained=false;emit(g,{type:'status',to:seat,label:'武将牌复原'});break
+      setFameFace(g,seat,false);p.flags.chained=false;emit(g,{type:'status',to:seat,label:'武将牌复原'});break
     case 'fameRumor':chooseCards(g,seat,'散谣',possession(g,seat),{k:'fameRumorSeat',seat});break
     case 'fameRumorSeat':{
       const seats=order(g,seat),max=Math.max(...seats.map(i=>g.players[i].hp))
@@ -250,7 +278,7 @@ export function handleFame(g:Game,t:Task):boolean {
       if(p.hp<=0&&p.alive)offer(g,seat,'伏枥',{k:'fameStall',seat});break
     case 'fameStall':
       p.flags.mobileStall=true;announce(g,seat,'伏枥');push(g,{k:'heal',from:seat,to:seat,n:Math.max(0,factions(g)-p.hp)},{k:'fameFlip',seat});break
-    case 'fameFlip':p.flags.flipped=!p.flags.flipped;emit(g,{type:'status',to:seat,label:p.flags.flipped?'翻面':'翻回正面'});break
+    case 'fameFlip':setFameFace(g,seat,!p.flags.flipped);emit(g,{type:'status',to:seat,label:p.flags.flipped?'翻面':'翻回正面'});break
     case 'famePower':if(skill(g,seat,'权计'))offer(g,seat,'权计',{k:'famePowerDraw',seat});break
     case 'famePowerDraw':
       draw(g,seat,1);chooseCards(g,seat,'权计',p.hand,{k:'fameStore',seat,zone:'mobilePower'},false);break
@@ -393,6 +421,10 @@ export function handleFame(g:Game,t:Task):boolean {
     case 'fameDuelStart':
       mark(g,seat,'陷阵',to);push(g,{k:'fireContestPick',seat,to,name:'陷阵',picker:seat,after:{k:'fameDuelResult',seat,to}});break
     case 'fameDuelResult':
+      if(isFameWarrior(g,seat,'界高顺')){
+        g.turn.assaultPhase=true
+        if(assaultSlash(g,seat,t.first))g.turn.assaultKeepSlash=true
+      }
       if(t.won)g.turn.mobileDuelTarget=to
       else g.turn.mobileUseNoSlash=true
       break

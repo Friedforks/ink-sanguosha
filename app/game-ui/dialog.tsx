@@ -248,7 +248,7 @@ export function Modal({
                     <input type="radio" name="ruleset" value={edition}
                       checked={edition==='standard'?ruleset==='standard':ruleset!=='standard'} onChange={() => setRuleset(edition)} />
                     <span><b>{edition === 'expansion' ? '扩展武将' : '标准版'}</b>
-                      <small>{edition === 'expansion' ? '神话再临、一将成名、界限突破与 SP' : '经典标准 25 将'}</small>
+                      <small>{edition === 'expansion' ? '神话再临、一将成名、界一将、界限突破与 SP' : '经典标准 25 将'}</small>
                     </span>
                   </label>
                 ))}

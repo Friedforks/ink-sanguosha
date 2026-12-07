@@ -33,10 +33,12 @@ function announce(g:Game,seat:number,name:string,to?:number){
   log(g,g.players[seat].name+' 发动'+name+(to===undefined?'':'，目标为'+g.players[to].name)+'。')
 }
 import { identityLimitBonus } from './expansions/identity-mobile'
+import { assaultExempt } from './expansions/limit-fame-warriors'
 export function fireHandLimit(g:Game,seat:number){
   const yingzi=g.players[seat].hero==='界周瑜'&&skill(g,seat,'英姿')?g.players[seat].maxHp-g.players[seat].hp:0
   const bonus=yingzi+identityLimitBonus(g,seat)+(skill(g,seat,'绝境')?2:0)+campLimit(g,seat)+(skill(g,seat,'血裔')?g.players.filter((p,i)=>i!==seat&&p.alive&&p.faction==='群').length*2:0)
-  return Math.max(0,(g.turn.yongsiLimit&&g.active===seat?g.players[seat].maxHp-g.players[seat].hp:g.players[seat].hp)+bonus+(g.active===seat?(g.turn.extraHand??0):0)+(g.players[seat].flags.campOwner!=null?1:0)-order(g,seat).filter(i=>i!==seat&&skill(g,i,'止啼')&&g.players[seat].hp<g.players[seat].maxHp&&distance(g,i,seat)<=attackRange(g,i)).length)
+  const exempt=g.turn.assaultKeepSlash?g.players[seat].hand.filter(id=>assaultExempt(g,seat,id)).length:0
+  return exempt+Math.max(0,(g.turn.yongsiLimit&&g.active===seat?g.players[seat].maxHp-g.players[seat].hp:g.players[seat].hp)+bonus+(g.active===seat?(g.turn.extraHand??0):0)+(g.players[seat].flags.campOwner!=null?1:0)-order(g,seat).filter(i=>i!==seat&&skill(g,i,'止啼')&&g.players[seat].hp<g.players[seat].maxHp&&distance(g,i,seat)<=attackRange(g,i)).length)
 }
 export function handleFire(g:Game,t:Task):boolean{
   const seat:number=t.seat,to:number=t.to,name:string=t.name,p=g.players[seat]

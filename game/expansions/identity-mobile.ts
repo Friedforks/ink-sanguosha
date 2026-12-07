@@ -20,7 +20,8 @@ function spend(g:Game,name:string) {(g.turn.mobileUsed??={})[name]=true}
 export function identityNewPlayPhase(g:Game) {delete g.turn.mobileUsed}
 function legalEquipmentPairs(g:Game, seat:number, first:number) {
   const p=g.players[seat],a=g.players[first]
-  return order(g,seat).filter(i=>i!==first && Math.abs(a.equip.length-g.players[i].equip.length)<=p.maxHp-p.hp)
+  return order(g,seat).filter(i=>i!==first && (
+    p.hero==='界吴国太'&&(first===seat||i===seat) || Math.abs(a.equip.length-g.players[i].equip.length)<=p.maxHp-p.hp))
 }
 function songTargets(g:Game, seat:number) {
   return order(g,seat).filter(i=>g.players[i].hand.length!==g.players[i].hp && !g.players[seat].flags.mobileSong?.includes(i))

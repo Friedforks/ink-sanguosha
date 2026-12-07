@@ -1,4 +1,5 @@
 import {reveal,revealUse} from './reveals';
+import { assaultIgnoresArmor, wineForbidden } from './expansions/limit-fame-warriors';
 import {handleKingdomCard, isKingdomTrickTarget, kingdomAlly, kingdomSwordBonus, kingdomTrickEffect, resolveKingdomCounter} from './kingdoms-cards';
 import { hiddenKingdomSlot, kingdomRangeOptions } from './kingdoms';
 import {disabled,legalThunderTarget,looseRange,committedThunder,noResponse} from './expansions/thunder';
@@ -91,7 +92,7 @@ export function playable(g: Game, seat:number, name:string, costs:number[]) {
   if(g.active===seat&&g.turn.mobileOnlySelf&&['万箭齐发','南蛮入侵','桃园结义','五谷丰登'].includes(name)&&order(g,seat).some(i=>i!==seat&&trickEligible(g,i,name,costs)&&shadowTarget(g,seat,i)))return false;
   if (name==='桃') return g.players[seat].hp < g.players[seat].maxHp;
   if (name==='闪电') return !hasDelayed(g,seat,name)&&trickEligible(g,seat,name,costs);
-  if(name==='酒')return !g.turn.wineUsed||shadowUnlimited(g,seat,costs);
+  if(name==='酒')return !wineForbidden(g,seat)&&(!g.turn.wineUsed||shadowUnlimited(g,seat,costs));
   if(['南蛮入侵','万箭齐发','桃园结义','五谷丰登'].includes(name))return order(g,seat).some(i=>(i!==seat||name==='桃园结义'||name==='五谷丰登')&&trickEligible(g,i,name,costs)&&shadowTarget(g,seat,i));
   if (name==='杀' && (g.turn.tianyi==='lost'||(g.turn.mobileDuelTarget==null&&!shadowUnlimited(g,seat,costs)&&g.turn.slashes>=1+(g.turn.moreSlashes??0)+(g.players[seat].flags.campOwner!=null?1:0) && g.turn.xiongluanTo===undefined && dragonNature(g,seat,costs)!=='thunder' && !(g.turn.tianyi==='won'&&!g.turn.tianyiBonusUsed) && !skill(g,seat,'咆哮') && weapon(g,seat,costs)!=='诸葛连弩'))) return false;
   return !targeted.includes(name) || targets(g,seat,name,costs).length>0;
@@ -316,12 +317,12 @@ function cardEffect(g:Game,t:Task) {
     case '桃园结义': push(g,{k:'heal',from,to,n:1,playId,targetKey});break;
     case '决斗': push(g,{...t,k:'duel'});break;
     case '南蛮入侵':case '万箭齐发':
-      if(hasEquipment(g,to,'藤甲')&&!g.turn.noArmor?.includes(to)){
+      if(hasEquipment(g,to,'藤甲')&&!g.turn.noArmor?.includes(to)&&!assaultIgnoresArmor(g,from,to)){
         emit(g,{type:'equip',from:to,label:'藤甲'});
         targetResult(g,playId,targetKey,'prevented','藤甲免疫'+name);break;
       }
       demand(g,t,to,1,1);
-      push(g,{k:'response',seat:to,from,name:name==='南蛮入侵'?'杀':'闪',prompt:'响应'+name,playId,targetKey,respondOnly:true,
+      push(g,{k:'response',seat:to,from,name:name==='南蛮入侵'?'杀':'闪',prompt:'响应'+name,playId,targetKey,respondOnly:true,ignoreArmor:assaultIgnoresArmor(g,from,to),
         success:[{k:'useTargetResult',playId,targetKey,to,result:'answered',label:name==='南蛮入侵'?'打出杀':'打出闪'}],
         failure:[{k:'damage',from:name==='南蛮入侵'?t.invasionSource??from:from,to,n:1,card,physicals:t.physicals,name,playId,targetKey}]});break;
     case '过河拆桥':case '顺手牵羊':

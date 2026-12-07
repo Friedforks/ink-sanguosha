@@ -78,7 +78,7 @@
 
 重连时以响应的 `mode` 为准。原先保存的 108 张身份房返回 `standard`；已开局的房间继续使用保存的牌序、手牌和待答操作。国战强制使用私有随机双将和席位视角。在本人选将投影中，`kingdomCandidates` 包含四名候选，`kgHero:` 合法行动给出当前可选的主将或副将。`players[].kingdom.head/deputy` 分别返回已知姓名或 `null`，每张牌独立保存 `headShown/deputyShown`。
 
-`ruleset` 默认 `standard`，可指定 `wind`、`fire`、`forest`、`mountain`、`shadow`、`thunder` 中的单包以加入对应武将，`expansion` 同时启用六包。`fame2011`、`fame2012`、`breakthrough` 和 `sp` 分别加入一个新包，`all` 启用所有已开放身份武将。`draftMode` 为 `random` 或 `free`，默认为 `random`。新客户端发送 `free` 与 `all` 开放完整身份将池。旧客户端省略 `all` 时保留原有六包自由池。`agentVision` 默认 `seat`，`omniscient` 只在纯模型对局中开放给行动模型。`roleCounts` 按房间人数公开各身份总数。[武将包](../game/catalog.ts) · [身份构成](../game/room-rules.ts)
+`ruleset` 默认 `standard`，可指定 `wind`、`fire`、`forest`、`mountain`、`shadow`、`thunder` 中的单包以加入对应武将，`expansion` 同时启用六包。`fame2011`、`fame2012`、`breakthrough`、`sp` 和 `fame2011Jie` 各加入对应单包。`fame2011Jie` 的抽选范围是标准 25 将加手杀界一将 2011 七将，共 32 张身份将牌，`all` 启用所有已开放身份武将。`draftMode` 为 `random` 或 `free`，默认为 `random`。新客户端发送 `free` 与 `all` 开放完整身份将池。旧客户端省略 `all` 时保留原有六包自由池。`agentVision` 默认 `seat`，`omniscient` 只在纯模型对局中开放给行动模型。`roleCounts` 按房间人数公开各身份总数。[武将包](../game/catalog.ts) · [身份构成](../game/room-rules.ts)
 
 模型入座除 `index`、`kind: "model"` 外，需要 `provider` 和 `key`。可传 `name`、`model`、`effort`、`limit`。预设厂商有默认模型。`provider: "custom"` 还需要指定 `model` 和公网 HTTPS `endpoint`。额度 `limit` 是每席整数 1 至 10,000，默认 160。因为凭据或额度而暂停时，提供者可在 `blockedSeat` 再次调用 `seat` 并设置 `kind: "model"`。调用上限须高于此前用量，已有用量会保留，成功即恢复对局。[模型参数与密钥管理](models-and-chat.md)
 

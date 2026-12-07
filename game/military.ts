@@ -1,4 +1,5 @@
 import {reveal} from './reveals'
+import {setFameFace} from './expansions/limit-fame-support'
 import {cardMeta} from './catalog'
 import {ask,discard,draw,effectiveSuit,emit,label,log,opt,order,push,red,skill} from './shared'
 import type {Game,Task} from './types'
@@ -48,7 +49,7 @@ export function handleMilitary(g:Game,t:Task):boolean{
       p.flags.nirvanaUsed=true
       emit(g,{type:'skill',from:seat,label:'涅槃'})
       for(const id of [...p.hand,...p.equip,...p.judge])discard(g,id)
-      p.flags.flipped=false
+      setFameFace(g,seat,false)
       if(p.flags.chained)toggleChain(g,seat)
       draw(g,seat,3);push(g,{k:'heal',from:seat,to:seat,n:Math.max(0,Math.min(3,p.maxHp)-p.hp)})
       break

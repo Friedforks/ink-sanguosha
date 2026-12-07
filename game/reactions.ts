@@ -1,4 +1,5 @@
 import {identityResponse} from './expansions/identity-mobile';
+import { assaultIgnoresArmor, isFameWarrior, wineForbidden } from './expansions/limit-fame-warriors';
 import {stealAfterDamage,recoverEquipment} from './expansions/thunder-gods';
 import {noResponse,thunderDamage} from './expansions/thunder';
 import {addToHand, ask, discard, draw, emit, label, log, opt, order, push, random, red, remove, skill, takeTop } from './shared';
@@ -29,7 +30,7 @@ function answer(g:Game,t:Task){
   if(noResponse(g,t)){push(g,...t.failure);return;}
   const seat:number=t.seat,p=g.players[seat],name:string=t.name;
   if(!p?.alive||(name==='杀'&&seat===g.active&&g.turn.tianyi==='lost'&&t.success.some((s:Task)=>s.k==='cardFollowSlash'))){push(g,...t.failure);return;}
-  if(name==='杀'&&seat===g.active&&g.turn.mobileUseNoSlash&&t.useSlashTo!==undefined){push(g,...t.failure);return;}
+  if(name==='杀'&&seat===g.active&&g.turn.mobileUseNoSlash&&(t.useSlashTo!==undefined||t.success.some((s:Task)=>s.k==='cardFollowSlash'))){push(g,...t.failure);return;}
   const build=()=>responseOptions(g,t);
   const options=build();
   options.push(...kingdomRevealOptions(g,seat,options,build));
@@ -42,7 +43,7 @@ function responseOptions(g:Game,t:Task):Option[]{
   const seat:number=t.seat,p=g.players[seat],name:string=t.name;
   const handLocked=g.turn.xiongluanTo===seat||g.turn.btOath?.[seat]!==undefined;
   const options:Option[]=handLocked?[]:windResponse(g,t);
-  if(!handLocked)options.push(...identityResponse(g,t));
+  options.push(...identityResponse(g,t));
   options.push(...soulOptions(g,seat,{...t,handLocked}));
   for(const id of [...p.hand,...p.equip]){
     const c=g.cards[id],hand=p.hand.includes(id);
@@ -54,7 +55,7 @@ function responseOptions(g:Game,t:Task):Option[]{
     const wushen=hand&&skill(g,seat,'武神')&&effectiveSuit(g,seat,id)==='红桃';
     const dragon=hand&&dragonNature(g,seat,[id]);
     const native=hand&&!wushen&&!dragon&&(c.name===name||name==='杀'&&!!slashNature(c.name));
-    const wineSelf=hand&&!wushen&&!dragon&&name==='桃'&&t.dyingSeat===seat&&c.name==='酒'&&!skill(g,seat,'禁酒');
+    const wineSelf=hand&&!wushen&&!dragon&&name==='桃'&&t.dyingSeat===seat&&c.name==='酒'&&!skill(g,seat,'禁酒')&&!wineForbidden(g,seat);
     if(wineSelf)options.push(opt('card:'+id,label(g,id)+' · 自救',{k:'payResponse',req:{...t,name:'酒'},ids:[id]}));
     let converted='';
     if(name==='杀'){
@@ -68,7 +69,7 @@ function responseOptions(g:Game,t:Task):Option[]{
       if(skill(g,seat,'倾国')&&hand&&!red(g,id))converted='倾国';
     }else if(name==='无懈可击'&&hand&&skill(g,seat,'看破')&&!red(g,id))converted='看破';
     else if(name==='桃'&&skill(g,seat,'急救')&&g.active!==seat&&red(g,id))converted='急救';
-    if(name==='桃'&&hand&&t.dyingSeat===seat&&skill(g,seat,'酒池')&&c.suit==='黑桃')
+    if(name==='桃'&&hand&&t.dyingSeat===seat&&!wineForbidden(g,seat)&&skill(g,seat,'酒池')&&c.suit==='黑桃')
       options.push(opt('jiuchi:'+id,'酒池 · '+label(g,id)+' 作酒自救',{k:'payResponse',req:{...t,name:'酒'},ids:[id],skill:'酒池'}));
     if(t.useSlashTo!==undefined&&!canSlash(g,seat,t.useSlashTo,[id]))continue;
     if(native||converted)options.push(opt((wineSelf?'jijiu:':'card:')+id,(native?'':converted+' · ')+label(g,id),{k:'payResponse',req:t,ids:[id],skill:native?'':converted}));
@@ -327,7 +328,11 @@ export function handleReaction(g:Game,t:Task):boolean{
         }
       }
       if(!n){targetResult(g,t.playId,t.targetKey,'prevented','大雾防止伤害',t.to);break;}
-      if(damage&&!t.ignoreArmor&&!g.turn.noArmor?.includes(t.to)){
+      if(damage&&t.name==='杀'&&t.wine>0&&isFameWarrior(g,t.to,'界高顺')&&skill(g,t.to,'禁酒')){
+        n=Math.max(0,n-t.wine);emit(g,{type:'skill',from:t.to,label:'禁酒'});
+        if(!n){targetResult(g,t.playId,t.targetKey,'prevented','禁酒抵消酒的增伤',t.to);break;}
+      }
+      if(damage&&!t.ignoreArmor&&!g.turn.noArmor?.includes(t.to)&&!assaultIgnoresArmor(g,from,t.to)){
         const armor=p.equip.map(id=>g.cards[id].name);
         if(t.nature==='fire'&&armor.includes('藤甲')){
           n++;emit(g,{type:'equip',from:t.to,label:'藤甲'});
@@ -336,6 +341,7 @@ export function handleReaction(g:Game,t:Task):boolean{
         }
       }
       const bone=damage&&from!==null&&skill(g,from,'狂骨')&&distance(g,from,t.to)<=1;
+      const wineFace=damage&&skill(g,t.to,'酒诗')?{wineWasFaceDown:!!p.flags.flipped}:{};
       p.hp-=n;
       if(damage&&skill(g,t.to,'忍戒'))p.flags.endurance=(p.flags.endurance??0)+n;
       if(damage)divineBattleDamage(g,from,t.to,n);
@@ -350,7 +356,7 @@ export function handleReaction(g:Game,t:Task):boolean{
         ...(t.playId===undefined?{}:{playId:t.playId,targetKey:t.targetKey})});
       if(damage)targetResult(g,t.playId,t.targetKey,'hit','受到'+n+'点伤害',t.to,from);
       log(g,p.name+(damage?' 受到'+(from==null?'无来源':g.players[from].name+'造成的'):' 失去')+n+(damage?'点伤害':'点体力')+'（'+p.hp+'/'+p.maxHp+'）。');
-      if(damage){spreadElement(g,t,n);push(g,{...t,k:'forestSourceDamage',from,n},{...t,k:'afterDamage',from,n});}
+      if(damage){spreadElement(g,t,n);push(g,{...t,k:'forestSourceDamage',from,n},{...t,k:'afterDamage',from,n,...wineFace});}
       if(bone && g.players[from!].hp<g.players[from!].maxHp)push(g,{k:'skillEvent',seat:from,name:'狂骨'},{k:'heal',to:from,n,from});
       if(p.hp<=0){
         if(p.kingdom){

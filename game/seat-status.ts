@@ -25,6 +25,12 @@ export function seatStatus(g: Game, seat: number, canSeePrivate: boolean): strin
   cardZone('箜声', f.kong, canSeePrivate)
   cardZone('清俭', f.btReserve, canSeePrivate)
   cardZone('谦逊', f.btHidden, canSeePrivate)
+  cardZone('破军扣牌', f.mobileArmy, false)
+  if (g.phase !== '选将' && g.players[seat].hero === '界曹植') {
+    const stats = g.stats?.seats[seat]
+    const damage = (stats?.dealt ?? 0) + (stats?.taken ?? 0)
+    status.push(f.jieChengzhang ? '成章已觉醒 · 酒诗已升级' : '成章 · 累计伤害 ' + damage + ' / 7')
+  }
   if (f.btSubstitute) status.push('替身 · 未造成伤害的杀可收回')
   if (f.btNaked) status.push('裸衣 · 杀与决斗伤害增加')
   if (g.turn.btOath?.[seat] !== undefined) status.push('义绝 · 本回合禁用手牌')

@@ -9,7 +9,7 @@ const locked=new Set([
   '狂骨 红颜 祸首 巨象 肉林 崩坏 完杀 帷幕 凿险 志继 享乐 若愚 魂姿 断肠',
   '血裔 兵略 怀橘 掣政 寸目 鸿举 父荫 谦节 破势 庸肆',
   '武神 武魂 飞影 拜印 绝境 结营 止啼 狂暴 无谋 忍戒 龙怒 军略',
-  '绝情 宗室 耀武 禁酒 自立 潜心 勤学 当先',
+  '绝情 宗室 耀武 禁酒 自立 潜心 勤学 当先 成章',
 ].join(' ').split(' '))
 export function isLockedIdentitySkill(hero:string,name:string) {
   if(name==='英姿')return hero==='界周瑜'

@@ -1,4 +1,5 @@
 import {rememberLook} from '../match-memory'
+import {setFameFace} from './limit-fame-support'
 import {bindKingdomDeclaration,hiddenKingdomSlot} from '../kingdoms'
 import {reveal} from '../reveals'
 import {effectiveSuit} from '../shared'
@@ -163,7 +164,7 @@ export function handleMountain(g:Game,t:Task):boolean{
       else if(suit==='方块')draw(g,to,2)
       else if(t.from!=null&&g.players[t.from].alive){
         if(suit==='梅花')push(g,{k:'packDiscard',seat:t.from,n:2,name:'悲歌'})
-        else{const src=g.players[t.from];src.flags.flipped=!src.flags.flipped;emit(g,{type:'status',to:t.from,label:src.flags.flipped?'翻至背面':'翻至正面'})}
+        else{const src=g.players[t.from];setFameFace(g,t.from,!src.flags.flipped);emit(g,{type:'status',to:t.from,label:src.flags.flipped?'翻至背面':'翻至正面'})}
       }break
     }
     case 'mountAvatar':{

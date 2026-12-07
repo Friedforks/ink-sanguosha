@@ -1,4 +1,5 @@
 import {reveal} from './reveals'
+import {setFameFace,noteFazhengGain} from './expansions/limit-fame-support'
 import {bindKingdomDeclaration} from './kingdoms'
 import {canSlash,distance} from './cards'
 import {moveToHand,addToHand,ask,discard,draw,effectiveSuit,emit,label,log,opt,order,push,random,remove,skill,takeTop} from './shared'
@@ -91,7 +92,7 @@ export function handleForest(g:Game,t:Task):boolean{
       break
     }
     case 'forestFlip':
-      show(g,seat,'放逐',to);draw(g,to,p.kingdom?Math.max(0,p.maxHp-p.hp):t.n);g.players[to].flags.flipped=!g.players[to].flags.flipped
+      show(g,seat,'放逐',to);draw(g,to,p.kingdom?Math.max(0,p.maxHp-p.hp):t.n);setFameFace(g,to,!g.players[to].flags.flipped)
       emit(g,{type:'status',to,label:g.players[to].flags.flipped?'翻至背面':'翻至正面'});break
     case 'forestInheritance':{
       const ids=payable(g,to)
@@ -142,6 +143,7 @@ export function handleForest(g:Game,t:Task):boolean{
       for(const id of t.ids)discard(g,id)
       for(const id of [...ah,...bh])remove(g,id)
       addToHand(g,t.first,...bh);addToHand(g,t.other,...ah)
+      noteFazhengGain(g,t.first,t.other,bh.length);noteFazhengGain(g,t.other,t.first,ah.length)
       log(g,a.name+' 与 '+b.name+' 交换了手牌。');break
     }
     case 'forestDecay':{

@@ -66,7 +66,7 @@ const hit=(from:number,to:number,n=1)=>({k:'damage',name:'杀',from,to,n})
 const ids=(g:Game)=>getDecision(g)?.options.map(o=>o.id)??[]
 function makeTop(g:Game,card:number){remove(g,card);g.pile.push(card)}
 const names=(g:Game)=>g.players.map(p=>p.hp)
-test('官方将池的46个独立编号逐一映射到文档、技能测试预期及官方来源',()=>{
+test('53个移动版独立武将编号逐一映射到文档、技能测试预期及官方来源',()=>{
   const doc=readFileSync(new URL('../../docs/expansions/identity-generals.md',import.meta.url),'utf8').replace(/\r\n/g,'\n')
   const groups:Record<string,number>={}
   for(const {id,entry} of mobileIdentityRoster){
@@ -77,9 +77,25 @@ test('官方将池的46个独立编号逐一映射到文档、技能测试预期
       assert.ok(section.split('\n').some(l=>l.includes('**'+name+'**')&&l.includes('验收：')),entry[1]+name)
     }
   }
-  assert.deepEqual(groups,{fame2011:11,fame2012:12,breakthrough:21,sp:2})
-  assert.equal(new Set(mobileIdentityRoster.map(r=>r.id)).size,46)
+  assert.deepEqual(groups,{fame2011:11,fame2012:12,breakthrough:21,sp:2,fame2011Jie:7})
+  assert.equal(new Set(mobileIdentityRoster.map(r=>r.id)).size,53)
   assert.equal(heroesForRuleset('fame2011').filter(h=>h.pack==='fame2012').length,0)
+})
+test('手杀界一将独立分包，保留原一将、首发界包、已有立绘编号和六包旧房',()=>{
+  const names=['界于禁','界曹植','界法正','界凌统','界吴国太','界徐盛','界高顺']
+  const group=heroesForRuleset('fame2011Jie')
+  assert.deepEqual(group.filter(h=>h.pack!=='standard').map(h=>h.name),names)
+  assert.equal(group.length,32)
+  assert.equal(heroesForRuleset('all').length,138)
+  assert.equal(heroesForRuleset('expansion').length,85)
+  const base=heroesForRuleset('fame2011').filter(h=>h.pack==='fame2011')
+  for(const [i,name] of names.entries()){
+    assert.ok(base.some(h=>h.name===name.slice(1)))
+    assert.ok(!heroesForRuleset('breakthrough').some(h=>h.name===name))
+    assert.equal(group.find(h=>h.name===name)?.portrait,500+i)
+  }
+  assert.equal(heroes.find(h=>h.name==='曹植')?.portrait,100)
+  assert.equal(heroes.find(h=>h.name==='曹昂')?.portrait,400)
 })
 test('吴国太的甘露完整交换两个装备区，限制差值与阶段次数',()=>{
   const g=setup('吴国太'), a=give(g,1,'八卦阵','equip'),b=give(g,2,'仁王盾','equip')

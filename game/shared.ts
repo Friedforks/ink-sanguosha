@@ -8,6 +8,7 @@ import {jilueSource,spendJilue} from './expansions/mountain-gods';
 import { countOutcome } from './match-report';
 import {isLockedIdentitySkill} from './expansions/mobile-breakthrough.ready';
 import {breakthroughGain} from './expansions/mobile-breakthrough';
+import {noteFazhengGain} from './expansions/limit-fame-support';
 
 /** Public, monotonic event history for reconnect-safe table animation. */
 export function emit(g: Game, data: Omit<PublicEvent, 'seq'>) {
@@ -149,13 +150,15 @@ export function discard(g: Game, id: number, reason: 'discard' | 'move' = 'disca
   const previous=g.players.find(p=>p.hand.includes(id)||p.equip.includes(id)||p.judge.includes(id)||p.flags.ren===id||p.flags.fields?.includes(id)||p.flags.windWounds?.includes(id));
   const mayGift=previous?.kingdom && reason==='discard' && (previous.hand.includes(id)||previous.equip.includes(id));
   if(previous)log(g,previous.name+' 弃置 '+label(g,id)+'。');
+  if(reason==='discard'&&g.phase==='弃牌阶段'&&previous?.hero==='界凌统'&&previous===g.players[g.active]&&
+     (previous.hand.includes(id)||previous.equip.includes(id)))g.turn.whirlDiscards=(g.turn.whirlDiscards??0)+1;
   if(g.phase==='弃牌阶段'&&g.players.some(p=>p.hand.includes(id)||p.equip.includes(id)||p.judge.includes(id))) {
     (g.turn.allPhaseDiscards??=[]).push(id);
   }
   remove(g,id);
   g.discard.push(id);
   if(mayGift)scheduleKingdomSkill(g,g.players.indexOf(previous!),'礼让',{card:id});
-  identityDiscarded(g,id,previous?g.players.indexOf(previous):undefined);
+  if(reason==='discard')identityDiscarded(g,id,previous?g.players.indexOf(previous):undefined);
 }
 
 export function takeTop(g: Game,bottom=false): number | undefined {
@@ -178,8 +181,10 @@ export function addToHand(g:Game, seat:number, ...ids:number[]) {
 /** Equipment and judging cards are already face-up, including when a skill takes one. */
 export function moveToHand(g:Game, recipient:number, id:number) {
   const source=g.players.find(p=>p.equip.includes(id)||p.judge.includes(id));
+  const donor=g.players[recipient].hero==='界法正'?g.players.findIndex(p=>p.hand.includes(id)||p.equip.includes(id)):-1;
   remove(g,id);
   addToHand(g,recipient,id);
+  if(donor>=0)noteFazhengGain(g,recipient,donor,1);
   if(source)log(g,g.players[recipient].name+' 获得了'+source.name+'场上的 '+label(g,id)+'。');
 }
 

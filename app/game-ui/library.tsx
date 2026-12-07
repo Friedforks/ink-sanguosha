@@ -12,6 +12,7 @@ import type { Dialog } from './types'
 type Open = (value: Dialog) => void
 const packSources = {
   fame2011:'https://www.sanguosha.com/news/20150423_2773_1118',
+  fame2011Jie:'https://www.sanguosha.cn/pc/hero-list.html',
   fame2012:'https://www.sanguosha.com/news/20150723_5319_3515',
   breakthrough:'https://www.sanguosha.cn/hero-list.html',
   sp:'https://www.sanguosha.cn/hero-list.html',

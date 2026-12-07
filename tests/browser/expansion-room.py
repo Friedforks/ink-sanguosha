@@ -19,10 +19,31 @@ def main(url):
         page.get_by_role("button",name="武将图鉴",exact=True).click()
         select=page.get_by_label("筛选武将版本")
         counts={"wind":10,"fire":10,"forest":10,"mountain":10,"shadow":10,"thunder":10,
-                "fame2011":11,"fame2012":12,"breakthrough":21,"sp":2}
+                "fame2011":11,"fame2011Jie":7,"fame2012":12,"breakthrough":21,"sp":2}
         for pack, count in counts.items():
             select.select_option(pack)
             expect(page.locator(".catalogue .general-card")).to_have_count(count)
+        select.select_option("fame2011Jie")
+        dialog=page.get_by_role("dialog")
+        for name, skill, official in [
+            ("界于禁","节钺",363),("界曹植","成章",364),("界法正","眩惑",134),
+            ("界凌统","旋风",365),("界吴国太","甘露",357),("界徐盛","破军",356),("界高顺","禁酒",358),
+        ]:
+            page.get_by_role("button",name="查看"+name+"的技能",exact=True).click()
+            expect(dialog.get_by_role("heading",name=name,exact=True)).to_be_visible()
+            expect(dialog.get_by_role("heading",name=skill,exact=True)).to_be_visible()
+            expect(dialog).to_contain_text("身份 · 界一将成名2011")
+            expect(dialog.get_by_role("link",name="移动版身份场武将图鉴")).to_have_attribute(
+                "href","https://www.sanguosha.cn/index.php/pc/hero-detail-"+str(official)+".html")
+            dialog.locator("[data-hero-seal='"+name+"']").evaluate("img => img.decode()")
+            if name=="界徐盛":
+                expect(dialog).to_contain_text("伤害加一")
+            dialog.get_by_role("button",name="关闭",exact=True).click()
+        select.select_option("fame2011")
+        page.get_by_role("button",name="查看徐盛的技能",exact=True).click()
+        expect(dialog.get_by_role("heading",name="破军",exact=True)).to_be_visible()
+        expect(dialog).not_to_contain_text("伤害加一")
+        dialog.get_by_role("button",name="关闭",exact=True).click()
         select.select_option("standard")
         expect(page.locator(".general-card")).to_have_count(25)
         select.select_option("all")
@@ -111,14 +132,15 @@ def main(url):
         page.get_by_role("button",name="创建房间",exact=True).click()
         modal=page.get_by_role("dialog")
         modal.locator("input[name=ruleset][value=expansion]").check()
-        modal.get_by_label("扩展武将池").select_option("expansion")
+        expect(modal.get_by_label("扩展武将池").locator("option[value=expansion]")).to_be_attached()
+        modal.get_by_label("扩展武将池").select_option("fame2011Jie")
         modal.get_by_label("模型记忆视角").select_option("omniscient")
         modal.locator('input[required]').first.fill("竹影")
         with page.expect_response(lambda r:r.url.endswith('/api/table') and r.request.post_data_json.get('op')=='create') as response:
             modal.locator('button[type=submit]').click()
         r=response.value.json()['room']
         try:
-            assert r['ruleset']=='expansion' and r['agentVision']=='omniscient'
+            assert r['ruleset']=='fame2011Jie' and r['agentVision']=='omniscient'
             expect(page.get_by_role('heading',name='房间准备')).to_be_visible()
             page.reload(wait_until='networkidle')
             expect(page.get_by_role('heading',name='房间准备')).to_be_visible()
@@ -126,7 +148,7 @@ def main(url):
         finally:
             page.request.post(url+'/api/table',data={'op':'close','code':r['code']})
         browser.close()
-    print('PASS 131 identity and 60 kingdom heroes, card-pack counts, skill-conversion costs, decoded seals, reduced motion and room reconnection.')
+    print('PASS 138 identity and 60 kingdom heroes, seven mobile limit-break sources, base and limit Xu Sheng, card-pack counts, decoded seals, reduced motion and room reconnection.')
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser();parser.add_argument('url');main(parser.parse_args().url.rstrip('/'))

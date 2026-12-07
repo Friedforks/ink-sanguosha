@@ -1,4 +1,5 @@
 import {reveal,revealUse} from '../reveals'
+import {setFameFace} from './limit-fame-support'
 import {rememberLook} from '../match-memory'
 import { cardMeta } from '../catalog'
 import { canSlash, playable } from '../cards'
@@ -142,7 +143,7 @@ export function handleWind(g:Game,t:Task):boolean {
     case 'windGuard':
       ask(g,seat,'据守 · 摸三张牌并翻面？',[opt('invoke','发动据守',event(seat,'据守'),{k:'draw',seat,n:3},{k:'windFlip',seat}),decline()],{skill:'据守'});break
     case 'windFlip':
-      p.flags.flipped=!p.flags.flipped;emit(g,{type:'status',to:seat,label:p.flags.flipped?'翻至背面':'翻至正面'});break
+      setFameFace(g,seat,!p.flags.flipped);emit(g,{type:'status',to:seat,label:p.flags.flipped?'翻至背面':'翻至正面'});break
     case 'windPerfumePick': {
       const choices=order(g,seat+1).filter(i=>i!==seat)
       const options=choices.map(to=>opt('target:'+to,g.players[to].name,{...t,k:'windPerfume',to}))

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { act, createGame, getDecision, view } from '../engine'
 import type { Game } from '../types'
-import { mobileIdentityRoster } from './identity-mobile.roster'
+import { identityPackFor, mobileIdentityRoster } from './identity-mobile.roster'
 
 function verifyDeck(g:Game) {
   const cards=[...g.pile,...g.discard,...g.table]
@@ -18,15 +18,20 @@ function verifyDeck(g:Game) {
   assert.equal(counts.size,160)
 }
 
-test('八人军争全池自选：46张新增身份武将全员登场，验证私密信息、断点续局及160张实体牌',t=>{
-  const pool=mobileIdentityRoster.map(row=>row.entry[1])
-  assert.equal(pool.length,46)
+test('八人军争全池自选：身份扩展全员登场，界将与原将同桌，验证断点续局及160张实体牌',t=>{
+  const original=mobileIdentityRoster.filter(row=>identityPackFor(row.id)!=='fame2011Jie').map(row=>row.entry[1])
+  const upgraded=mobileIdentityRoster.filter(row=>identityPackFor(row.id)==='fame2011Jie').map(row=>row.entry[1])
+  assert.equal(original.length,46)
+  assert.equal(upgraded.length,7)
+  const matches=Array.from({length:Math.ceil(original.length/8)},(_,match)=>
+    Array.from({length:8},(_,i)=>original[(match*8+i)%original.length]))
+  matches.push([...upgraded,'徐盛'])
+  const pool=[...original,...upgraded]
   const played=new Set<string>()
   let decisions=0
-  for(let match=0;match<Math.ceil(pool.length/8);match++) {
+  for(const [match,seats] of matches.entries()) {
     let rng=131071+match*1201
     const next=()=>{rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/2**32}
-    const seats=Array.from({length:8},(_,i)=>pool[(match*8+i)%pool.length])
     let g=createGame(seats.map((_,i)=>'测试席'+(i+1)),rng,'all','free','military8')
     let step=0
     const recent:string[]=[]
@@ -69,5 +74,5 @@ test('八人军争全池自选：46张新增身份武将全员登场，验证私
     } catch(error) {throw new Error([seats.join('、'),'第'+step+'个决定',...recent,String(error)].join('\n'),{cause:error})}
   }
   assert.deepEqual([...played].sort(),[...pool].sort())
-  t.diagnostic('完整军八6局，'+decisions+'次决定，实际登场'+played.size+'名不同武将')
+  t.diagnostic('完整军八'+matches.length+'局，'+decisions+'次决定，实际登场'+played.size+'名不同武将')
 })

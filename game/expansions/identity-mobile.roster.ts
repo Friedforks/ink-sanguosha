@@ -1,7 +1,8 @@
 import type { Entry } from '../catalog'
 import { readyBreakthrough } from './mobile-breakthrough.ready'
+import { limitFame2011 } from './limit-fame-2011.roster'
 
-export const identityMobilePacks = { fame2011:'一将成名2011', fame2012:'一将成名2012', breakthrough:'界限突破', sp:'SP武将' } as const
+export const identityMobilePacks = { fame2011:'一将成名2011', fame2012:'一将成名2012', breakthrough:'界限突破', sp:'SP武将', fame2011Jie:'界一将成名2011' } as const
 export type IdentityMobilePack = keyof typeof identityMobilePacks
 export type MobileIdentityEntry = { id:number; entry:Entry }
 
@@ -136,8 +137,11 @@ export const mobileIdentityRoster: MobileIdentityEntry[] = [
   {id:75, entry:['魏','陈琳',3,'男',
     ['笔伐','结束阶段可把一张手牌扣在一名没有笔伐牌的他人旁。该人回合开始时私看，以同类别手牌换取暗牌，或移去该牌并失去一点体力。'],
     ['颂词','出牌阶段可选全局尚未被此技能选过、手牌数与体力值不等的一人。手牌少则摸二，多则弃二。']]},
+  ...limitFame2011,
 ]
+const limitFameIds=new Set(limitFame2011.map(row=>row.id))
 export function identityPackFor(id:number):IdentityMobilePack {
+  if(limitFameIds.has(id))return 'fame2011Jie'
   if (id >= 153 && id <= 173) return 'breakthrough'
   if (id === 75 || id === 83) return 'sp'
   if (id <= 110 || id === 135) return 'fame2011'
@@ -146,7 +150,7 @@ export function identityPackFor(id:number):IdentityMobilePack {
 export const readyIdentityMobile = new Set<number>([
   101,109,110,104,106,135,105,107,108,103,102,
   111,122,113,112,115,114,138,118,119,117,121,150,
-  83,75,...readyBreakthrough,
+  83,75,...readyBreakthrough,...limitFameIds,
 ])
 export function playableIdentityMobileEntries(pack:IdentityMobilePack):Entry[] {
   return mobileIdentityRoster.filter(row=>identityPackFor(row.id)===pack && readyIdentityMobile.has(row.id)).map(row=>row.entry)
