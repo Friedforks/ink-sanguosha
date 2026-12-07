@@ -28,12 +28,36 @@ const typeMark: Record<CardType, string> = {
   '-1马': 'M-21 17 -13 -7 4 -15 12 -24 15 -13 23 -5 15 2 6 -1 -1 10 9 22 M-19 23H17',
 }
 
+// Paths share a small seal-sized coordinate system and stay legible on the hand rail.
+const cardMark: Record<string, string> = {
+  杀: 'M-17 17 11 -17 23 -23 16 -10 -12 22Z M-24 9 -7 24 M-17 17 -25 27',
+  闪: 'M-25 8Q-4 6 9 -19L29 -21Q14 1 -5 13L-19 18 M-29 0 -13 -4 M-17 -12 -3 -16',
+  桃: 'M0 -10C-15 -23 -31 -4 -19 10Q-14 20 0 25Q24 11 23 -2Q22 -17 5 -13 M1 -9Q1 -24 18 -26Q15 -15 1 -13',
+  酒: 'M-8 -21H8L6 -14V-8Q22 0 17 17Q10 25 0 24Q-11 25 -17 17Q-22 0 -6 -8V-14Z M-14 4H13',
+  闪电: 'M1 -26 -15 1H-2L-9 25 18 -7H3L12 -26Z',
+  麒麟弓: 'M-14 -25Q25 -13 21 3Q14 18 -21 22 M-14 -25 -21 22 M-26 5 24 -4 M16 -9 25 -4 19 3',
+  诸葛连弩: 'M-21 -13Q0 -26 22 -13L0 0Z M-2 -24H3V22H-2Z M-9 9H9 M-11 -8 12 -9',
+  丈八蛇矛: 'M-15 25 9 -9 M5 -7Q6 -16 21 -24Q15 -16 19 -15Q23 -9 6 -4Z',
+  方天画戟: 'M-13 26 10 -16 16 -25 15 -14 -7 26 M1 1Q13 -1 18 -12Q24 -2 12 5L-2 9',
+  贯石斧: 'M-9 25 7 -18 12 -15 -4 27Z M4 -14Q-6 -17 -17 -17Q-20 1 -6 7L1 -6 M10 -12 17 -9',
+  青龙偃月刀: 'M-19 26 6 -9 M1 -7Q9 -10 18 -26Q27 -5 9 3L0 1',
+  雌雄双股剑: 'M-16 18 11 -19 17 -24 14 -15 -11 21Z M-22 12 -6 25 M-1 19 20 -10 24 -12 23 -5 3 23Z',
+  八卦阵: 'M0 -25 18 -18 25 0 18 18 0 25 -18 18 -25 0 -18 -18Z M0 -12A12 12 0 1 0 0 12A12 12 0 1 0 0 -12 M0 -12C13 -12 -13 12 0 12',
+  决斗: 'M-21 -23 17 16 12 20 -23 -14Z M23 -23 -15 17 -19 13 14 -22Z M6 22 22 6 M-23 6 -7 22',
+  万箭齐发: 'M-27 13 2 -16 -8 -13 M2 -16 -1 -7 M-12 21 17 -8 8 -6 M17 -8 15 1 M-2 26 26 -2 18 0 M26 -2 24 7',
+  南蛮入侵: 'M-22 25V-18L-4 -12 -22 -4 M-3 22V-25L21 -17 -3 -7 M14 24V-5L27 0 14 6',
+  火攻: 'M-1 24Q-29 17 -14 -7Q-12 -1 -8 1Q-4 -8 2 -26Q21 -11 11 3Q17 2 21 -4Q29 19 0 24Z',
+  铁索连环: 'M-6 2 -15 11A7 7 0 1 0 -5 21L5 11A7 7 0 0 0 3 0 M5 -2 14 -12A7 7 0 1 0 4 -22L-6 -12A7 7 0 0 0 -4 -1 M-7 9 7 -8',
+  五谷丰登: 'M-4 25 3 -21 M0 -5Q-16 -6 -19 -18Q-4 -17 0 -5Z M1 3Q18 1 21 -12Q6 -10 1 3Z M-3 12Q-16 11 -21 -2Q-8 -1 -3 12Z',
+}
+
 export function paperCardImage(name: string): string | undefined {
   const info = Object.hasOwn(cardMeta, name) ? cardMeta[name] :
     Object.hasOwn(militaryRules, name) ? militaryRules[name] : undefined
   if (!info) return undefined
   const ink = cardInk[info.type]
   return image(160, 224, `
+    <title>${xml(name)}</title>
     <rect width="160" height="224" fill="#ece2c7"/>
     <path d="M0 143 57 119 90 132 160 91V224H0Z" fill="${ink}" opacity=".08"/>
     <path d="M0 164 54 145 91 153 160 130V224H0Z" fill="${ink}" opacity=".11"/>
@@ -41,9 +65,9 @@ export function paperCardImage(name: string): string | undefined {
       <rect x="7" y="7" width="146" height="210" rx="2" opacity=".4"/>
       <path d="M12 30V12H30 M130 12H148V30 M12 194V212H30 M130 212H148V194" stroke-width="2"/>
       <circle cx="80" cy="88" r="38" opacity=".28"/>
-      <path d="${typeMark[info.type]}" transform="translate(80 88)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="${cardMark[name] ?? typeMark[info.type]}" transform="translate(80 88)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M47 143H69 M76 143l4 -4 4 4 -4 4Z M91 143h22" opacity=".65"/>
     </g>
-    <text x="80" y="157" fill="${ink}" text-anchor="middle" font-family="${serif}" font-size="${name.length > 3 ? 23 : 28}" font-weight="bold">${xml(name)}</text>
   `)
 }
 

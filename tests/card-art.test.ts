@@ -12,7 +12,7 @@ test('每种实体牌和技能衍生牌自带可区分的纸面和独立效果�
   for (const [name, info] of Object.entries(all)) {
     const image = paperCardImage(name)
     assert.ok(image && image.startsWith('data:image/svg+xml,'), name)
-    assert.ok(decodeURIComponent(image).includes('>'+name+'</text>'), name)
+    assert.ok(decodeURIComponent(image).includes('<title>'+name+'</title>'), name)
     assert.ok(info.description)
     faces.add(image)
   }
