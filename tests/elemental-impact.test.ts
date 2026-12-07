@@ -2,12 +2,10 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { elementalImpact } from '../app/game-ui/elemental-impact'
 import { give, pick, play, table } from '../game/card-test-support'
-import { militaryDeck } from '../game/military-deck'
 
 for (const name of ['火杀','雷杀']) {
   test(name+'逐席传导，公开事件保留伤害来源、起点和本席实际损血',()=>{
-    const g=table(), nature=name==='火杀'?'fire':'thunder'
-    for(const c of militaryDeck){const id=g.cards.length;g.cards.push({...c,id});g.pile.push(id)}
+    const g=table(5,'identity'), nature=name==='火杀'?'fire':'thunder'
     for(const i of [1,2,4])g.players[i].flags.chained=true
     give(g,1,'藤甲','equip');give(g,4,'白银狮子','equip')
     play(g,give(g,0,name));pick(g,'seat:1')

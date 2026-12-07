@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { cardMeta, deck, heroes, expansionNames, rulesetName, type Ruleset } from '../../game/catalog'
+import { cardMeta, heroes, expansionNames, rulesetName, type Ruleset } from '../../game/catalog'
 import { kingdomHeroes, type KingdomHero } from '../../game/kingdoms-catalog'
 import { mobileIdentityRoster } from '../../game/expansions/identity-mobile.roster'
 import { Heading, Icon, Portrait } from './visuals'
 import CardArt from './card-art'
-import { militaryRules } from '../../game/derived-card-rules'
+import { cardOrigins,matchesCard,modeDeckSize } from './card-sources'
 import './card-gallery.css'
 import type { Dialog } from './types'
 
@@ -137,7 +137,7 @@ export function Home({
         <i />
         <span>
           <Icon name="cards" />
-          <strong>{deck.length} / 160</strong> 张牌堆
+          <strong>{modeDeckSize('identity')}</strong> 张经典身份牌
         </span>
       </div>
       <section className="featured">
@@ -260,7 +260,7 @@ const guide = [
   {
     icon: 'hall',
     title: '从建房到开战',
-    text: '建房时先选经典身份、八人军争或经典国战。身份场可选标准、神话六包、一将成名、首发界限突破或 SP。自由选将开放全部武将，主公先选，之后按座次公开锁定，每将限一席。玩家可旁观、亲自落座或带模型入席，坐满后由房主开战。',
+    text: '经典身份供 5–8 人使用标准含 EX 与军争篇的 160 张牌。纯标准身份使用 108 张标准含 EX 游戏牌。八人军争固定八席，经典国战使用独立四势力牌堆。身份场可另外选择武将包或自由选将。玩家可旁观、亲自落座或带模型入席，坐满后由房主开战。',
   },
   {
     icon: 'flag',
@@ -314,7 +314,16 @@ const modelGuide = [
   },
 ] as const
 export function Rulebook({open}: {open: Open}) {
-  const [tab, setTab] = useState('玩法')
+  const [tab, setTab] = useState('卡牌')
+  const [query,setQuery] = useState('')
+  const [source,setSource] = useState('')
+  const skillsOnly=tab==='技能衍生牌'||source==='技能衍生'
+  const matches=cardOrigins.filter(card=>
+    (!skillsOnly||card.skills.length>0) &&
+    (tab==='技能衍生牌'||!source||skillsOnly||card.physical.some(row=>
+      source==='identity' ? row.label==='标准含 EX'||row.label==='军争篇' : row.label===source)) &&
+    matchesCard(card,query)
+  )
   return (
     <div className="rules-page page-in">
       <div className="page-title">
@@ -350,15 +359,27 @@ export function Rulebook({open}: {open: Open}) {
           ))}
         </div>
       ) : (
+        <>
+        <div className="library-tools card-catalogue-tools">
+          <label className="search-input"><Icon name="search" size={17}/><input aria-label="搜索卡牌或转化技能" placeholder="搜索卡牌、武将或技能" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+          {tab==='卡牌'&&<label className="pack-filter"><select aria-label="筛选卡牌来源" value={source} onChange={e=>setSource(e.target.value)}>
+            <option value="">全部来源</option>
+            <option value="identity">经典身份（含军争）</option>
+            {['标准含 EX','军争篇','国战基础','技能衍生'].map(label=><option key={label}>{label}</option>)}
+          </select></label>}
+        </div>
+        {skillsOnly&&<p className="card-catalogue-note">点开牌面查看转化或视为使用的技能示例，包括发动时机与材料。实体牌来源另列于详情中。</p>}
         <div className="illustrated-deck">
-          {Object.entries(tab==='卡牌'?cardMeta:militaryRules).map(([name, info]) => (
+          {matches.map(({name,physical,skills}) => (
             <button key={name} type="button" className="gallery-card"
               aria-label={'查看'+name+'的牌面与效果'} onClick={()=>open({type:'card',initial:name})}>
               <CardArt name={name} sizes="(max-width: 550px) 43vw, 170px" />
-              <span className="gallery-caption"><small>{info.type}</small><strong>{name}</strong></span>
+              <span className="gallery-caption"><small>{cardMeta[name].type} · {skillsOnly?skills[0].skill:physical.map(s=>s.label).join(' / ')}</small><strong>{name}</strong></span>
             </button>
           ))}
         </div>
+        {!matches.length&&<p className="empty-message">没有符合条件的牌。</p>}
+        </>
       )}
     </div>
   )

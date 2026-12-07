@@ -4,7 +4,7 @@ import {campStart,handleGodThunder} from './expansions/thunder-gods';
 import {handlePicks} from './expansions/picks';
 import {beforeThunder,handleThunder} from './expansions/thunder';
 import { deck, heroesForRuleset, type Ruleset } from './catalog';
-import { roleCounts, roleDeck, validModeSize, type DraftMode, type TableMode } from './room-rules';
+import { roleCounts, roleDeck, savedGameMode, validModeSize, type DraftMode, type TableMode } from './room-rules';
 import { militaryDeck } from './military-deck';
 import { kingdomDeck } from './kingdoms-catalog';
 import { kingdomTiming } from './kingdoms-timing';
@@ -35,7 +35,7 @@ export type { Game } from './types';
 export function createGame(names: string[], seed?: number,ruleset:Ruleset='standard',draftMode:DraftMode='random',mode:TableMode='identity'): Game {
   if(!validModeSize(mode,names.length))throw new Error('当前玩法不支持该人数');
   const identities = mode==='kingdoms'?[]:roleDeck(names.length);
-  const physical=mode==='kingdoms'?kingdomDeck:mode==='military8'?[...deck,...militaryDeck]:deck;
+  const physical=mode==='kingdoms'?kingdomDeck:mode==='standard'?deck:[...deck,...militaryDeck];
   const g: Game = {
     mode,players: [], cards: physical.map((c,i)=>({...c,id:i})), pile: [], discard: [], table: [], stack: [],
     memory:{start:'deal',archived:0,rows:[]},ruleset:draftMode==='free'&&ruleset!=='all'?'expansion':ruleset,draftMode, active: 0, phase:'选将', round:0, turns:0, turn:{}, counter:0,
@@ -256,7 +256,7 @@ export function view(g:Game,seat:number|null,omniscient=false) {
   const resolution=g.resolutionStack?.at(-1)??g.lastResolution;
   return {
     ...(g.mode==='kingdoms'&&seat!=null&&g.phase==='选将'&&g.players[seat]?.flags.kingdomDraft?{kingdomCandidates:[...g.players[seat].flags.kingdomDraft] as string[]}:{}),
-    mode:g.mode??'identity',ruleset:g.ruleset??'standard',draftMode:g.draftMode??'random',roleCounts:g.mode==='kingdoms'?undefined:roleCounts(g.players.length),active:g.active, phase:g.phase, round:g.round, log:[...g.log],winner:g.winner,
+    mode:savedGameMode(g),ruleset:g.ruleset??'standard',draftMode:g.draftMode??'random',roleCounts:g.mode==='kingdoms'?undefined:roleCounts(g.players.length),active:g.active, phase:g.phase, round:g.round, log:[...g.log],winner:g.winner,
     events:(g.events??[]).map(e=>({...e,...(e.targets?{targets:[...e.targets]}:{}),...(e.order?{order:[...e.order]}:{})})),
     reveals:(g.reveals??[]).map(row=>({...row,cards:row.cards.map(card=>({...card})),...(row.captions?{captions:[...row.captions]}:{})})),
     ...(g.winner?{report:finalReport(g)}:{}),

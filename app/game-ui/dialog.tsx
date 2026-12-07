@@ -4,6 +4,7 @@ import { expansionNames, rulesetName, heroesForRuleset, type Ruleset } from '../
 import { HeroDetail } from './library'
 import type { DraftMode } from '../../game/room-rules'
 import { tableModes, type TableMode } from '../../game/room-rules'
+import { modeDeckSize } from './card-sources'
 import { IdentityComposition } from './draft-picker'
 import { CardDetail, PlayerDetail } from './player-cards'
 import type { Action, ApiFields, Dialog, Room } from './types'
@@ -181,7 +182,7 @@ export function Modal({
                 ? '模型席位'
                 : data.type === 'confirm'
                   ? '房间操作'
-                  : '经典身份场'}
+                  : data.type==='create' ? '新牌桌' : '房间'}
             </div>
             <h2 id="dialog-title">{title}</h2>
             {(data.type === 'join' || data.type === 'create') && (
@@ -224,10 +225,10 @@ export function Modal({
                 const next=e.target.value as TableMode
                 setMode(next)
                 if(next==='military8')setSize(8)
-                else if(next==='identity'&&size<5)setSize(5)
+                else if(next!=='kingdoms'&&size<5)setSize(5)
                 if(next==='kingdoms'){setDraftMode('random');setAgentVision('seat')}
-              }}>{Object.entries(tableModes).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select>
-              <small>{mode==='kingdoms'?'四势力经典基础版 · 60 将、108 张牌。每席私选同势力双将，首亮可摸两张。':mode==='military8'?'160 张牌 · 标准含 EX 加军争篇 52 张。':'108 张牌 · 标准身份局。'}</small>
+              }}>{Object.entries(tableModes).map(([id,label])=><option key={id} value={id}>{label} · {modeDeckSize(id as TableMode)} 张</option>)}</select>
+              <small>{mode==='kingdoms'?'四势力基础版独立牌堆，60 将、108 张牌。每席私选同势力双将。':mode==='standard'?'5–8 人，使用标准版与 EX 的 108 张游戏牌。':(mode==='military8'?'固定 8 人':'5–8 人')+'，标准含 EX 的 108 张加军争篇 52 张，共 160 张。'}</small>
             </label>}
             {data.type === 'create' && mode!=='kingdoms' && (
               <label className="field">选将方式

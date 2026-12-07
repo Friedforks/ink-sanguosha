@@ -5,6 +5,10 @@ import { kingdomBurial, showKingdom, kingdomWinner } from '../game/kingdoms'
 import { kingdomHero, kingdomHeroes, kingdomDeck, isKingdomPair, isPerfectPair } from '../game/kingdoms-catalog'
 import { pick, give, run } from '../game/card-test-support'
 import { countOutcome } from '../game/match-report'
+import { deck, type Ruleset } from '../game/catalog'
+import { militaryDeck } from '../game/military-deck'
+import { savedGameMode } from '../game/room-rules'
+import { discard, draw } from '../game/shared'
 import { makeRoom, project } from '../server/room'
 import { modelTable } from '../server/model-context'
 import { publicChatInput } from '../server/public-chat'
@@ -108,18 +112,63 @@ test('伤后双将可分别明置并在重连后依序触发反馈、遗计；�
   pick(g,'card:'+substitute);assert.equal(g.players[1].kingdom?.headShown,true)
   assert.ok(g.discard.includes(substitute))
 })
-test('经典国战60将108牌、军八160牌和房间人数验证，旧身份模式默认兼容',()=>{
+test('经典国战60将108牌、军八160牌；普通及纯标准身份都支持五至八人',()=>{
   assert.equal(kingdomHeroes.length,60);assert.equal(kingdomDeck.length,108)
   for(const n of [4,5,6,7,8])assert.equal(draft(n).players.length,n)
   assert.throws(()=>makeRoom('ROOMAA','u',{size:7,mode:'military8'},0))
   assert.throws(()=>makeRoom('ROOMAA','u',{size:4},0))
   assert.throws(()=>makeRoom('ROOMAA','u',{size:8,mode:'unknown'},0))
-  assert.equal(createGame(names,9).cards.length,108)
+  for(const size of [5,6,7,8]){
+    const players=names.slice(0,size)
+    const g=createGame(players,9)
+    assert.equal(g.mode,'identity');assert.equal(g.cards.length,160)
+    for(const pool of ['standard','all','wind'] satisfies Ruleset[]){
+      for(const mode of ['standard','identity'] as const){
+        const g=createGame(players,9,pool,'random',mode)
+        const expected=mode==='standard'?deck:[...deck,...militaryDeck]
+        assert.deepEqual(g.cards,expected.map((face,id)=>({...face,id})))
+        assert.deepEqual([...g.pile].sort((a,b)=>a-b),g.cards.map(c=>c.id))
+        assert.equal(view(g,null).mode,mode)
+      }
+    }
+  }
+  for(const mode of ['identity','standard'] as const)for(const size of [4,9]){
+    assert.throws(()=>createGame(Array(size).fill('席'),9,'standard','random',mode))
+    assert.throws(()=>makeRoom('ROOMAA','u',{size,mode},0))
+  }
   const g=createGame(names,9,'standard','random','military8')
   assert.equal(g.cards.length,160)
   assert.deepEqual(view(g,null).roleCounts,{主公:1,忠臣:2,反贼:4,内奸:1})
   const free=createGame(names,42,'all','free')
   assert.ok(free.decision?.options.some(o=>o.id==='hero:陈琳'))
+})
+
+test('旧身份局的108张实体、副本中的衍生牌、待响应和洗牌按原存档继续',()=>{
+  for(const oldMode of [undefined,'identity'] as const){
+    const original=createGame(names.slice(0,5),19,'standard','random','standard')
+    original.mode=oldMode
+    while(original.phase==='选将'){const d=getDecision(original)!;pick(original,d.options[0].id)}
+    const restored=JSON.parse(JSON.stringify(original)) as Game
+    assert.deepEqual(getDecision(restored),getDecision(original))
+    assert.equal(view(restored,null).mode,'standard');assert.equal(restored.mode,oldMode)
+    assert.deepEqual(restored.cards,original.cards);assert.deepEqual(restored.pile,original.pile)
+    for(let n=0;n<60&&!restored.winner;n++){
+      const d=getDecision(original)!,choice=d.options[0].id
+      act(original,d.seat,d.id,choice);act(restored,d.seat,d.id,choice)
+      assert.deepEqual(getDecision(restored),getDecision(original))
+      assert.equal(restored.cards.length,108)
+    }
+    assert.deepEqual(restored.pile,original.pile);assert.deepEqual(restored.discard,original.discard)
+    for(const game of [restored,original]){
+      while(game.pile.length)discard(game,game.pile.at(-1)!)
+      assert.ok(game.discard.length>=3)
+    }
+    assert.deepEqual(draw(restored,0,3),draw(original,0,3))
+    assert.deepEqual(restored.pile,original.pile);assert.ok(restored.pile.length)
+    assert.equal(restored.cards.length,108);checkZones(restored)
+    const generated=Array.from({length:52},()=>({...deck[0]}))
+    assert.equal(savedGameMode({mode:oldMode,cards:[...deck,...generated]}),'standard')
+  }
 })
 function checkZones(g:Game){
   const zones=[g.pile,g.table,g.discard,...g.players.flatMap(p=>[p.hand,p.equip,p.judge,p.flags.windWounds??[],p.flags.fields??[],p.flags.kgLuoshenReserve??[]])]
@@ -172,9 +221,9 @@ test('国战基础六十将都通过实际抽取的候选入场并走到终局',
   assert.deepEqual([...seen.keys()].sort(),kingdomHeroes.map(h=>h.name).sort())
   t.diagnostic(matches+'盘完整国战，60名实选武将，'+decisions+'次决定')
 })
-test('经典国战各人数与军八走完整局，每次合法输入后守恒，途中按原决定续局',t=>{
+test('普通身份、纯标准、经典军八与国战在各自合法人数中走到终局，途中续局且牌张守恒',t=>{
   let rounds=0,actions=0,draws=0
-  for(const [mode,sizes] of [['kingdoms',[4,5,6,7,8]],['military8',[8]]] as const){
+  for(const [mode,sizes] of [['kingdoms',[4,5,6,7,8]],['military8',[8]],['standard',[5,6,7,8]],['identity',[5,6,7,8]]] as const){
     for(const size of sizes)for(let n=1;n<=4;n++){
       let g=createGame(names.slice(0,size),n*1307+size*31,'standard','random',mode)
       let rnd=n*9331+size,steps=0

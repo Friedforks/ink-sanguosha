@@ -67,7 +67,16 @@
 
 ### 建房与模型入座
 
-`mode` 默认为 `identity`（5–8 人），`military8` 固定八人，`kingdoms` 支持 4–8 人。国战强制使用私有随机双将和席位视角；在本人选将投影中，`kingdomCandidates` 包含四名候选，`kgHero:` 合法行动给出当前可选的主将或副将。`players[].kingdom.head/deputy` 分别返回已知姓名或 `null`，每张牌独立保存 `headShown/deputyShown`。
+建房请求的 `mode` 值决定人数和牌堆，`ruleset` 单独选择武将包。若客户端需要固定的 108 张身份牌，请显式传入 `{"op":"create","size":5,"mode":"standard"}`。
+
+| `mode` | 人数 | 开局牌堆 |
+| --- | --- | --- |
+| `identity`（省略时默认） | 5–8 | 标准＋EX＋军争，160 张 |
+| `standard` | 5–8 | 标准＋EX，108 张 |
+| `military8` | 8 | 标准＋EX＋军争，160 张 |
+| `kingdoms` | 4–8 | 国战专属，108 张 |
+
+重连时以响应的 `mode` 为准。原先保存的 108 张身份房返回 `standard`；已开局的房间继续使用保存的牌序、手牌和待答操作。国战强制使用私有随机双将和席位视角。在本人选将投影中，`kingdomCandidates` 包含四名候选，`kgHero:` 合法行动给出当前可选的主将或副将。`players[].kingdom.head/deputy` 分别返回已知姓名或 `null`，每张牌独立保存 `headShown/deputyShown`。
 
 `ruleset` 默认 `standard`，可指定 `wind`、`fire`、`forest`、`mountain`、`shadow`、`thunder` 中的单包以加入对应武将，`expansion` 同时启用六包。`fame2011`、`fame2012`、`breakthrough` 和 `sp` 分别加入一个新包，`all` 启用所有已开放身份武将。`draftMode` 为 `random` 或 `free`，默认为 `random`。新客户端发送 `free` 与 `all` 开放完整身份将池。旧客户端省略 `all` 时保留原有六包自由池。`agentVision` 默认 `seat`，`omniscient` 只在纯模型对局中开放给行动模型。`roleCounts` 按房间人数公开各身份总数。[武将包](../game/catalog.ts) · [身份构成](../game/room-rules.ts)
 

@@ -8,13 +8,7 @@ import {militaryDeck} from './military-deck'
 import {discard, remove} from './shared'
 
 function battle() {
-  const g=table()
-  for(const card of militaryDeck) {
-    const id=g.cards.length
-    g.cards.push({...card,id})
-    g.pile.push(id)
-  }
-  return g
+  return table(5,'identity')
 }
 
 test('军争52格逐张匹配出版牌表，包含32基本、14锦囊、6装备',()=>{

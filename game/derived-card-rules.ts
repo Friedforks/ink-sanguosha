@@ -1,5 +1,11 @@
 import type { CardInfo } from './catalog'
 
+/** Play-phase declarations for 荀攸's 奇策. Target legality is checked against the current table. */
+export const qiceTricks: readonly string[] = [
+  '决斗','过河拆桥','顺手牵羊','借刀杀人','无中生有','南蛮入侵',
+  '万箭齐发','桃园结义','五谷丰登','火攻','铁索连环',
+]
+
 export const militaryRules: Record<string, CardInfo> = {
   火杀: {type:'基本', description:'与普通杀共用出杀次数，命中时造成火焰伤害。'},
   雷杀: {type:'基本', description:'与普通杀共用出杀次数，命中时造成雷电伤害。'},

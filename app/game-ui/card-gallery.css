@@ -67,3 +67,8 @@
 .reduced-motion .gallery-card {
   transition: none;
 }
+.card-catalogue-tools { margin-bottom: 16px; }
+.card-catalogue-note { margin: 0 0 18px; }
+.card-skill-origins { display: grid; gap: 13px; margin: 0; }
+.card-skill-origins dt { font-weight: 700; }
+.card-skill-origins dd { margin: 4px 0 0; line-height: 1.6; }

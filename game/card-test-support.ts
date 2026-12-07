@@ -3,8 +3,9 @@ import { cardOptions } from './cards';
 import { act, createGame, getDecision, settle } from './engine';
 import { push, remove } from './shared';
 import type { Game, Task } from './types';
-export function table(size=5) {
-  const g=createGame(['甲','乙','丙','丁','戊','己','庚','辛'].slice(0,size),42);
+import type { TableMode } from './room-rules';
+export function table(size=5,mode:Exclude<TableMode,'kingdoms'>='standard') {
+  const g=createGame(['甲','乙','丙','丁','戊','己','庚','辛'].slice(0,size),42,'standard','random',mode);
   g.stack=[];g.decision=null;g.phase='出牌阶段';g.active=0;g.turn={slashes:0};
   const roles=['主公','反贼','忠臣','反贼','内奸','反贼','忠臣','反贼'];
   g.players.forEach((p,i)=>Object.assign(p,{hero:'',gender:'男',faction:'魏',role:roles[i],hp:4,maxHp:4}));
@@ -30,5 +31,5 @@ export function pick(g:Game,id:string) {
 }
 export function conserved(g:Game) {
   const all=[...g.pile,...g.discard,...g.table,...g.players.flatMap(p=>[...p.hand,...p.equip,...p.judge])];
-  assert.equal(all.length,108);assert.equal(new Set(all).size,108);
+  assert.deepEqual([...all].sort((a,b)=>a-b),g.cards.map(c=>c.id));
 }

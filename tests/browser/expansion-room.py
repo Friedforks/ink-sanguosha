@@ -65,10 +65,46 @@ def main(url):
         expect(page.locator('.reduce-motion')).to_be_attached()
         expect(page.locator('.general-card [data-hero-seal="陆抗"]')).to_be_visible()
         page.get_by_role("button",name="规则手册",exact=True).click()
+        expect(page.get_by_role("button",name="卡牌",exact=True)).to_have_attribute("aria-pressed","true")
+        cards=page.get_by_label("搜索卡牌或转化技能")
+        source=page.get_by_label("筛选卡牌来源")
+        expect(page.get_by_role("button",name="查看知己知彼的牌面与效果")).to_be_attached()
+        source.select_option(label="经典身份（含军争）")
+        for name in ("白银狮子","杀","决斗"):
+            expect(page.get_by_role("button",name="查看"+name+"的牌面与效果")).to_be_attached()
+        for name in ("知己知彼","以逸待劳"):
+            expect(page.get_by_role("button",name="查看"+name+"的牌面与效果")).to_have_count(0)
+        source.select_option("军争篇")
+        for name, count in [("藤甲",2),("雷杀",9),("火杀",5),("白银狮子",1)]:
+            cards.fill("白鹰狮子" if name=="白银狮子" else name)
+            if name=="白银狮子":
+                expect(page.locator(".gallery-card")).to_have_count(1)
+            page.get_by_role("button",name="查看"+name+"的牌面与效果").click()
+            expect(dialog.get_by_text("实体牌来源",exact=True)).to_be_visible()
+            expect(dialog).to_contain_text("军争篇 "+str(count)+" 张")
+            if name in ("藤甲","白银狮子"):
+                expect(dialog.get_by_text("技能转化与视为使用",exact=True)).to_have_count(0)
+            dialog.get_by_role("button",name="关闭").click()
+        cards.fill("度势")
+        source.select_option("技能衍生")
+        page.get_by_role("button",name="查看以逸待劳的牌面与效果").click()
+        expect(dialog).to_contain_text("国战 · 陆逊 · 度势")
+        dialog.get_by_role("button",name="关闭").click()
+        cards.fill("")
         page.get_by_role("button",name="技能衍生牌",exact=True).click()
-        for name in ('火攻','铁索连环','兵粮寸断','酒'):
+        expect(page.get_by_role("button",name="查看藤甲的牌面与效果")).to_have_count(0)
+        for query,name,skill in [("急袭","顺手牵羊","急袭（凿险觉醒）"),("武神","杀","神关羽 · 武神"),
+                                 ("双刃","杀","国战 · 纪灵 · 双刃"),("利驭","决斗","界吕布 · 利驭"),
+                                 ("八阵","闪","身份 / 国战 · 卧龙诸葛亮 · 八阵")]:
+            cards.fill(query)
+            page.get_by_role("button",name="查看"+name+"的牌面与效果").click()
+            expect(dialog).to_contain_text(skill)
+            dialog.get_by_role("button",name="关闭").click()
+        cards.fill("")
+        for name, skill in [('火攻','卧龙诸葛亮 · 火计'),('铁索连环','庞统 · 连环'),('兵粮寸断','徐晃 · 断粮'),('酒','董卓 · 酒池')]:
             page.get_by_role('button',name='查看'+name+'的牌面与效果').click()
             expect(page.get_by_role('dialog').locator('h2')).to_have_text(name)
+            expect(dialog).to_contain_text(skill)
             page.get_by_role('dialog').locator('img').evaluate('el=>el.decode()')
             page.get_by_role('dialog').get_by_role('button',name='关闭').click()
         page.get_by_role("button",name="对战大厅",exact=True).click()
@@ -90,7 +126,7 @@ def main(url):
         finally:
             page.request.post(url+'/api/table',data={'op':'close','code':r['code']})
         browser.close()
-    print('131 identity heroes and 60 kingdom heroes, deck filters, distinct skills, sources, decoded seals, reduced motion and room reconnection passed.')
+    print('PASS 131 identity and 60 kingdom heroes, card-pack counts, skill-conversion costs, decoded seals, reduced motion and room reconnection.')
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser();parser.add_argument('url');main(parser.parse_args().url.rstrip('/'))

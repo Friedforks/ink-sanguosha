@@ -8,7 +8,7 @@ import { push } from './shared';
 import type { Game, Task } from './types';
 
 function fixture(names:string[]=[]):Game{
-  const g=createGame(['甲','乙','丙','丁','戊'],621);
+  const g=createGame(['甲','乙','丙','丁','戊'],621,'standard','random','standard');
   g.active=0;g.round=1;g.phase='出牌阶段';g.turn={slashes:0};g.decision=null;g.stack=[];
   for(const [seat,p] of g.players.entries()){
     const h=heroes.find(h=>h.name===(names[seat]??'张飞'))!;
@@ -35,7 +35,7 @@ function activate(g:Game,name:string,seat=0){const o=generalOptions(g,seat).find
 function play(g:Game,option:string,seat=0){const o=cardOptions(g,seat).find(o=>o.id===option);assert.ok(o,option);run(g,...o.next);}
 function conserved(g:Game){
   const zones=[g.pile,g.table,g.discard,...g.players.flatMap(p=>[p.hand,p.equip,p.judge])];
-  const all=zones.flat();assert.equal(all.length,108);assert.equal(new Set(all).size,108);
+  assert.deepEqual(zones.flat().sort((a,b)=>a-b),g.cards.map(c=>c.id));
 }
 
 test('各座位获得互斥私有候选；选将中途隐藏其他人的选择；失效命令无副作用',()=>{

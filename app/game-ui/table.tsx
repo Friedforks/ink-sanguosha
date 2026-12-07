@@ -7,6 +7,7 @@ import { BatchProgress, useCardBatch } from './multi-card-picker'
 import {KingdomDraft} from './kingdom-table'
 import {seatHero} from '../../game/seat-skills'
 import {tableModes} from '../../game/room-rules'
+import {modeDeckSize} from './card-sources'
 import { heroes, rulesetName } from '../../game/catalog'
 import { HandCard, optionCard, playerState } from './player-cards'
 import { SkillControls, skillOwnsOption } from './skill-controls'
@@ -31,10 +32,10 @@ function TableHeading({ room, copy }: { room: Room; copy: () => void }) {
       <div className="page-title">
         <div className="eyebrow">
           <span />
-          {tableModes[room.mode??'identity']} · {room.size} 人 · {room.mode==='kingdoms'?'同势力双将':rulesetName(room.ruleset)+' · '+(room.draftMode==='free'?'自由选将':'标准抽选')}
+          {tableModes[room.mode??'identity']} · {room.size} 人 · {modeDeckSize(room.mode??'identity')} 张牌 · {room.mode==='kingdoms'?'同势力双将':rulesetName(room.ruleset)+' · '+(room.draftMode==='free'?'自由选将':'标准抽选')}
         </div>
         <h1>{room.phase === 'lobby' ? '房间准备' : '对弈牌桌'}</h1>
-        <div className="table-identity">{room.mode==='kingdoms'?<strong>国战专属 108 张 · 魏、蜀、吴、群与野心家</strong>:<IdentityComposition size={room.size} counts={room.roleCounts}/> }</div>
+        <div className="table-identity">{room.mode==='kingdoms'?<strong>魏、蜀、吴、群与野心家</strong>:<IdentityComposition size={room.size} counts={room.roleCounts}/> }</div>
       </div>
       <button className="room-code" onClick={copy} title="复制邀请链接">
         <span>房号</span>

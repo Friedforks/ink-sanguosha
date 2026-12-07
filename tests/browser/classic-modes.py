@@ -1,4 +1,4 @@
-"""Exercise the two room modes, private draft and first reveal on a running local server."""
+"""Exercise all four room modes, deck labels, private draft and first reveal on a running server."""
 import argparse
 import runpy
 from pathlib import Path
@@ -13,7 +13,13 @@ def room_from_dialog(page, origin, mode, size):
     page.goto(origin)
     page.get_by_role("button", name="创建房间", exact=True).click()
     dialog = page.get_by_role("dialog")
-    dialog.get_by_label("对战玩法").select_option(mode)
+    selector=dialog.get_by_label("对战玩法")
+    if mode=="identity":
+        expect(selector).to_have_value("identity")
+    selector.select_option(mode)
+    count=160 if mode in ("military8","identity") else 108
+    expect(selector.locator("option:checked")).to_contain_text(str(count)+" 张")
+    expect(selector.locator("..").locator("small")).to_contain_text(str(count)+" 张")
     dialog.locator("input[required]").first.fill("房主")
     sizes = dialog.get_by_role("group", name="参战人数")
     sizes.get_by_role("button", name=str(size) + " 人", exact=True).click()
@@ -24,6 +30,7 @@ def room_from_dialog(page, origin, mode, size):
     room = result.value.json()["room"]
     assert room["mode"] == mode and room["size"] == size
     expect(page.get_by_role("heading", name="房间准备")).to_be_visible()
+    expect(page.locator(".table-heading .eyebrow")).to_contain_text(str(count)+" 张牌")
     return room["code"]
 
 
@@ -35,9 +42,10 @@ def main(origin):
         host = clients[0].new_page()
         errors = []
         host.on("pageerror", lambda error: errors.append(str(error)))
-        code = room_from_dialog(host, origin, "military8", 8)
-        request(origin, clients[0], "close", code)
-        host = clients[0].new_page()
+        for mode,size in [("identity",5),("standard",6),("military8",8)]:
+            code = room_from_dialog(host, origin, mode, size)
+            request(origin, clients[0], "close", code)
+            host = clients[0].new_page()
         code = room_from_dialog(host, origin, "kingdoms", 4)
         try:
             for i, client in enumerate(clients):
@@ -74,7 +82,7 @@ def main(origin):
         finally:
             request(origin, clients[0], "close", code)
             browser.close()
-    print("PASS military eight-seat lobby, four independent clients, private two-step draft, spectator and first reveal")
+    print("PASS four lobby modes and their real deck labels, military eight-seat lobby, four clients, private two-step draft and first reveal")
 
 
 if __name__ == "__main__":

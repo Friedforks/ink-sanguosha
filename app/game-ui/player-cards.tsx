@@ -1,4 +1,4 @@
-import { kingdomCardMeta } from '../../game/kingdoms-catalog'
+import { cardOrigin } from './card-sources'
 import { cardMeta } from '../../game/catalog'
 import { militaryRules } from '../../game/derived-card-rules'
 import { seatHero } from '../../game/seat-skills'
@@ -144,6 +144,7 @@ export function CardDetail({
 }) {
   if (catalogName && (Object.hasOwn(cardMeta,catalogName)||Object.hasOwn(militaryRules,catalogName))) {
     const info = cardMeta[catalogName]??militaryRules[catalogName]
+    const origin=cardOrigin(catalogName)
     return (
       <div className="card-read">
         <div className="read-heading">
@@ -152,7 +153,7 @@ export function CardDetail({
             aria-hidden="true"
           >
             <span className="printed-top">
-              <i>{Object.hasOwn(kingdomCardMeta,catalogName)?'国战专属':Object.hasOwn(militaryRules,catalogName)?'军争篇':'标准版'}</i>
+              <i>{origin?.physical[0]?.label??'技能衍生'}</i>
               <i>{info.type}</i>
             </span>
             <CardArt
@@ -176,6 +177,16 @@ export function CardDetail({
           <h3>牌的效果</h3>
           <p>{info.description}</p>
         </section>
+        {!!origin?.physical.length&&<section className="read-section">
+          <h3>实体牌来源</h3>
+          <p>{origin.physical.map(s=>s.label+' '+s.count+' 张').join('　·　')}</p>
+        </section>}
+        {!!origin?.skills.length&&<section className="read-section">
+          <h3>技能转化与视为使用</h3>
+          <dl className="card-skill-origins" aria-label="技能示例">{origin.skills.map(s=><div key={s.modes.join('/')+s.hero+s.skill}>
+            <dt>{s.modes.join(' / ')} · {s.hero} · {s.skill}</dt><dd>{s.description}</dd>
+          </div>)}</dl>
+        </section>}
       </div>
     )
   }

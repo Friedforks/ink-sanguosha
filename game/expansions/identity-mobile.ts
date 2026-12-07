@@ -3,6 +3,7 @@ import { breakthroughOptions, handleBreakthrough } from './mobile-breakthrough'
 export { identityResponse, identityLimitBonus, identityDiscarded, identityEquipLoss } from './identity-fame'
 import { distance, playable } from '../cards'
 import { ruleFor } from '../military'
+import { qiceTricks } from '../derived-card-rules'
 import { reveal } from '../reveals'
 import { ask, discard, draw, emit, label, moveToHand, opt, order, push, red, remove, skill } from '../shared'
 import { chooseCards, chooseSeats, chooseZone } from './picks'
@@ -24,10 +25,9 @@ function legalEquipmentPairs(g:Game, seat:number, first:number) {
 function songTargets(g:Game, seat:number) {
   return order(g,seat).filter(i=>g.players[i].hand.length!==g.players[i].hp && !g.players[seat].flags.mobileSong?.includes(i))
 }
-const regularTricks=['决斗','过河拆桥','顺手牵羊','借刀杀人','无中生有','南蛮入侵','万箭齐发','桃园结义','五谷丰登','火攻','铁索连环']
 function qiceChoices(g:Game, seat:number) {
   const hand=g.players[seat].hand
-  return hand.length?regularTricks.filter(n=>playable(g,seat,n,hand)):[]
+  return hand.length?qiceTricks.filter(n=>playable(g,seat,n,hand)):[]
 }
 export function identityMobileOptions(g:Game,seat:number):Option[] {
   if(g.mode==='kingdoms')return []
