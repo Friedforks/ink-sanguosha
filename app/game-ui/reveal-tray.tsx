@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { PublicReveal } from '../../game/reveals'
 import { revealStepName } from '../../game/reveal-steps'
 import { heroes } from '../../game/catalog'
@@ -32,6 +32,7 @@ export function RevealTray({
         ? 0
         : Math.max(0, rows.length - 1)
   const row = rows[index]
+  const initialSeq = useRef(row?.seq ?? 0)
   if (row && row.seq !== seq) setSeq(row.seq)
   const nextSeq = rows[index + 1]?.seq
   const dwell =
@@ -83,6 +84,8 @@ export function RevealTray({
     <section
       className="reveal-tray"
       data-reveal-seq={row.seq}
+      data-reveal-step={row.step}
+      data-fresh={!paused && row.seq > initialSeq.current ? '':undefined}
       aria-label="公共亮牌"
     >
       <div className="reveal-top">
@@ -134,7 +137,7 @@ export function RevealTray({
       </div>
       <div
         className="reveal-scroll"
-        key={row.seq}
+        key={harvest ? row.group : row.seq}
         tabIndex={cards.length > 3 ? 0 : undefined}
         aria-label="公开的牌面"
       >
@@ -149,6 +152,8 @@ export function RevealTray({
               className={'reveal-tile' + (active ? ' just-picked' : '')}
               key={c.id}
               data-reveal-card={c.id}
+              data-claimed={picks.has(c.id) ? '' : undefined}
+              style={{ '--deal-delay': Math.min(i, 5) * 26 + 'ms' } as CSSProperties}
               aria-label={[c.suit, ranks[c.rank] ?? c.rank, c.name, caption]
                 .filter(Boolean)
                 .join(' ')}
@@ -160,7 +165,7 @@ export function RevealTray({
                 {signs[c.suit]} {ranks[c.rank] ?? c.rank}
               </small>
               <b>{c.name}</b>
-              {caption && <span>{caption}</span>}
+              {caption && <span className="reveal-caption">{caption}</span>}
             </div>
           )
         })}

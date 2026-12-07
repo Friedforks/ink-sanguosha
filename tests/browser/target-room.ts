@@ -2,7 +2,7 @@
 import { createInterface } from 'node:readline';
 import { mountainPrepare } from '../../game/expansions/mountain';
 import { give, run, table } from '../../game/card-test-support';
-import { militaryDeck } from '../../game/military-deck';
+import { log } from '../../game/shared';
 import { change, makeRoom, project, syncTimer } from '../../server/room';
 
 const code = 'TARGET';
@@ -10,11 +10,13 @@ function deal(
   size: number,
   scenario: 'slash' | 'group' | 'multiple' | 'redirect' | 'stargaze' | 'rende' | 'shadowArmy' | 'mountSoul' | 'awakenedDengAi' |
     'rescue' | 'response' | 'choice' | 'crowdedZones' | 'revealJudge' | 'revealHarvest' |
-    'batchDiscard'|'batchBalance'|'batchRaid'|'batchStars'|'batchIce'|'chainFire'|'chainThunder'|
+    'batchDiscard'|'batchBalance'|'batchRaid'|'batchStars'|'batchIce'|'chainToggle'|'chainFire'|'chainThunder'|'chainTable'|
     'soulDodgeSingle'|'soulDodgeDouble'|'soulDodgeBlocked',
 ) {
   const room = makeRoom(code, 'seat0', { size, name: '青山' }, Date.now());
-  const game = table(size);
+  const chain = scenario.startsWith('chain');
+  const game = table(size, chain ? 'identity' : 'standard');
+  if (chain) room.mode = 'identity';
   const heroes = [
     '张飞',
     '马超',
@@ -62,10 +64,19 @@ function deal(
     give(game,0,'闪');give(game,1,'桃');give(game,1,'杀');
   } else if (scenario==='mountSoul') {
     give(game,0,'闪','hand','方块');give(game,0,'闪','hand','方块');
-  } else if (scenario === 'chainFire' || scenario === 'chainThunder') {
-    for(const c of militaryDeck){const id=game.cards.length;game.cards.push({...c,id});game.pile.push(id);}
-    for(const i of [1,2,4])game.players[i].flags.chained=true;
-    give(game,0,scenario==='chainFire'?'火杀':'雷杀');
+  } else if (chain) {
+    game.log.length = 0;
+    if (scenario === 'chainTable') {
+      game.players[4].flags.chained = true;
+      log(game, heroes[4] + ' 已横置。');
+      give(game,0,'铁索连环');give(game,0,'火杀');
+    } else if(scenario==='chainToggle'){
+      game.players[1].flags.flipped=true;
+      for(let count=0;count<4;count++)give(game,0,'铁索连环');
+    }else{
+      for(const i of [1,2,4])game.players[i].flags.chained=true;
+      give(game,0,scenario==='chainFire'?'火杀':'雷杀');
+    }
   } else if (scenario === 'group') {
     give(game, 0, '南蛮入侵');
     give(game, size - 1, '无懈可击');

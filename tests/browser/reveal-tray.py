@@ -50,11 +50,18 @@ def main():
                 reset('revealJudge')
                 expect(tray).to_have_attribute('data-reveal-seq','1')
                 expect(tray).to_contain_text('翻判定牌')
+                tile=tray.locator('.reveal-scroll .reveal-tile').first
+                animation='(e)=>getComputedStyle(e).animationName'
+                assert tile.evaluate(animation)=='none'
                 decision=request('state')['decision']
                 option=next(o for o in decision['options'] if o['id'].startswith('card:') and '桃' in o['label'])
                 request('act',decisionId=decision['id'],optionId=option['id'])
                 expect(tray).to_have_attribute('data-reveal-seq','2',timeout=8500)
                 expect(tray.get_by_text('新判定',exact=True)).to_be_visible()
+                assert tile.evaluate(animation)=='reveal-deal'
+                page.emulate_media(reduced_motion='reduce')
+                assert tile.evaluate(animation)=='none'
+                page.emulate_media(reduced_motion='no-preference')
                 tray.get_by_role('button',name='暂停自动展示').click()
                 capture('改判')
                 tray.get_by_role('button',name='下一条亮牌').click()
@@ -63,6 +70,7 @@ def main():
                 expect(tray).to_contain_text('鬼才')
                 page.reload()
                 expect(tray).to_have_attribute('data-reveal-seq','3')
+                assert tile.evaluate(animation)=='none'
 
                 reset('revealHarvest')
                 card=page.locator('.personal-hand .hand-card.legal .printed-card').filter(has=page.get_by_text('五谷丰登',exact=True)).first
@@ -73,6 +81,10 @@ def main():
                 assert tray.evaluate('(e)=>e.getBoundingClientRect().right<=document.documentElement.clientWidth')
                 assert tray.evaluate('(e)=>e.closest(".round-board").querySelector(".round-stage").getBoundingClientRect().bottom<=e.getBoundingClientRect().top')
                 capture('五谷')
+                # Claiming a card keeps the same DOM pool and the reader's horizontal position.
+                scroll=tray.locator('.reveal-scroll')
+                scroll.evaluate('(e)=>{window.harvestFirst=e.firstElementChild;e.scrollLeft=e.scrollWidth}')
+                previous_scroll=scroll.evaluate('(e)=>e.scrollLeft')
                 tray.get_by_role('button',name='暂停自动展示').click()
                 count=len(posts)
                 with page.expect_response(lambda r:r.url.endswith('/api/table') and r.request.post_data_json.get('op')=='act'):
@@ -82,6 +94,8 @@ def main():
                 expect(tray.locator('.just-picked')).to_have_count(1)
                 expect(tray.locator('.just-picked')).to_contain_text('取得')
                 assert len(posts)==count+1
+                assert scroll.evaluate('(e)=>e.firstElementChild===window.harvestFirst')
+                assert abs(scroll.evaluate('(e)=>e.scrollLeft')-previous_scroll)<=1
                 reset('stargaze')
                 decision=request('state')['decision']
                 request('act',decisionId=decision['id'],optionId='invoke')

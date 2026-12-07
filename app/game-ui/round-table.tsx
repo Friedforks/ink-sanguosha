@@ -13,9 +13,12 @@ import {
   TargetArrows,
   type SeatMark,
 } from './targeting-view'
-import { advanceHistory, snapshotHistory } from './target-history'
+import { snapshotHistory } from './target-history'
+import { beatDuration, tableFrames, type TableFrame as Frame } from './table-motion'
+import './table-motion.css'
 import { canMarkRole, useRoleMarks } from './role-notes'
 import { elementalImpact } from './elemental-impact'
+import { ChainBand, TableChains } from './table-chains'
 import type { PublicResolution } from '../../game/types'
 import type { Action, Game, Player, Room } from './types'
 import { EmoteFlight, EmoteTools, useSeatEmote } from './table-emotes'
@@ -24,11 +27,6 @@ import './round-table.css'
 import './seat-extras.css'
 
 type TableEvent = NonNullable<Game['events']>[number]
-type Frame = TableEvent & {
-  targets?: number[]
-  resolutionAtEvent?: PublicResolution
-  parentAtEvent?: PublicResolution
-}
 type Point = { x: number; y: number }
 const middle: Point = { x: 50, y: 50 }
 const seatNumerals = '一二三四五六七八'
@@ -127,7 +125,7 @@ export function Timer({ seconds }: { seconds: number | null }) {
     </span>
   )
 }
-function useTableEffects(game: Game, viewKey: string, priorityChoice: boolean) {
+function useTableEffects(game: Game, viewKey: string) {
   const [frame, setFrame] = useState<Frame | null>(null)
   const feed = useRef<{
     seq: number | null
@@ -179,12 +177,8 @@ function useTableEffects(game: Game, viewKey: string, priorityChoice: boolean) {
     state.lastArrival = time
     state.view = viewKey
     state.skip = document.hidden
-    if (priorityChoice)
-      state.waiting = state.waiting.filter(
-        (frame) => !!elementalImpact(frame) || !frame.stage && !frame.resolutionAtEvent,
-      )
     const prev = state.seq
-    if (prev === null || stale || (events[0]?.seq ?? 0) > prev + 1) {
+    if (prev === null || stale || head < prev || (events[0]?.seq ?? 0) > prev + 1) {
       state.seq = head
       state.history = snapshotHistory(game)
       state.waiting = []
@@ -196,44 +190,8 @@ function useTableEffects(game: Game, viewKey: string, priorityChoice: boolean) {
     if (head <= prev) return
     state.seq = head
     const fresh = events.filter((e) => e.seq > prev)
-    const lastCard = fresh.findLast((e) => e.type === 'card')
-    for (const e of fresh) {
-      const play = game.lastPlay
-      const usePlay =
-        !e.stage &&
-        e === lastCard &&
-        e.to === undefined &&
-        play &&
-        play.from === e.from &&
-        (e.label === play.name || e.label.includes(play.name))
-      const at =
-        advanceHistory(state.history, e) ??
-        (e.playId !== undefined
-          ? state.history.get(e.playId)
-          : [...state.history.values()].at(-1))
-      const parent =
-        at?.parentId == null ? undefined : state.history.get(at.parentId)
-      if (!priorityChoice || !e.stage)
-        state.waiting.push({
-          ...e,
-          ...(usePlay ? { targets: play.targets } : {}),
-          resolutionAtEvent: priorityChoice ? undefined : at,
-          parentAtEvent: parent,
-        })
-    }
+    state.waiting.push(...tableFrames(game, fresh, state.history))
     state.history = snapshotHistory(game)
-    // Shorten a burst of repeated movement while preserving every skill and life-state change.
-    if (state.waiting.length > 12) {
-      const recentMovement = state.waiting
-        .filter((e) => !e.stage && (e.type === 'draw' || e.type === 'card'))
-        .slice(-3)
-      state.waiting = state.waiting.filter(
-        (e) =>
-          !!e.stage ||
-          (e.type !== 'draw' && e.type !== 'card') ||
-          recentMovement.includes(e),
-      )
-    }
     function playNext() {
       const next = state.waiting.shift()
       if (!next) {
@@ -241,14 +199,12 @@ function useTableEffects(game: Game, viewKey: string, priorityChoice: boolean) {
         setFrame(null)
         return
       }
-      setFrame(next)
-      state.timer = setTimeout(
-        playNext,
-        elementalImpact(next) ? 760 : state.waiting.length > 8 ? 215 : state.waiting.length > 3 ? 360 : 650,
-      )
+      const duration = beatDuration(next, state.waiting.length)
+      setFrame({ ...next, duration })
+      state.timer = setTimeout(playNext, duration)
     }
     if (state.timer === null) playNext()
-  }, [game.events, game.lastPlay, viewKey, priorityChoice])
+  }, [game, viewKey])
   return frame
 }
 function seatPoint(index: number, anchor: number, count: number): Point {
@@ -284,13 +240,18 @@ function EventFlights({ event, points }: { event: Frame; points: Point[] }) {
       } else if (motif === 'herbs') {
         destinations = [to]
         text = '✚'
+      } else {
+        destinations = [to]
       }
       break
     }
     case 'draw':
       origin = { x: 46, y: 51 }
       destinations = [to || from || middle]
-      text = '牌'
+      text = ''
+      break
+    case 'heal':
+      if (from && to && event.from !== event.to) { destinations = [to]; text = '✚' }
       break
     case 'equip':
       origin = middle
@@ -306,14 +267,7 @@ function EventFlights({ event, points }: { event: Frame; points: Point[] }) {
           ? [middle]
           : event.targets?.length
             ? event.targets.map((i) => points[i]).filter(Boolean)
-            : [to || middle]
-      break
-    case 'damage':
-      if (event.nature) break // The measured elemental arrow reaches the edge of the struck seat.
-      if (from && to && event.from !== event.to) {
-        destinations = [to]
-        text = '击'
-      }
+            : [from && to === from ? middle : to || middle]
       break
     default:
       break
@@ -323,10 +277,12 @@ function EventFlights({ event, points }: { event: Frame; points: Point[] }) {
       {destinations.map((end, i) => (
         <span
           key={event.seq + '-' + i}
+          data-flight={event.stage || event.type}
           className={
             'fx-flight fx-' +
             event.type +
-            (event.type === 'skill' ? ' fx-motif-' + motifFor(event.label) : '')
+            (event.type === 'skill' ? ' fx-motif-' + motifFor(event.label) : '') +
+            (event.stage === 'response' || event.stage === 'counter' ? ' fx-guard' : '')
           }
           aria-hidden="true"
           style={
@@ -335,11 +291,14 @@ function EventFlights({ event, points }: { event: Frame; points: Point[] }) {
               top: origin.y + '%',
               '--dx': end.x - origin.x + 'cqw',
               '--dy': end.y - origin.y + 'cqh',
-              '--i': i,
+              '--motion-duration': event.duration + 'ms',
             } as CSSProperties
           }
         >
-          {text}
+          {event.type === 'card' ? <>
+            <CardArt name={event.label} sizes="55px" />
+            <b>{event.label}</b>
+          </> : text}
         </span>
       ))}
     </>
@@ -385,6 +344,9 @@ function PlayerSeat({
     ? (event?.from ?? event?.to)
     : (event?.to ?? event?.from)
   const effect = seat === player.seat ? event : null
+  const guard = effect?.stage === 'response' || effect?.stage === 'counter'
+  const accent = guard ? 'guard' : effect?.type === 'damage' || effect?.type === 'heal' ? effect.type : null
+  const linked = player.alive && !!player.chained
   const motif = effect?.type === 'skill' ? motifFor(effect.label) : undefined
   const phase = !player.alive
     ? '阵亡'
@@ -413,6 +375,7 @@ function PlayerSeat({
         data-mark={mark?.ink}
         data-targetable={pickable ? 'true' : undefined}
         data-face={player.flipped?'down':'up'}
+        data-chained={linked || undefined}
         title={
           pickable
             ? '选择' + (player.hero || player.name) + '为目标'
@@ -427,7 +390,7 @@ function PlayerSeat({
           player.name +
           ' ' +
           (h ? h.name + (pickable ? '，选择为目标' : '，查看技能') : '待选武将') +
-          (player.flipped?'，已翻面':'') + (roleGuess ? '，私人标记：疑似' + roleGuess : '')
+          (player.flipped?'，已翻面':'') + (linked ? '，铁索横置' : '') + (roleGuess ? '，私人标记：疑似' + roleGuess : '')
         }
         onPointerEnter={(ev) => {
           if (ev.pointerType !== 'touch' && pickable) preview(true)
@@ -447,6 +410,7 @@ function PlayerSeat({
               <Icon name="fan" size={30} />
             )}
           </span><span className="seat-card-back" aria-hidden="true"><i>令</i><b>已翻面</b></span></span>
+          <ChainBand linked={linked} event={effect} />
           <span className={'round-role' + (roleGuess ? ' private-role-badge' : '')} title={roleGuess ? '私人标记 · 疑似' + roleGuess : undefined}>
             {player.role || (roleGuess ? '疑·' + roleGuess : seatNumerals[player.seat] + '席')}
           </span>
@@ -473,6 +437,11 @@ function PlayerSeat({
             {mark?.label || phase}
           </span>
         )}
+        {accent && effect && (
+          <span key={'accent-' + effect.seq} aria-hidden="true"
+            className={'motion-accent accent-' + accent + (effect.nature ? ' accent-' + effect.nature : '')}
+            style={{ '--motion-duration': effect.duration + 'ms' } as CSSProperties} />
+        )}
         {motif && (
           <span
             key={'art-' + effect!.seq}
@@ -487,6 +456,8 @@ function PlayerSeat({
         {effect && (
           <span
             key={effect.seq}
+            data-motion={effect.stage || effect.type}
+            style={{ '--motion-duration': effect.duration + 'ms' } as CSSProperties}
             className={
               'seat-effect effect-' +
               effect.type +
@@ -553,7 +524,7 @@ export function RoundTable({
     personal !== undefined &&
     room.pendingSeat === personal &&
     room.phase === 'playing'
-  const e = useTableEffects(g, viewKey, watchingLiveChoice)
+  const e = useTableEffects(g, viewKey)
   const picking = !!targetOptions && Object.keys(targetOptions).length > 0
   const pickSource = picking ? (room.decision?.seat ?? personal ?? null) : null
   const selectionId = viewKey + '/' + (room.decision?.id ?? '')
@@ -565,12 +536,8 @@ export function RoundTable({
       ? hover.seat
       : null
   const impact = elementalImpact(e)
-  const shownEvent =
-    impact ? e : picking ||
-    (watchingLiveChoice && (e?.playId !== undefined || e?.resolutionAtEvent))
-      ? null
-      : e
-  const resolution = picking ? null : resolutionView(g, shownEvent)
+  // Controls use the current decision while the table finishes showing each confirmed action.
+  const resolution = picking ? null : resolutionView(g, watchingLiveChoice ? null : e)
   const positions = g.players.map((p) =>
     seatPoint(p.seat, anchor, g.players.length),
   )
@@ -609,11 +576,12 @@ export function RoundTable({
             <div className="felt-rule" />
           </div>
         </div>
+        <TableChains players={g.players} positions={positions} />
         <TargetArrows
           v={resolution}
           source={pickSource}
           preview={candidate}
-          pulse={!!shownEvent && shownEvent.playId === resolution?.id}
+          pulse={!!e && e.playId === resolution?.id}
           layout={viewKey + '/' + anchor + '/' + g.players.length}
           impact={picking ? null : impact}
         />
@@ -719,7 +687,7 @@ export function RoundTable({
               turn={g.active === p.seat && !g.winner}
               pending={room.pendingSeat === p.seat}
               selected={focused === p.seat}
-              event={shownEvent}
+              event={e}
               mark={mark}
               picking={picking}
               pickable={pickable}
@@ -736,10 +704,10 @@ export function RoundTable({
           )
         })}
         {emote && <EmoteFlight key={emote.seq} row={emote} points={positions}/>}
-        {shownEvent && (
+        {e && (
           <EventFlights
-            key={shownEvent.seq}
-            event={shownEvent}
+            key={e.seq}
+            event={e}
             points={positions}
           />
         )}

@@ -27,6 +27,35 @@
 .reveal-tile.just-picked {border-color:#f6c45c;box-shadow:inset 0 0 0 2px #916728}
 .reveal-general .portrait {height:44px;width:42px;align-self:center}
 .reveal-note {margin:2px 0 0;line-height:1.45}
+.reveal-tray .reveal-scroll {gap:7px;padding:3px 2px 6px;overscroll-behavior-x:contain}
+.reveal-scroll .reveal-tile {
+  width:clamp(66px,7vw,88px);min-width:0;min-height:74px;
+  display:grid;grid-template-rows:1fr auto auto;align-content:end;justify-content:stretch;
+  padding:5px 6px;border-color:#ba9d6d;border-radius:5px;
+  box-shadow:0 2px 5px #121b1666,inset 0 0 0 1px #fff3ce55;
+}
+.reveal-scroll .reveal-tile::before {
+  background:linear-gradient(150deg,#ffefd2d9,transparent 39%),linear-gradient(to top,#e8d6af 3%,#ebd6adca 27%,transparent 58%);
+}
+.reveal-scroll .reveal-tile small {justify-self:start;align-self:start;line-height:1;background:#f9eacde8;border-radius:2px;padding:2px 3px}
+.reveal-scroll .reveal-tile b {align-self:end}
+.reveal-scroll .reveal-caption {overflow-wrap:anywhere}
+.reveal-scroll .reveal-tile[data-claimed]:not(.just-picked) {filter:saturate(.55);border-color:#9a9784}
+.reveal-scroll .reveal-tile.just-picked {outline:2px solid #f1c578;outline-offset:-2px}
+.reveal-scroll .just-picked .reveal-caption {color:#59391b;font-weight:700}
+.reveal-top nav button:focus-visible,.reveal-scroll:focus-visible {outline:2px solid #f7d59b;outline-offset:2px}
+@media (min-width:900px) {
+  .reveal-heading strong {font-size:18px}
+  .reveal-scroll .reveal-tile {min-height:86px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .ink-app:not(.reduce-motion) .reveal-tray[data-fresh] .reveal-scroll .reveal-tile {
+    animation:reveal-deal .34s cubic-bezier(.18,.68,.22,1) var(--deal-delay,0ms) backwards;
+  }
+  .ink-app:not(.reduce-motion) .reveal-tray[data-fresh] .just-picked .reveal-caption {animation:reveal-pick .38s ease-out}
+}
+@keyframes reveal-deal {from {opacity:.25;transform:translateY(9px) rotate(-4deg)} to {opacity:1;transform:none}}
+@keyframes reveal-pick {from {opacity:.3;transform:translateX(-4px)} to {opacity:1;transform:none}}
 .decision-options button:has(.harvest-choice) {padding:2px;border-radius:6px}
 @media(max-width:640px){
   .reveal-tray {margin:6px 7px 9px;padding:5px 0}

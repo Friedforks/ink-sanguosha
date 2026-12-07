@@ -291,6 +291,20 @@
 .resolution-progress li span {
   color: var(--route);
 }
+.settled-track {padding-block:4px}
+.settled-track summary {cursor:pointer;width:fit-content;color:#ecdfc3;font-size:12px;line-height:1.6}
+.settled-track summary span {margin-inline-start:9px;color:#d8bd88}
+.settled-track[open] summary {margin-bottom:5px}
+.resolution-progress.live-track ol {
+  flex-wrap:nowrap;align-items:stretch;overflow:auto hidden;overscroll-behavior-x:contain;
+  scrollbar-width:thin;scrollbar-color:#aa956a transparent;padding:2px 1px 4px;
+}
+.live-track li {
+  flex:0 0 auto;border:0;border-left:2px solid var(--route);border-radius:0;
+  padding:3px 7px;background:#22342c;color:#f2e7d0;
+}
+.live-track li[aria-current="step"] {background:#694333;border-color:#ffb385}
+.settled-track summary:focus-visible,.live-track ol:focus-visible {outline:2px solid #e8c27b;outline-offset:1px}
 .parent-play,
 .redirect-note {
   display: flex;

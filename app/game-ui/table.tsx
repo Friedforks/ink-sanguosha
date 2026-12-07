@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import {HarvestChoice} from './reveal-tray'
 import { Endgame } from './endgame'
 import { DraftPicker, IdentityComposition } from './draft-picker'
@@ -12,8 +12,9 @@ import { heroes, rulesetName } from '../../game/catalog'
 import { HandCard, optionCard, playerState } from './player-cards'
 import { SkillControls, skillOwnsOption } from './skill-controls'
 import { Camp } from './library'
-import { Heading, Icon, Portrait } from './visuals'
+import { Icon, Portrait } from './visuals'
 import type { Action, Dialog, Player, Room } from './types'
+import './battle-layout.css'
 
 type TableProps = {
   room: Room
@@ -26,7 +27,7 @@ const nums = ['一', '二', '三', '四', '五', '六', '七', '八']
 function Numbered({ index }: { index: number }) {
   return <span className="seat-index">第{nums[index]}席</span>
 }
-function TableHeading({ room, copy }: { room: Room; copy: () => void }) {
+function TableHeading({ room, copy, children }: { room: Room; copy: () => void; children?: ReactNode }) {
   return (
     <div className="table-heading">
       <div className="page-title">
@@ -37,6 +38,7 @@ function TableHeading({ room, copy }: { room: Room; copy: () => void }) {
         <h1>{room.phase === 'lobby' ? '房间准备' : '对弈牌桌'}</h1>
         <div className="table-identity">{room.mode==='kingdoms'?<strong>魏、蜀、吴、群与野心家</strong>:<IdentityComposition size={room.size} counts={room.roleCounts}/> }</div>
       </div>
+      {children}
       <button className="room-code" onClick={copy} title="复制邀请链接">
         <span>房号</span>
         <b>{room.code}</b>
@@ -244,7 +246,7 @@ export function Battle({
   }
   return (
     <div className="battle-page page-in">
-      <TableHeading room={room} copy={copy} />
+      <TableHeading room={room} copy={copy}>
       <div className="match-controls">
         <span>
           <Icon name={my ? 'user' : 'eye'} size={16} />
@@ -270,13 +272,25 @@ export function Battle({
             </select>
           </label>
         )}
-        <button className="text-action" onClick={() => setLogOpen(!logOpen)}>
+        <button className="text-action" aria-expanded={logOpen} aria-controls="battle-log" onClick={() => setLogOpen(!logOpen)}>
           <Icon name="scroll" size={17} />
           战报
         </button>
         {room.phase==='ended' && <button className="text-action" onClick={()=>setReviewTable(null)}><Icon name="flag" size={17}/>查看终局战报</button>}
         {room.phase==='ended' && rematch}
       </div>
+      </TableHeading>
+      {logOpen && (
+        <section className="combat-log" id="battle-log" aria-label="战报">
+          <div>
+            <h3>战报</h3>
+            <button className="icon-btn" onClick={() => setLogOpen(false)} aria-label="收起战报">
+              <Icon name="close" size={16} />
+            </button>
+          </div>
+          <ol>{[...g.log].reverse().map((entry, i) => <li key={g.log.length - i}>{entry}</li>)}</ol>
+        </section>
+      )}
       {room.paused && (
         <div className="pause-banner" role="status">
           <Icon name="time" />
@@ -372,33 +386,21 @@ export function Battle({
               aria-label="我的状态和手牌"
               data-personal-seat={p.seat}
             >
-              <Heading
-                eyebrow={'第' + nums[p.seat] + '席 · ' + p.name}
-                title="我的手牌"
-                right={
-                  <button
-                    className="text-action"
-                    onClick={() => inspectPlayer(p)}
-                  >
-                    <Icon name="info" size={15} />
-                    角色详情
-                  </button>
-                }
-              />
+              <header className="hand-heading">
+                <h2>我的手牌 <small>{p.handCount} 张</small></h2>
+                <button className="text-action" onClick={() => inspectPlayer(p)}>
+                  <Icon name="info" size={15} />
+                  角色详情
+                </button>
+              </header>
               <div className="own-status">
                 {hero && <Camp faction={hero.faction} />}
                 <strong>{p.kingdom?[p.kingdom.head??'暗置主将',p.kingdom.deputy??'暗置副将'].join(' · '):p.hero || '待选武将'}</strong>
                 <span>{p.role || '身份未亮明'}</span>
                 <span>{playerState(p, room)}</span>
-              </div>
-              <div className="own-vitals">
-                <span>
+                <span className="hand-hp">
                   <Icon name="heart" size={14} />
                   体力 {p.maxHp ? p.hp + ' / ' + p.maxHp : '待定'}
-                </span>
-                <span>
-                  <Icon name="cards" size={14} />
-                  手牌 {p.handCount} 张
                 </span>
               </div>
               <div className="hand-row">
@@ -467,9 +469,6 @@ export function Battle({
               </span>
               <div>
                 <h2>观战席</h2>
-                <p>
-                  你没有自己的手牌。点开武将头像可查看角色状态、技能与牌区。
-                </p>
                 {room.pureAI && viewAs !== '' && (
                   <p>
                     当前为
@@ -480,29 +479,16 @@ export function Battle({
                   </p>
                 )}
               </div>
+              {g.log.length > 0 && <div className="spectator-recent">
+                <h3>最近战况</h3>
+                <ol>{g.log.slice(-4).reverse().map((entry, i) =>
+                  <li key={g.log.length - i}>{entry}</li>
+                )}</ol>
+              </div>}
             </section>
           )}
         </div>
       </div>
-      {logOpen && (
-        <section className="combat-log">
-          <div>
-            <h3>战报</h3>
-            <button
-              className="icon-btn"
-              onClick={() => setLogOpen(false)}
-              aria-label="收起战报"
-            >
-              <Icon name="close" size={16} />
-            </button>
-          </div>
-          <ol>
-            {[...g.log].reverse().map((entry, i) => (
-              <li key={i}>{entry}</li>
-            ))}
-          </ol>
-        </section>
-      )}
       {room.phase === 'playing' &&
         room.seats.some((s) => s.mine && s.kind === 'model') && (
           <details className="keys-detail">

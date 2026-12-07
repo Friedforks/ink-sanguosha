@@ -261,8 +261,9 @@
   color: #646a5d;
   margin-top: 6px;
 }
-.player-dialog {
-  width: min(575px, calc(100vw - 24px));
+.ink-dialog.player-dialog {
+  width: min(708px, calc(100vw - 28px));
+  overflow: hidden;
 }
 .player-read,
 .card-read {
@@ -455,6 +456,57 @@
 .player-dossier small,
 .personal-hand .eyebrow {
   overflow-wrap: anywhere;
+}
+.player-dialog .player-read {
+  box-sizing: border-box;
+  max-height: calc(90svh - 2px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 20px 20px;
+  scroll-padding-top: 130px;
+  scrollbar-width: thin;
+}
+.player-dialog .player-dossier {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 14px 40px 12px 0;
+  background: #faf8f0;
+  border-bottom: 1px solid var(--line);
+}
+.player-dialog .dialog-x {
+  z-index: 2;
+  top: 10px;
+  right: 11px;
+  width: 38px;
+  height: 38px;
+}
+.player-dialog .player-dossier + .read-section { border-top: 0; margin-top: 0; }
+@media (min-width: 680px) {
+  .player-dialog .player-read {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
+  }
+  .player-dialog :is(.player-dossier, .private-role-editor, .dossier-skills, .dossier-hand) {
+    grid-column: 1 / -1;
+  }
+  .player-dialog .dossier-skills {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+    gap: 2px 20px;
+  }
+  .player-dialog .dossier-skills > :is(h3, p),
+  .player-dialog .dossier-skills .skill:only-of-type { grid-column: 1 / -1; }
+  .player-dialog .dossier-skills .skill { margin-top: 0; }
+  .player-dialog .dossier-hand ul { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+}
+@media (max-height: 470px) and (orientation: landscape) {
+  .player-dialog .player-dossier { padding-block: 6px; }
+  .player-dialog .dossier-art { width: 48px; height: 59px; }
+  .player-dialog .player-dossier h2 { font-size: 21px; margin: 3px 0; }
+  .player-dialog .player-dossier p { margin: 2px 0; }
+  .player-dialog .player-read { scroll-padding-top: 90px; }
 }
 .personal-hand .section-heading > div {
   min-width: 0;

@@ -456,6 +456,8 @@ export default function GameApp() {
             className="motion-toggle"
             type="button"
             aria-pressed={reduced}
+            aria-label="减少动态效果"
+            title="减少动态效果"
             onClick={toggleMotion}
           >
             <Icon name="bolt" size={16} />

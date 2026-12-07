@@ -100,11 +100,14 @@ node --import tsx --test game/card-effects.test.ts game/targeting.test.ts tests/
 npm test
 ```
 
-浏览器测试需要一个已经启动的本地站点和 Python Playwright。将下面的端口替换为本机服务实际显示的端口。前两个脚本构造固定局面，分别检查批选和多人目标动画。最后一个脚本用五个独立真人会话和一个手机旁观会话走公开 HTTP 入口，完成后会关闭测试房。
+浏览器测试需要一个已经启动的本地站点和 Python Playwright。将下面的端口替换为本机服务实际显示的端口。固定局面覆盖批选、多人结算、铁索传导、公共亮牌和不同屏宽的牌桌布局。最后一个脚本用五个独立真人会话和一个手机旁观会话走公开 HTTP 入口，完成后会关闭测试房。
 
 ```sh
 python tests/browser/multi-cards.py http://127.0.0.1:5181
 python tests/browser/targeting.py http://127.0.0.1:5181
+python tests/browser/elemental-chain.py http://127.0.0.1:5181
+python tests/browser/reveal-tray.py http://127.0.0.1:5181
+python tests/browser/battle-layout.py http://127.0.0.1:5181
 python tests/browser/live-multi-discard.py http://127.0.0.1:5181
 ```
 

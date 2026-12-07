@@ -279,14 +279,19 @@ export function ResolutionHeader({ v, players }: Props) {
   )
 }
 export function ResolutionProgress({ v, players }: Props) {
+  const track = useRef<HTMLOListElement>(null)
+  useLayoutEffect(() => {
+    const list = track.current
+    const current = list?.querySelector<HTMLElement>('[aria-current="step"]')
+    if (!list || !current || list.scrollWidth <= list.clientWidth) return
+    const box = list.getBoundingClientRect(), item = current.getBoundingClientRect()
+    if (item.left < box.left) list.scrollLeft += item.left - box.left
+    else if (item.right > box.right) list.scrollLeft += item.right - box.right
+  }, [v.id, v.current?.key, v.finished])
   if (!v.targets.length) return null
   const parentHolder = v.parent?.targets.find((t) => t.key === 0)?.seat
-  return (
-    <div
-      className="resolution-progress"
-      aria-label="公开结算进度"
-      data-resolution={v.id}
-    >
+  const sequence = (
+    <>
       {v.parent && (
         <p className="parent-play">
           <Icon name="cards" size={13} />
@@ -299,7 +304,7 @@ export function ResolutionProgress({ v, players }: Props) {
             : ''}
         </p>
       )}
-      <ol aria-label={v.name + '的目标结算顺序'}>
+      <ol ref={track} tabIndex={v.targets.length > 3 ? 0 : undefined} aria-label={v.name + '的目标结算顺序'}>
         {v.targets.map((t, i) => (
           <li
             key={t.key}
@@ -310,6 +315,7 @@ export function ResolutionProgress({ v, players }: Props) {
             }
             data-target-seat={t.seat}
             data-target-state={t.state}
+            aria-current={!v.finished && v.current?.key === t.key ? 'step' : undefined}
             title={
               participant(t.seat, players) + ' · ' + resultDetail(t, players)
             }
@@ -336,8 +342,15 @@ export function ResolutionProgress({ v, players }: Props) {
             流离 · {nameOf(t.originalSeat, players)} → {nameOf(t.seat, players)}
           </p>
         ))}
-    </div>
+    </>
   )
+  if (v.finished) return (
+    <details key={v.id} className="resolution-progress settled-track" aria-label="公开结算进度" data-resolution={v.id}>
+      <summary>{v.name} · {v.targets.length} 个目标<span>查看结算</span></summary>
+      {sequence}
+    </details>
+  )
+  return <div className="resolution-progress live-track" aria-label="公开结算进度" data-resolution={v.id}>{sequence}</div>
 }
 function linksFor(
   v: ResolutionView | null,
@@ -587,7 +600,7 @@ export function TargetArrows({
           return (
             d && (
               <g
-                key={l.key}
+                key={l.key + '-' + l.from + '-' + l.to}
                 className={'ink-route ink-' + l.ink + (pulse ? ' fresh' : '')}
               >
                 <path d={d} className="route-shadow" />
@@ -600,6 +613,8 @@ export function TargetArrows({
                   aria-label={l.description}
                   markerEnd={'url(#arrow-' + uuid + '-' + l.ink + ')'}
                 />
+                {l.ink === 'select' && <path d={d} pathLength="100" className="target-sweep" />}
+                {impact?.propagated && <path d={d} pathLength="100" className="chain-discharge" />}
               </g>
             )
           )

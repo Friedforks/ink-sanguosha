@@ -102,6 +102,10 @@ def main():
                     select_card("杀")
                     commit(seat(1).tap if width < 500 else seat(1).click)
                     expect(arrow(0,1)).to_be_attached()
+                    if size == 5:
+                        flight = page.locator('.fx-flight[data-flight="start"]')
+                        expect(flight.locator('img')).to_be_attached()
+                        assert flight.evaluate("el => parseFloat(getComputedStyle(el).width)") >= (40 if width > 700 else 30)
                     assert posts[-1]["optionId"] == "seat:1"
                     assert request("state",-1)["decision"] is None
                     page.reload()
@@ -148,9 +152,23 @@ def main():
                 d = request("state")["decision"]
                 assert d and d["seat"] == 0
                 select_card(name)
+                if scenario == "response":
+                    expect(seat(0).locator('[data-motion="response"]')).to_have_text("闪")
+                    expect(page.locator('.fx-flight.fx-guard img')).to_be_attached()
+                    expect(seat(0).locator('.motion-accent.accent-guard')).to_be_visible()
+                else:
+                    expect(seat(1).locator('[data-motion="heal"]')).to_contain_text("+1")
+                    expect(seat(1).locator('.motion-accent.accent-heal')).to_be_visible()
                 state = request("state")["game"]["players"]
                 assert state[0]["handCount"] == 0
                 assert state[0]["hp"] == 4 and (scenario != "rescue" or state[1]["hp"] == 1)
+            reset(5, "batchBalance")
+            page.locator('[data-batch-card]').first.click()
+            commit(page.locator('[data-batch-submit]').click)
+            expect(seat(0).locator('[data-motion="skill"]')).to_have_text("制衡")
+            expect(seat(0).locator('.skill-art')).to_be_visible()
+            expect(seat(0).locator('[data-motion="draw"]')).to_contain_text("摸 1")
+            expect(page.locator('.fx-flight[data-flight="draw"]')).to_be_visible()
             reset(5,"choice")
             before = len(posts)
             faces = page.locator(".hand-row .printed-card")
@@ -185,6 +203,11 @@ def main():
             expect(arrow(0,4)).to_be_attached()
             expect(page.locator(".seat-effect")).to_have_count(0)
             capture("南蛮入侵-逐席结算")
+            reset(5, "response")
+            select_card("闪")
+            expect(seat(0).locator('[data-motion="response"]')).to_have_text("闪")
+            expect(page.locator('.fx-flight')).to_be_hidden()
+            expect(seat(0).locator('.motion-accent')).to_be_hidden()
             assert not errors, errors
             print("Verified target clicks, previews, cancellation, multi-target attacks, redirects, AOE, reconnect and reduced motion.")
         finally:

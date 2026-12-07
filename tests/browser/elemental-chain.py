@@ -27,15 +27,78 @@ def main(origin):
         browser = pw.chromium.launch(headless=True, executable_path=browser_path())
         errors = []
         try:
+            def open_table(context, seat):
+                page = context.new_page()
+                page.on("pageerror", lambda ex: errors.append(str(ex)))
+                page.route("**/api/table", lambda route: route.fulfill(
+                    json={"room": request(**{**route.request.post_data_json, 'seat': seat})}))
+                page.goto(origin.rstrip("/") + "/?room=TARGET")
+                expect(page.locator(".round-stage")).to_be_visible()
+                return page
+
+            def assert_chains(page, seats):
+                linked = page.locator('.round-seat[data-chained="true"]')
+                expect(linked).to_have_count(len(seats), timeout=12000)
+                for seat in seats:
+                    button = page.locator(f'.round-seat[data-seat="{seat}"]')
+                    expect(button.locator('.seat-chain-band')).to_be_visible()
+                    assert "铁索横置" in button.get_attribute('aria-label')
+                    assert button.locator('.seat-chain-band').evaluate(
+                        "el => getComputedStyle(el).pointerEvents") == "none"
+                if len(seats) > 1:
+                    chain = page.locator('.table-chains')
+                    expect(chain).to_have_attribute('data-linked-seats', ','.join(map(str, seats)))
+                    assert chain.evaluate("""svg => {
+                        const route = svg.querySelector('path'), matrix = route.getScreenCTM();
+                        const free = [...document.querySelectorAll('.round-seat:not([data-chained]) .seat-frame')]
+                            .map(el => el.getBoundingClientRect());
+                        const length = route.getTotalLength();
+                        for (let step = 0; step <= length; step += 0.5) {
+                            const {x, y} = route.getPointAtLength(step).matrixTransform(matrix);
+                            if (free.some(r => x > r.left && x < r.right && y > r.top && y < r.bottom)) return false;
+                        }
+                        return true;
+                    }"""), "Passive chain runs across an unlinked portrait"
+                else:
+                    expect(page.locator('.table-chains')).to_have_count(0)
+
+            def act(prefix):
+                decision = request(op='state')['decision']
+                option = next(opt for opt in decision['options'] if opt['id'].startswith(prefix))
+                request(op='act', decisionId=decision['id'], optionId=option['id'])
+
+            request(op="reset", size=8, scenario="chainToggle")
+            desktop = browser.new_context(viewport={"width": 1536, "height": 960})
+            mobile = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+            actor, observer = open_table(desktop, 0), open_table(mobile, -1)
+            for page in (actor, observer):
+                assert_chains(page, [])
+            # A single target, a connected pair, both unbound, and a recast use real rule decisions.
+            for choices, seats in [(('card:', 'seat:1', 'confirm'), [1]),
+                                   (('card:', 'seat:2', 'confirm'), [1, 2]),
+                                   (('card:', 'seat:1', 'seat:2'), []),
+                                   (('recast:',), [])]:
+                for choice in choices:
+                    act(choice)
+                for page in (actor, observer):
+                    assert_chains(page, seats)
+                if len(seats) == 1:
+                    expect(actor.locator('[data-seat="1"] [data-chain-motion="bind"]')).to_be_visible(timeout=12000)
+                    expect(observer.locator('.round-seat[data-seat="1"]')).to_have_attribute('data-face', 'down')
+                    observer.reload()
+                    assert_chains(observer, seats)
+                elif len(choices) == 3 and not seats:
+                    expect(actor.locator('[data-seat="1"] [data-chain-motion="release"]')).to_be_visible(timeout=12000)
+            desktop.close()
+            mobile.close()
+            print("Iron Chain: single and double targets, face-down seat, recast, unbind, two viewpoints and refresh.", flush=True)
             for variant, size, reduced in [("Fire", 1280, False), ("Thunder", 390, True)]:
                 nature = variant.lower()
                 context = browser.new_context(viewport={"width": size, "height": 900},
                                               reduced_motion="reduce" if reduced else "no-preference")
-                page = context.new_page()
-                page.on("pageerror", lambda ex: errors.append(str(ex)))
-                page.route("**/api/table", lambda route: route.fulfill(json={"room": request(**route.request.post_data_json)}))
                 request(op="reset", size=5, scenario="chain" + variant)
-                page.goto(origin.rstrip("/") + "/?room=TARGET")
+                page = open_table(context, 0)
+                assert_chains(page, [1, 2, 4])
                 face = page.locator(".personal-hand .hand-card.legal .printed-card").first
                 name = "火杀" if variant == "Fire" else "雷杀"
                 expect(face.locator(".printed-name")).to_have_text(name)
@@ -52,12 +115,18 @@ def main(origin):
                     expect(heading).to_contain_text(f"{sender+1}号席 → {target+1}号席")
                     expect(heading).to_contain_text(f"{target+1}号席受到 1 点伤害")
                     expect(page.locator(f'.round-seat[data-seat="{target}"] .seat-effect.impact-{nature}')).to_be_visible()
+                    if sender == 1:
+                        discharge = arrow.locator('..').locator('.chain-discharge')
+                        expect(discharge).to_be_visible()
+                        assert discharge.evaluate("el => getComputedStyle(el).animationName") == (
+                            "none" if reduced else "chain-conduct")
                     if reduced:
                         assert arrow.evaluate("el => getComputedStyle(el).animationName") == "none"
                     observed.append(f"{sender+1}→{target+1}")
                 table_art = page.locator(".resolution-card-art:visible, .felt-piles .discard-art:visible").first
                 expect(table_art).to_have_attribute("src", source, timeout=12000)
                 table_art.evaluate("img => img.decode()")
+                assert_chains(page, [])
                 print(f"{variant}, {size}px, reduced={reduced}: " + ", ".join(observed), flush=True)
                 context.close()
             assert not errors, errors
