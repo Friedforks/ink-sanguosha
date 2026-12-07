@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import {godZhaoyunSources,heroInEdition,type GodZhaoyunEdition} from '../../game/god-zhaoyun-version'
 import { cardMeta, heroes, expansionNames, rulesetName, type Ruleset } from '../../game/catalog'
 import { kingdomHeroes, type KingdomHero } from '../../game/kingdoms-catalog'
 import { mobileIdentityRoster } from '../../game/expansions/identity-mobile.roster'
@@ -226,12 +227,14 @@ export function Library({ open }: { open: Open }) {
     </div>
   )
 }
-export function HeroDetail({ index, kingdomName }: { index: number; kingdomName?:string }) {
-  const h = kingdomName ? kingdomHeroes.find(hero=>hero.name===kingdomName) : heroes.find(hero=>hero.portrait===index)
+export function HeroDetail({ index, kingdomName, godZhaoyunEdition='mobile' }: { index: number; kingdomName?:string; godZhaoyunEdition?:GodZhaoyunEdition }) {
+  const identity = !kingdomName && heroes.find(hero=>hero.portrait===index)
+  const h = kingdomName ? kingdomHeroes.find(hero=>hero.name===kingdomName) : identity && heroInEdition(identity,godZhaoyunEdition)
   if(!h)return null
   const identityPack = 'pack' in h ? h.pack : undefined
   const mobile = identityPack ? mobileIdentityRoster.find(row=>row.entry[1]===h.name) : undefined
-  const source = kingdomName ? 'https://guozhan.sanguosha.com/prince_brand/' : mobile ? 'https://www.sanguosha.cn/index.php/pc/hero-detail-'+mobile.id+'.html' : identityPack && identityPack!=='standard' ? packSources[identityPack] : undefined
+  const dragon=h.name==='神赵云'
+  const source = dragon ? godZhaoyunSources[godZhaoyunEdition] : kingdomName ? 'https://guozhan.sanguosha.com/prince_brand/' : mobile ? 'https://www.sanguosha.cn/index.php/pc/hero-detail-'+mobile.id+'.html' : identityPack && identityPack!=='standard' ? packSources[identityPack] : undefined
   return (
     <div className="hero-detail">
       <div className="hero-art">
@@ -245,7 +248,7 @@ export function HeroDetail({ index, kingdomName }: { index: number; kingdomName?
           {h.hp} {kingdomName?'阴阳鱼':'点体力'} <span>·</span> {identityPack ? '身份 · '+rulesetName(identityPack) : '经典国战'}
         </div>
         <h2 id="dialog-title">{h.name}</h2>
-        {source && <a className="rules-source" href={source} target="_blank" rel="noreferrer">{kingdomName?'游卡国战武将图鉴':mobile?'移动版身份场武将图鉴':'查阅此包规则出处'} ↗</a>}
+        {source && <a className="rules-source" href={source} target="_blank" rel="noreferrer">{dragon?(godZhaoyunEdition==='mobile'?'移动版身份场武将图鉴':'原山包技能 · OL 2.83 说明'):kingdomName?'游卡国战武将图鉴':mobile?'移动版身份场武将图鉴':'查阅此包规则出处'} ↗</a>}
         {h.skills.map((s) => (
           <div className="skill" key={s.name}>
             <h3>{s.name}</h3>

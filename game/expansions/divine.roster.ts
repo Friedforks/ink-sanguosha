@@ -1,5 +1,5 @@
 import type { Entry, Pack } from '../catalog'
-// Original package printings; later revisions in the comparison are not silently merged.
+// Original package printings except 神赵云, whose new games use the mobile identity edition.
 // https://ks3-cn-beijing.ksyun.com/attachment/74ad98665ac744c138ba8c988d85d149#page=16
 // https://www.sohu.com/a/305032263_120099877
 export const divine: [Exclude<Pack, 'standard'>, Entry][] = [
@@ -124,10 +124,10 @@ export const divine: [Exclude<Pack, 'standard'>, Entry][] = [
       '神赵云',
       2,
       '男',
-      ['绝境', '锁定技。摸牌阶段多摸已失体力值张牌，手牌上限加二。'],
+      ['绝境', '锁定技。手牌上限加二。进入濒死和脱离濒死时各摸一张牌。'],
       [
         '龙魂',
-        '使用等于体力值（至少一张）的同花色牌，红桃作桃，方块作火杀，梅花作闪，黑桃作无懈可击。',
+        '可将一或两张同花色的牌转化：红桃作桃，方块作火杀，梅花作闪，黑桃作无懈可击。两张红牌使回复量或伤害加一，两张黑牌令你弃置当前回合角色的一张牌。',
       ],
     ],
   ],

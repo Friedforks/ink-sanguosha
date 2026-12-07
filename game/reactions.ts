@@ -151,6 +151,7 @@ function checkDeath(g:Game,t:Task){
   const sever=p.kingdom&&t.from!=null&&skill(g,t.to,'断肠');
   mountainDeath(g,t.to,t.from);
   p.alive=false;
+  delete p.flags.mobileJuejingDying;
   onGodDeath(g,t.to);
   for(const id of [...wounds(g,t.to)])discard(g,id);
   emit(g,{type:'death',from:t.from??undefined,to:t.to,label:'阵亡'});
@@ -227,15 +228,17 @@ export function handleReaction(g:Game,t:Task):boolean{
         &&p.equip.some(id=>g.cards[id].name==='方天画戟');
       const nativeNature=!t.skill&&!t.alreadyRevealed&&ids.length===1?slashNature(g.cards[ids[0]].name):undefined;
       const responseNature=t.soulNature??(req.name==='杀'?dragonNature(g,req.seat,ids)??nativeNature:undefined);
-      const follow:Task[]=paidNext(req.success,ids,black,req.seat).map(task=>({...task,halberd,responseNature}));
+      const follow:Task[]=paidNext(req.success,ids,black,req.seat).map(task=>({...task,halberd,responseNature,
+        ...(task.k==='cardFollowSlash'&&!req.assist&&t.soulBonus?{soulBonus:t.soulBonus}:{})}));
       if(rescueId!==undefined){
         const i=follow.findIndex(step=>step.k==='heal');
-        follow[i]={...follow[i],playId:rescueId,targetKey:0};
+        follow[i]={...follow[i],n:(follow[i].n??1)+(t.soulBonus??0),playId:rescueId,targetKey:0};
         follow.splice(i+1,0,{k:'useFinish',playId:rescueId});
       }
       const used=(rescue||req.name==='闪'||req.name==='无懈可击')&&!req.assist;
       const shadow=used?shadowUse(g,req.seat,req.name,rescue?[rescue.to]:[],ids):{before:[],after:[]};
-      push(g,...shadow.before,...follow,...ids.map(card=>({k:'finishCard',card})),...shadow.after,{k:'shadowFinishResponse',seat:req.seat,name:req.name,ids});
+      const enhancedSoul=t.soulDiscard&&!req.assist&&!req.respondOnly?[{k:'mountSoulDiscard',seat:req.seat}]:[];
+      push(g,...shadow.before,...enhancedSoul,...follow,...ids.map(card=>({k:'finishCard',card})),...shadow.after,{k:'shadowFinishResponse',seat:req.seat,name:req.name,ids});
       if(req.name==='无懈可击'&&skill(g,req.seat,'无谋'))push(g,{k:'godsRash',seat:req.seat});
       if(req.name==='闪'&&skill(g,req.seat,'雷击'))push(g,{k:'windLightning',seat:req.seat});
       if(req.name==='无懈可击'&&(!p.kingdom||!t.skill)&&skill(g,req.seat,'集智'))

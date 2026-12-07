@@ -120,7 +120,7 @@ test('同花色乱击/龙魂、异花色大业炎与涉猎、成略弃牌花色�
   const red=give(g,0,'杀','hand','红桃');give(g,0,'杀','hand','红桃')
   run(g,{k:'play',seat:0});pick(g,'skill:乱击');invalid(g,[two[0],red]);const arrows=batch(g,two)
   assert.equal(arrows.lastPlay?.name,'万箭齐发')
-  g=arena('神赵云');g.players[0].hp=2
+  g=arena('神赵云');delete g.godZhaoyunVersion;g.players[0].hp=2
   const diamonds=[give(g,0,'闪','hand','方块'),give(g,0,'闪','hand','方块')]
   run(g,{k:'mountSoul',seat:0,name:'杀',ids:[]})
   const soul=batch(g,diamonds);assert.match(soul.decision!.prompt,/目标/)

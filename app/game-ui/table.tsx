@@ -213,6 +213,8 @@ export function Battle({
     decision?.options.filter((option) => {
       if(batch)return false
       if (!mine || !p) return true
+      // Put the server-authorized dodge alongside the normal response and pass buttons.
+      if(option.id==='longhun:闪')return true
       const cardId = optionCard(option)
       if (cardId !== undefined && ownHand.has(cardId)) return false
       return !skillOwnsOption(decision, option)
@@ -291,7 +293,7 @@ export function Battle({
         </div>
       )}
       {room.notice && <p className="room-notice">{room.notice}</p>}
-      {freePick&&decision&&<DraftPicker key={room.code+'/'+decision.id} decision={decision} seconds={seconds} busy={busy} confirm={act}/>}
+      {freePick&&decision&&<DraftPicker key={room.code+'/'+decision.id} decision={decision} godZhaoyunEdition={room.game?.godZhaoyunEdition} seconds={seconds} busy={busy} confirm={act}/>}
       <div className="battle-workspace">
         <RoundTable
           room={room}
@@ -327,7 +329,11 @@ export function Battle({
                 <Timer seconds={seconds} />
               </div>
               <h3>{batch ? decision.skillUI?.name || decision.prompt.split(/[·：（(]/)[0].trim() : decision.prompt}</h3>
-              {batch && <BatchProgress batch={batch}/>}
+              {batch && <BatchProgress batch={batch} hint={
+                decision.skillUI?.name==='龙魂' && batch.meta.min===1 && (batch.meta.cards[0]?.effectiveSuit??batch.meta.cards[0]?.suit)==='梅花'
+                  ? batch.meta.max===1 ? '点一张梅花，打出龙魂闪。' : '一张梅花就能打出闪。选两张时，再从当前回合角色的牌中弃置一张（如有）。'
+                  : undefined
+              }/>}
               {g.kingdomCandidates&&decision.options[0]?.id.startsWith('kgHero:')?
                 <KingdomDraft names={g.kingdomCandidates} decision={decision} busy={busy} act={act}/>:<div className="decision-options">
                 {ordinaryOptions.map((o) => {
@@ -342,7 +348,7 @@ export function Battle({
                       onClick={() => act(o.id)}
                     >
                       {h && <Portrait index={h.portrait} />}
-                      {o.id.startsWith('pick:') && decision.prompt.startsWith('五谷丰登') ? <HarvestChoice rows={g.reveals??[]} id={o.id} label={o.label}/> : <span>{o.label}</span>}
+                      {o.id.startsWith('pick:') && decision.prompt.startsWith('五谷丰登') ? <HarvestChoice rows={g.reveals??[]} id={o.id} label={o.label}/> : <span>{o.id==='longhun:闪'?'龙魂 · 用梅花打出闪':o.label}</span>}
                     </button>
                   )
                 })}

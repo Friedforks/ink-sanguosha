@@ -1,4 +1,5 @@
 import {heroes} from '../game/catalog'
+import {heroInEdition} from '../game/god-zhaoyun-version'
 import {kingdomHero} from '../game/kingdoms-catalog'
 import {seatHero} from '../game/seat-skills'
 import {view,getDecision} from '../game/engine'
@@ -17,7 +18,7 @@ export function modelTable(g:Game,seat:number,all:boolean,archive:MemoryRow[]=[]
   const draft=g.decision?.seat===seat&&g.phase==='选将'
     ? g.decision.options.flatMap(o=>{
         const hero=o.id.startsWith('kgHero:')?kingdomHero(o.id.slice(7)):o.id.startsWith('hero:')?heroes.find(h=>h.name===o.id.slice(5)):undefined
-        return hero?[{name:hero.name,faction:hero.faction,hp:hero.hp,skills:hero.skills}]:[]
+        return hero?[{name:hero.name,faction:hero.faction,hp:hero.hp,skills:heroInEdition(hero,board.godZhaoyunEdition).skills}]:[]
       }) : []
   // Human UI buffers are bounded for animation. The model receives the complete
   // chronological journal instead, including public actions between two other seats.

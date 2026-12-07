@@ -1,4 +1,5 @@
 import { fireHandLimit } from './fire'
+import { soulCost } from './expansions/mountain-gods'
 import { effectiveSuit, order } from './shared'
 import type { SkillCard } from './skill-ui'
 import type { Game, Option, Task } from './types'
@@ -89,7 +90,11 @@ export function cardBatch(g:Game):{ui:MultiCards;task:Task;kind:string}|null {
     case 'cardSelect':
       if(t.conversion!=='乱击'&&!first.id.startsWith('spear:'))return null
       min=max=1;label=t.conversion==='乱击'?'作为万箭齐发':'作为杀';break
-    case 'mountSoul': min=max=Math.max(1,p.hp)-(t.ids.length-1);label='作为'+t.name;suitRule='same';break
+    case 'mountSoul': {
+      const cost=soulCost(g,seat),already=t.ids.length-1
+      min=Math.max(0,cost.min-already);max=Math.min(ids.length,cost.max-already)
+      label=t.name==='杀'?'作为火杀':'作为'+t.name;suitRule='same';break
+    }
     case 'godsInfernoCosts': min=max=5-t.ids.length;label='弃置';suitRule='different';break
     case 'windHuntPick':
       min=max=new Set(ids.map(id=>g.cards[id].suit)).size;label='获得';suitRule='different';break
@@ -128,7 +133,7 @@ export function validBatch(ui:MultiCards,ids:unknown):ids is number[] {
   const cards=ids.map(id=>Number.isInteger(id)?ui.cards.find(c=>c.id===id):undefined)
   if(cards.some(c=>!c))return false
   const suits=new Set(cards.map(c=>c!.effectiveSuit??c!.suit))
-  if(ui.suitRule==='same'&&suits.size!==1||ui.suitRule==='different'&&suits.size!==ids.length)return false
+  if(ui.suitRule==='same'&&suits.size>1||ui.suitRule==='different'&&suits.size!==ids.length)return false
   if(ui.equalGroups&&cards.filter(c=>c!.group===ui.equalGroups![0]).length*2!==ids.length)return false
   return true
 }

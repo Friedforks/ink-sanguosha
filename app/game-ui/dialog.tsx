@@ -173,7 +173,7 @@ export function Modal({
           <CardDetail room={room} cardId={data.index ?? -1} catalogName={data.initial}
             busy={busy} error={error} run={run} close={close} />
         ) : data.type === 'hero' ? (
-          <HeroDetail index={data.index ?? 0} kingdomName={data.kingdomName} />
+          <HeroDetail index={data.index ?? 0} kingdomName={data.kingdomName} godZhaoyunEdition={room?.game?.godZhaoyunEdition} />
         ) : (
           <form onSubmit={submit}>
             <div className="eyebrow">

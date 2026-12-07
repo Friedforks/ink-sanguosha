@@ -222,8 +222,8 @@ function cardCommit(g:Game,t:Task) {
   if(name==='杀') {
     if(g.turn.slashes>=1&&g.turn.tianyi==='won'&&weapon(g,from,costs)!=='诸葛连弩')g.turn.tianyiBonusUsed=true;
     g.turn.slashes=(g.turn.slashes??0)+1; g.turn.usedSlashDuringPlay=true;
-    steps.push({k:'cardSlashGroup',...base,targets:chosen,wine:consumeWine(g,from)});
-  } else if(name==='桃') steps.push({k:'heal',from,to:from,n:1,playId,targetKey:0});
+    steps.push({k:'cardSlashGroup',...base,targets:chosen,wine:consumeWine(g,from),soulBonus:t.soulBonus});
+  } else if(name==='桃') steps.push({k:'heal',from,to:from,n:1+(t.soulBonus??0),playId,targetKey:0});
   else if(name==='酒'){g.turn.wineUsed=true;g.turn.wine=(g.turn.wine??0)+1;steps.push({k:'message',text:g.players[from].name+' 饮酒，下一张杀的伤害增加1。'});}
   else if(type==='延时') {
     const effect={k:'cardInstallDelayed',...base,to:name==='闪电'?from:chosen[0],targetKey:0}
@@ -321,7 +321,7 @@ function cardEffect(g:Game,t:Task) {
         targetResult(g,playId,targetKey,'prevented','藤甲免疫'+name);break;
       }
       demand(g,t,to,1,1);
-      push(g,{k:'response',seat:to,from,name:name==='南蛮入侵'?'杀':'闪',prompt:'响应'+name,playId,targetKey,
+      push(g,{k:'response',seat:to,from,name:name==='南蛮入侵'?'杀':'闪',prompt:'响应'+name,playId,targetKey,respondOnly:true,
         success:[{k:'useTargetResult',playId,targetKey,to,result:'answered',label:name==='南蛮入侵'?'打出杀':'打出闪'}],
         failure:[{k:'damage',from:name==='南蛮入侵'?t.invasionSource??from:from,to,n:1,card,physicals:t.physicals,name,playId,targetKey}]});break;
     case '过河拆桥':case '顺手牵羊':
@@ -396,6 +396,7 @@ function prepareStrikes(g:Game,t:Task) {
   const targetKey=currentPlay(g,t.playId)?.targets.filter(r=>r.seat===to)[occurrence]?.key;
   const roulin=(skill(g,from,'肉林')&&g.players[to].gender==='女')||(skill(g,to,'肉林')&&g.players[from].gender==='女');
   const strike={k:'cardSlashDefend',from,to,card:t.card,physicals:t.physicals,black:t.black,wine:t.wine??0,nature:t.nature,
+    soulBonus:t.soulBonus,
     playId:t.playId,targetKey,
     requiredDodges:skill(g,from,'无双')||roulin?2:1,
     ignoreArmor:t.ignoreArmor||g.turn.noArmor?.includes(to)||g.active===from&&g.turn.mobileDuelTarget===to||weapon(g,from)==='青釭剑'};
@@ -444,7 +445,7 @@ function slashHit(g:Game,t:Task) {
   if(!victim.alive) return;
   const blade=w==='古锭刀'&&!victim.hand.length;
   if(blade)emit(g,{type:'equip',from,to,label:'古锭刀'});
-  const damage={...t,k:'damage',name:'杀',n:1+(t.wine??0)+(blade?1:0)};
+  const damage={...t,k:'damage',name:'杀',n:1+(t.wine??0)+(t.soulBonus??0)+(blade?1:0)};
   if(w==='寒冰剑' && victim.hand.length+victim.equip.length>0 && !t.iceDeclined) {
     ask(g,from,'寒冰剑：防止这次伤害，改为弃置目标两张牌？',[
       opt('hit','造成伤害',damage),
@@ -679,7 +680,7 @@ export function handleCard(g:Game,t:Task):boolean {
       if(t.via)emit(g,{type:'equip',from:t.from,to:t.to,label:t.via});
       const ids:number[]=t.paid??(t.responseCard!==undefined?[t.responseCard]:[]);
       if(g.active===t.from && g.phase==='出牌阶段')g.turn.usedSlashDuringPlay=true;
-      const slash={k:'slash',from:t.from,to:t.to,name:'杀',card:ids[0],physicals:ids,black:t.responseBlack??false,nature:t.responseNature};
+      const slash={k:'slash',from:t.from,to:t.to,name:'杀',card:ids[0],physicals:ids,black:t.responseBlack??false,nature:t.responseNature,soulBonus:t.soulBonus};
       if(t.halberd && t.responseSeat===t.from)push(g,{...slash,k:'cardFollowTargets',targets:[t.to]});
       else push(g,slash);
       break;

@@ -144,7 +144,7 @@ export function CardDetail({
 }) {
   if (catalogName && (Object.hasOwn(cardMeta,catalogName)||Object.hasOwn(militaryRules,catalogName))) {
     const info = cardMeta[catalogName]??militaryRules[catalogName]
-    const origin=cardOrigin(catalogName)
+    const origin=cardOrigin(catalogName,room?.game?.godZhaoyunEdition)
     return (
       <div className="card-read">
         <div className="read-heading">

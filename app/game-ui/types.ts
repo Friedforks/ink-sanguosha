@@ -3,6 +3,7 @@ import type { Effort } from '../../lib/model-config'
 import type { ChatMessage, ChatMember } from '../../lib/table-chat'
 export type Card = { id: number; name: string; printedName?: string; suit: string; rank: number }
 export type Player = {
+  godZhaoyunEdition?: import('../../game/god-zhaoyun-version').GodZhaoyunEdition
   kingdom?: {head:string|null;deputy:string|null;headShown:boolean;deputyShown:boolean}
   flipped?: boolean
   chained?: boolean
@@ -51,6 +52,7 @@ export type Decision = {
   }[]
 }
 export type Game = {
+  godZhaoyunEdition?: import('../../game/god-zhaoyun-version').GodZhaoyunEdition
   kingdomCandidates?: string[]
   mode?: import('../../game/room-rules').TableMode
   report?: import('../../game/match-report').FinalReport

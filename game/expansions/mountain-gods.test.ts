@@ -6,7 +6,7 @@ import { skill } from '../shared'
 import { mountGodOptions,mountGodPrepare } from './mountain-gods'
 
 test('2011山神赵云：龙魂按现有体力付同花色牌，火杀实际传导，绝境在摸牌阶段加摸并提高上限',()=>{
-  const g=table();g.ruleset='expansion'
+  const g=table();delete g.godZhaoyunVersion;g.ruleset='expansion'
   Object.assign(g.players[0],{hero:'神赵云',hp:2,maxHp:2})
   g.players[1].flags.chained=true;g.players[2].flags.chained=true
   const a=give(g,0,'闪','hand','方块'),b=give(g,0,'闪','hand','方块')
@@ -20,7 +20,7 @@ test('2011山神赵云：龙魂按现有体力付同花色牌，火杀实际传�
   assert.equal(fireHandLimit(g,0),3)
 })
 test('2011龙魂响应：濒死时一张红桃可当桃；对应花色不足时无决策',()=>{
-  const g=table();g.ruleset='expansion';Object.assign(g.players[0],{hero:'神赵云',hp:1,maxHp:2})
+  const g=table();delete g.godZhaoyunVersion;g.ruleset='expansion';Object.assign(g.players[0],{hero:'神赵云',hp:1,maxHp:2})
   const heart=give(g,0,'杀','hand','红桃')
   run(g,{k:'damage',from:null,to:0,n:1})
   pick(g,'longhun:桃');pick(g,'card:'+heart);assert.equal(g.players[0].hp,1)

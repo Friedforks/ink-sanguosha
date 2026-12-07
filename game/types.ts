@@ -43,6 +43,7 @@ export interface Player {
   flags: Record<string, any>;
 }
 export interface Game {
+  godZhaoyunVersion?:import('./god-zhaoyun-version').GodZhaoyunVersion;
   mode?:import('./room-rules').TableMode;
   kingdomFirst?:number;
   kingdomFirstReveal?:boolean;

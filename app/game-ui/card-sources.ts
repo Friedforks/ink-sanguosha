@@ -2,6 +2,7 @@ import { cardMeta, deck, heroes } from '../../game/catalog'
 import { kingdomDeck, kingdomHeroes } from '../../game/kingdoms-catalog'
 import { militaryDeck } from '../../game/military-deck'
 import { qiceTricks } from '../../game/derived-card-rules'
+import { godSkillText, type GodZhaoyunEdition } from '../../game/god-zhaoyun-version'
 import type { TableMode } from '../../game/room-rules'
 
 const decks = [
@@ -63,7 +64,11 @@ for(const [hero,printedSkill,cards] of recipes) {
   }
 }
 export const cardOrigins=[...origins.values()]
-export const cardOrigin=(name:string)=>origins.get(name)
+export function cardOrigin(name:string,edition?:GodZhaoyunEdition) {
+  const row=origins.get(name)
+  if(!row||edition!=='mountain')return row
+  return {...row,skills:row.skills.map(s=>s.hero==='神赵云'?{...s,description:godSkillText({name:s.skill,description:s.description},edition).description}:s)}
+}
 const cardAliases:Record<string,string[]>={白银狮子:['白鹰狮子']}
 export function matchesCard(card:CardOrigin,query:string) {
   return [card.name,cardMeta[card.name].type,...(cardAliases[card.name]??[]),...card.skills.flatMap(s=>[s.hero,s.skill])]

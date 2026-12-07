@@ -1,4 +1,5 @@
 import { seatStatus } from './seat-status';
+import { usesMobileGodZhaoyun } from './god-zhaoyun-version';
 import {rememberDecision,describeCard} from './match-memory';
 import {campStart,handleGodThunder} from './expansions/thunder-gods';
 import {handlePicks} from './expansions/picks';
@@ -27,7 +28,7 @@ import { handleGeneral } from './generals';
 import { handlePhase } from './phases';
 import { handleReaction } from './reactions';
 import { closePlay, snapshot, startTarget, targetResult } from './resolution';
-import {moveToHand, discard, draw, emit, log, opt, order, push, remove, shuffled, skillChanges } from './shared';
+import {moveToHand, discard, draw, emit, log, opt, order, push, remove, shuffled, skill, skillChanges } from './shared';
 import type { Game, Player, Task } from './types';
 import { currentStargaze, validStargaze, type DecisionView } from './skill-ui';
 export type { Game } from './types';
@@ -37,6 +38,7 @@ export function createGame(names: string[], seed?: number,ruleset:Ruleset='stand
   const identities = mode==='kingdoms'?[]:roleDeck(names.length);
   const physical=mode==='kingdoms'?kingdomDeck:mode==='standard'?deck:[...deck,...militaryDeck];
   const g: Game = {
+    ...(mode==='kingdoms'?{}:{godZhaoyunVersion:'mobile'}),
     mode,players: [], cards: physical.map((c,i)=>({...c,id:i})), pile: [], discard: [], table: [], stack: [],
     memory:{start:'deal',archived:0,rows:[]},ruleset:draftMode==='free'&&ruleset!=='all'?'expansion':ruleset,draftMode, active: 0, phase:'选将', round:0, turns:0, turn:{}, counter:0,
     rng: ((seed ?? 1) >>> 0) || 0x9e3779b9, secureRandom:seed===undefined,
@@ -133,6 +135,10 @@ function common(g: Game,t: Task): boolean {
         if(p.kingdom)for(let point=0;point<n;point++)scheduleKingdomSkill(g,t.to,'淑慎');
         if(wounds(g,t.to).length&&n>uncovered)push(g,{k:'windRecoverWound',seat:t.to,n:n-uncovered});
         emit(g,{type:'heal',label:'回复体力',from:t.from??undefined,to:t.to,amount:n});
+        if(p.hp>0&&p.flags.mobileJuejingDying){
+          delete p.flags.mobileJuejingDying;
+          if(skill(g,t.to,'绝境')){emit(g,{type:'skill',from:t.to,label:'绝境'});draw(g,t.to,1);}
+        }
         targetResult(g,t.playId,t.targetKey,'resolved','回复'+n+'点体力',t.to);
       }else if(p?.alive)targetResult(g,t.playId,t.targetKey,'resolved','体力已满',t.to);
       break;
@@ -159,6 +165,13 @@ export function settle(g: Game): Game {
   while (!g.winner && !g.decision && g.stack.length) {
     if (++n>5000) throw new Error('规则结算未收束');
     const t=g.stack.pop()!;
+    if(t.k==='dying'&&usesMobileGodZhaoyun(g)&&skill(g,t.to,'绝境')){
+      const p=g.players[t.to];
+      if(p.hp<=0&&!p.flags.mobileJuejingDying){
+        p.flags.mobileJuejingDying=true;push(g,t);
+        emit(g,{type:'skill',from:t.to,label:'绝境'});draw(g,t.to,1);continue;
+      }
+    }
     if(g.mode==='kingdoms')g.turn.kgTaskSerial=(g.turn.kgTaskSerial??0)+1;
     if(handleKingdom(g,t)||handleKingdomGeneral(g,t)||(g.mode==='kingdoms'&&kingdomTiming(g,t))||handleIdentityMobile(g,t))continue;
     if(handleGodThunder(g,t)||beforeThunder(g,t)||handleThunder(g,t)||handlePicks(g,t))continue;
@@ -248,15 +261,17 @@ export function applyCardBatch(g:Game,seat:number,decisionId:string,ids:unknown)
   // Some costs have a separate "done" after selecting a subset. Only consume that exact continuation.
   const done=next.decision?.options.find(o=>o.id==='done')?.next[0];
   if(next.decision?.seat===seat&&((kind==='genBuild'&&t.s==='制衡'&&done?.k==='genBuild'&&done.s==='制衡'&&done.paid)
+    ||(kind==='mountSoul'&&done?.k==='mountSoul'&&done.finish)
     ||(kind==='tStored'&&done?.k==='tReserveNotify')))act(next,seat,next.decision.id,'done');
   return next;
 }
 
 export function view(g:Game,seat:number|null,omniscient=false) {
+  const godZhaoyunEdition=usesMobileGodZhaoyun(g)?'mobile' as const:'mountain' as const;
   const resolution=g.resolutionStack?.at(-1)??g.lastResolution;
   return {
     ...(g.mode==='kingdoms'&&seat!=null&&g.phase==='选将'&&g.players[seat]?.flags.kingdomDraft?{kingdomCandidates:[...g.players[seat].flags.kingdomDraft] as string[]}:{}),
-    mode:savedGameMode(g),ruleset:g.ruleset??'standard',draftMode:g.draftMode??'random',roleCounts:g.mode==='kingdoms'?undefined:roleCounts(g.players.length),active:g.active, phase:g.phase, round:g.round, log:[...g.log],winner:g.winner,
+    mode:savedGameMode(g),...(g.mode!=='kingdoms'?{godZhaoyunEdition}:{}),ruleset:g.ruleset??'standard',draftMode:g.draftMode??'random',roleCounts:g.mode==='kingdoms'?undefined:roleCounts(g.players.length),active:g.active, phase:g.phase, round:g.round, log:[...g.log],winner:g.winner,
     events:(g.events??[]).map(e=>({...e,...(e.targets?{targets:[...e.targets]}:{}),...(e.order?{order:[...e.order]}:{})})),
     reveals:(g.reveals??[]).map(row=>({...row,cards:row.cards.map(card=>({...card})),...(row.captions?{captions:[...row.captions]}:{})})),
     ...(g.winner?{report:finalReport(g)}:{}),
@@ -278,7 +293,7 @@ export function view(g:Game,seat:number|null,omniscient=false) {
         ...(wounds(g,i).length?{wounds:wounds(g,i).map(id=>({...g.cards[id]}))}:{}),
         ...(p.flags.nightmare?{nightmare:p.flags.nightmare}:{}),
         ...(p.flags.silenced?{silenced:true}:{}),
-        ...(showHero?skillChanges(g,i):{}),
+        ...(showHero?skillChanges(g,i):{}),...(!p.kingdom&&godZhaoyunEdition==='mountain'?{godZhaoyunEdition}:{}),
         ...(status.length?{skillState:status}:{}),
         ...(p.flags.army?{army:p.flags.army}:{}),
         hp:showHero?p.hp:0,maxHp:showHero?p.maxHp:0,alive:p.alive,handCount:p.hand.length,

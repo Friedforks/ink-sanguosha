@@ -10,7 +10,8 @@ function deal(
   size: number,
   scenario: 'slash' | 'group' | 'multiple' | 'redirect' | 'stargaze' | 'rende' | 'shadowArmy' | 'mountSoul' | 'awakenedDengAi' |
     'rescue' | 'response' | 'choice' | 'crowdedZones' | 'revealJudge' | 'revealHarvest' |
-    'batchDiscard'|'batchBalance'|'batchRaid'|'batchStars'|'batchIce'|'chainFire'|'chainThunder',
+    'batchDiscard'|'batchBalance'|'batchRaid'|'batchStars'|'batchIce'|'chainFire'|'chainThunder'|
+    'soulDodgeSingle'|'soulDodgeDouble'|'soulDodgeBlocked',
 ) {
   const room = makeRoom(code, 'seat0', { size, name: '青山' }, Date.now());
   const game = table(size);
@@ -34,6 +35,12 @@ function deal(
   }
   if (scenario === 'stargaze') heroes[0] = '诸葛亮';
   if (scenario === 'rende') heroes[0] = '刘备';
+  if (scenario.startsWith('soulDodge')) {
+    game.ruleset=room.ruleset='all';heroes[0]='神赵云';heroes[1]='张飞';
+    game.players[0].hp=game.players[0].maxHp=2;
+    if(scenario==='soulDodgeBlocked'){heroes[1]='黄忠';game.players[1].hp=2;}
+    game.active=1;
+  }
   if (scenario === 'shadowArmy' || scenario === 'mountSoul') {
     game.ruleset = room.ruleset = 'expansion';
     heroes[0] = scenario==='shadowArmy'?'王平':'神赵云';
@@ -45,7 +52,11 @@ function deal(
     room.seats[i] = { owner: 'seat' + i, kind: 'human', name: player.name };
   });
   room.members.viewer = '观众';
-  if (scenario==='awakenedDengAi') {
+  if(scenario.startsWith('soulDodge')) {
+    give(game,0,'杀','hand','梅花');give(game,0,'桃','hand','红桃');
+    if(scenario!=='soulDodgeSingle')give(game,0,'过河拆桥','hand','梅花');
+    give(game,1,'杀','hand','黑桃');give(game,1,'桃');
+  } else if (scenario==='awakenedDengAi') {
     game.players[0].flags.fields=[game.pile.pop()!,game.pile.pop()!,game.pile.pop()!];mountainPrepare(game,0);give(game,1,'桃');
   } else if (scenario==='shadowArmy') {
     give(game,0,'闪');give(game,1,'桃');give(game,1,'杀');
@@ -107,7 +118,7 @@ function deal(
   else if(scenario==='batchIce')run(game,{k:'cardChooseFrom',name:'寒冰剑',from:0,to:1,more:2},{k:'play',seat:0});
   else if (scenario === 'response') run(game,{k:'slash',from:2,to:0,name:'杀'},{k:'play',seat:0});
   else if (scenario === 'rescue') run(game,{k:'damage',from:2,to:1,n:1,name:'杀'},{k:'play',seat:0});
-  else run(game, { k: 'play', seat: 0 });
+  else run(game, { k: 'play', seat: game.active });
   room.game = game;
   room.phase = 'playing';
   syncTimer(room, Date.now());

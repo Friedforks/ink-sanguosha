@@ -130,11 +130,46 @@ def main(url):
                 expect(soul_cards).to_have_count(2)
                 before=len(actions);soul_cards.nth(0).click()
                 assert len(actions)==before
-                select(page,soul_cards.nth(1))
+                soul_cards.nth(1).click()
+                select(page,page.locator('[data-batch-submit]'))
                 assert len(json.loads(actions[-1]['cardIds']))==2
                 select(page,page.locator('.round-seat[data-seat="1"]'))
                 expect(skills.locator(".sg-skill-choice")).to_have_count(0)
-                assert request(1,op="state")["game"]["players"][1]["hp"] == 3
+                assert request(1,op="state")["game"]["players"][1]["hp"] == 2
+                for scenario in ("soulDodgeSingle","soulDodgeDouble","soulDodgeBlocked"):
+                    opening=request(1,op="reset",size=5,scenario=scenario)
+                    hp=opening["game"]["players"][0]["hp"]
+                    def choose_attacker(match):
+                        decision=request(1,op="state")["decision"]
+                        option=next(o for o in decision["options"] if match(o))
+                        return request(1,op="act",decisionId=decision["id"],optionId=option["id"])
+                    slash=next(c["id"] for c in opening["game"]["players"][1]["hand"] if c["name"]=="杀")
+                    choose_attacker(lambda o:o["id"]=="card:"+str(slash))
+                    choose_attacker(lambda o:o.get("targetSeat")==0)
+                    if scenario=="soulDodgeBlocked":
+                        choose_attacker(lambda o:o["id"]=="invoke")
+                    page.reload()
+                    response=page.get_by_role("button",name="龙魂 · 用梅花打出闪",exact=True)
+                    if scenario=="soulDodgeBlocked":
+                        expect(response).to_have_count(0)
+                        assert request(0,op="state")["game"]["players"][0]["hp"]==hp-1
+                        continue
+                    select(page,response)
+                    panel=page.locator("[data-card-batch]")
+                    materials=page.locator('.hand-row [data-batch-card]')
+                    private=request(0,op="state")["decision"]
+                    public=request(-1,op="state")
+                    assert public["decision"] is None and all("hand" not in p for p in public["game"]["players"])
+                    assert all(c["suit"]=="梅花" and c["name"]!="闪" for c in private["multiCards"]["cards"])
+                    if scenario=="soulDodgeSingle":
+                        expect(materials).to_have_count(1);select(page,materials.first)
+                    else:
+                        expect(materials).to_have_count(2)
+                        materials.first.click()
+                        expect(panel.locator("[data-batch-submit]")).to_be_enabled()
+                        select(page,panel.locator("[data-batch-submit]"))
+                    assert len(json.loads(actions[-1]["cardIds"]))==1
+                    assert request(0,op="state")["game"]["players"][0]["hp"]==hp
                 request(0,op="reset",size=5,scenario="shadowArmy")
                 page.reload()
                 select(page,skills.locator(".sg-skill-name").filter(has_text="飞军"))

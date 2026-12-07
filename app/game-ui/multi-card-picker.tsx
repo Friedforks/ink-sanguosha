@@ -155,7 +155,7 @@ export function useCardBatch(
   }
 }
 
-export function BatchProgress({ batch }: { batch: CardBatch }) {
+export function BatchProgress({ batch, hint }: { batch: CardBatch; hint?:string }) {
   const { meta, selected, locked, ready, fixed } = batch
   const count = selected.length
   const groupCounts = meta.equalGroups?.map((group) => ({
@@ -197,6 +197,7 @@ export function BatchProgress({ batch }: { batch: CardBatch }) {
               ? ' · 不同花色'
               : ''}
         </p>
+        {hint && <p>{hint}</p>}
         {groupCounts && (
           <p>
             {groupCounts.map((g) => g.group + ' ' + g.n + ' 张').join(' ／ ')}

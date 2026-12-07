@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import {heroInEdition,type GodZhaoyunEdition} from '../../game/god-zhaoyun-version'
 import { expansionNames, heroes, type Pack } from '../../game/catalog'
 import { roleCounts, roles, type RoleCounts } from '../../game/room-rules'
 import type { Decision } from './types'
@@ -32,11 +33,13 @@ const packLabel = (pack: Pack) =>
 
 export function DraftPicker({
   decision,
+  godZhaoyunEdition,
   seconds,
   busy,
   confirm,
 }: {
   decision: Decision
+  godZhaoyunEdition?: GodZhaoyunEdition
   seconds: number | null
   busy: boolean
   confirm: (id: string) => void
@@ -56,7 +59,8 @@ export function DraftPicker({
     ].join(' ')
     return terms.every((q) => text.includes(q))
   })
-  const hero = heroes.find((h) => h.name === selected && allowed.has(h.name))
+  const chosenHero = heroes.find((h) => h.name === selected && allowed.has(h.name))
+  const hero = chosenHero && heroInEdition(chosenHero,godZhaoyunEdition)
   function search(value: string) {
     setQuery(value)
     setSelected('')
