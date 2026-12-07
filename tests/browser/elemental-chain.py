@@ -71,6 +71,18 @@ def main(origin):
             desktop = browser.new_context(viewport={"width": 1536, "height": 960})
             mobile = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
             actor, observer = open_table(desktop, 0), open_table(mobile, -1)
+            # Polling assertions can miss a short effect between two animation frames.
+            actor.evaluate("""() => {
+                window.chainBeats = new Set();
+                const stage = document.querySelector('.round-stage');
+                new MutationObserver(() => {
+                    for (const band of stage.querySelectorAll('[data-chain-motion]')) {
+                        if (band.getBoundingClientRect().width > 0) {
+                            window.chainBeats.add(band.closest('[data-seat]').dataset.seat + ':' + band.dataset.chainMotion);
+                        }
+                    }
+                }).observe(stage, {subtree:true, childList:true, attributes:true, attributeFilter:['data-chain-motion']});
+            }""")
             for page in (actor, observer):
                 assert_chains(page, [])
             # A single target, a connected pair, both unbound, and a recast use real rule decisions.
@@ -80,15 +92,17 @@ def main(origin):
                                    (('recast:',), [])]:
                 for choice in choices:
                     act(choice)
+                # Watch the transient beat before waiting for the spectator's next polling interval.
+                if len(seats) == 1:
+                    actor.wait_for_function("window.chainBeats.has('1:bind')", timeout=12000)
+                elif len(choices) == 3 and not seats:
+                    actor.wait_for_function("window.chainBeats.has('1:release')", timeout=12000)
                 for page in (actor, observer):
                     assert_chains(page, seats)
                 if len(seats) == 1:
-                    expect(actor.locator('[data-seat="1"] [data-chain-motion="bind"]')).to_be_visible(timeout=12000)
                     expect(observer.locator('.round-seat[data-seat="1"]')).to_have_attribute('data-face', 'down')
                     observer.reload()
                     assert_chains(observer, seats)
-                elif len(choices) == 3 and not seats:
-                    expect(actor.locator('[data-seat="1"] [data-chain-motion="release"]')).to_be_visible(timeout=12000)
             desktop.close()
             mobile.close()
             print("Iron Chain: single and double targets, face-down seat, recast, unbind, two viewpoints and refresh.", flush=True)
