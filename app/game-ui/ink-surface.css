@@ -1,8 +1,10 @@
 /* Modern ink surfaces shared by the hall, dossiers and the playing table. */
-.ink-app {
+:is(.ink-app, .game-shell) {
   --ink:var(--mo-ink); --paper:var(--mo-paper); --muted:#5e6960; --red:var(--mo-seal); --line:var(--mo-paper-shadow);
   --serif:var(--mo-serif); --sans:var(--mo-sans);
   --warm-sheet:var(--mo-paper-bright); --ink-deep:var(--mo-ink-deep); --ink-gold:var(--mo-gold);
+}
+.ink-app {
   background:radial-gradient(ellipse at 80% 0%,#faf8f0,transparent 61%),var(--paper);
 }
 .ink-app > .sidebar,.ink-app .ink-nav-drawer {background:linear-gradient(160deg,#263b34,#152721 72%);border-color:#354b42}
@@ -71,7 +73,8 @@
 .ink-app .table-chat-compose {background:#f1f1e4}
 .ink-app .folio-team {border-color:var(--line);background:var(--warm-sheet)}
 .ink-sheet-backdrop {position:fixed;inset:0;z-index:100;background:#13281fd1}
-.ink-app .ink-dialog.ink-sheet {position:fixed;inset:0;z-index:101;height:fit-content;margin:auto;background:var(--warm-sheet);border-radius:9px}
+:is(.ink-app, .game-shell) .ink-dialog.ink-sheet,
+.ink-dialog.ink-sheet {position:fixed;inset:0;z-index:101;height:fit-content;margin:auto;background:var(--warm-sheet);border-radius:9px}
 .ink-sheet.seat-zone-dialog {z-index:101;display:flex;flex-direction:column}
 .ink-sheet:focus {outline:none}
 .ink-visually-hidden {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}

@@ -201,67 +201,149 @@
   padding: 7px 10px;
 }
 
-/* Local practice board */
-.practice-table {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr));
-  gap: 12px;
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  padding: 0 !important;
+/* Real-Table In-Match Practice HUD & Challenge Outcome Banner */
+.practice-match .practice-hud {
+  justify-content: space-between;
+  gap: 10px;
 }
-.practice-table article {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  background: rgba(24, 38, 33, 0.94);
-  border: 1px solid rgba(214, 181, 120, 0.24);
-  border-radius: 10px;
-  padding: 14px 16px;
+
+.practice-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto !important;
+  min-width: auto !important;
+  padding: 5px 12px !important;
+  border-radius: 7px;
+  border: 1px solid rgba(214, 181, 120, 0.35);
+  background: rgba(20, 34, 29, 0.9);
+  color: #f4e7c9;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
 }
-.practice-table article h3 {
-  color: #f6efe0;
-}
-.practice-table article span,
-.practice-table article p {
-  color: #c7cfc2;
-}
-.practice-table article[data-active='true'] {
-  background: linear-gradient(135deg, rgba(164, 64, 49, 0.34), rgba(31, 51, 43, 0.96));
+
+.practice-back-btn:hover {
   border-color: #d6b578;
-  box-shadow: 0 0 18px rgba(214, 181, 120, 0.22);
+  color: #fff8e6;
 }
-.practice-table article[data-active='true'] h3 {
-  color: #ffe9b8;
+
+.practice-badge {
+  cursor: default !important;
 }
-.practice-table article[data-alive='false'] {
-  opacity: 0.45;
-  filter: grayscale(0.5);
+
+.practice-hud-goal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(164, 64, 49, 0.24);
+  border: 1px solid rgba(224, 114, 96, 0.42);
+  color: #fff2e0;
+  font-size: 12.5px;
 }
-.practice-command {
-  display: grid;
-  gap: 12px;
+
+.practice-hud-goal span {
+  flex: none;
+  font-weight: 700;
+  color: #ffb8ac;
 }
-.practice-options {
+
+.practice-hud-goal strong {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.practice-hud-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.practice-hud-motion .motion-preference span {
+  display: none;
+}
+
+.practice-hud-motion .motion-preference select {
+  background: rgba(20, 34, 29, 0.9);
+  color: #f4e7c9;
+  border: 1px solid rgba(214, 181, 120, 0.3);
+  border-radius: 6px;
+  height: 28px;
+  font-size: 12px;
+}
+
+.practice-return-online {
+  background: linear-gradient(180deg, #b84a39, #8d3022) !important;
+  border-color: rgba(236, 198, 120, 0.65) !important;
+  color: #fff7e6 !important;
+}
+
+.practice-outcome-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  margin: 10px 16px 0;
+  padding: 14px 18px;
+  border-radius: 10px;
+  background: rgba(18, 30, 26, 0.95);
+  border: 1px solid rgba(214, 181, 120, 0.45);
+  color: #f7efe0;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+  z-index: 12;
+}
+
+.practice-outcome-banner.win {
+  background: linear-gradient(90deg, rgba(31, 78, 59, 0.95), rgba(18, 32, 27, 0.96));
+  border-color: rgba(110, 212, 160, 0.62);
+}
+
+.practice-outcome-banner.lose {
+  background: linear-gradient(90deg, rgba(102, 34, 25, 0.95), rgba(24, 20, 20, 0.96));
+  border-color: rgba(224, 114, 96, 0.62);
+}
+
+.practice-outcome-banner strong {
+  display: block;
+  font: 700 17px var(--serif);
+  margin-bottom: 2px;
+}
+
+.practice-outcome-banner p {
+  margin: 0;
+  font-size: 13px;
+  color: #dbe3d5;
+}
+
+.practice-score-state {
+  display: inline-block;
+  margin-top: 4px;
+  color: #f4d898;
+  font-size: 12.5px;
+}
+
+.practice-outcome-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-.practice-hand-readout {
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: rgba(12, 20, 17, 0.65);
-  border: 1px solid rgba(214, 181, 120, 0.16);
-  color: #efe7d5 !important;
-}
-.practice-log ol {
-  margin: 8px 0 0;
-  padding-left: 20px;
-  font-size: 13px;
-  line-height: 1.7;
-  color: #c7cfc2;
-  max-height: 280px;
-  overflow: auto;
+
+@media (max-width: 760px) {
+  .practice-hud-goal,
+  .practice-hud-motion {
+    display: none;
+  }
+  .practice-back-btn span {
+    display: none;
+  }
 }

@@ -1,5 +1,6 @@
 import {useEffect,useMemo,useState} from 'react'
 import {parseReplay,replayByteLimit,type ReplayFile,type ReviewObservation} from '../../lib/replay'
+import {useShellBridge} from '../../app/game-ui/shell-context'
 import {PlatformShell} from './platform-shell'
 import {synthesizeReviewObservation} from './review-synth'
 
@@ -7,6 +8,7 @@ type Prediction={index:number;value:number;beliefs:number[]}
 const roles=['主公','忠臣','反贼','内奸']
 
 export default function Review(){
+  const bridge=useShellBridge()
   const [file,setFile]=useState<ReplayFile>(),[error,setError]=useState(''),[seat,setSeat]=useState(0)
   const [predictions,setPredictions]=useState<Prediction[]>([]),[selected,setSelected]=useState(0)
   const [retry,setRetry]=useState(0),[finished,setFinished]=useState(false)
@@ -34,8 +36,9 @@ export default function Review(){
     return {observations:map,isSynthesized:map.size>0}
   },[file])
 
+  const reviewId=new URLSearchParams(bridge?.search??location.search).get('review')??''
   useEffect(()=>{
-    const controller=new AbortController(),id=new URLSearchParams(location.search).get('review')??''
+    const controller=new AbortController(),id=reviewId
     async function load(){
       const r=await fetch('/api/career/replay/'+encodeURIComponent(id),{cache:'no-store',signal:controller.signal})
       if(!r.ok)throw Error(r.status===401?'请登录后查看自己的终局战绩。':'无法读取该战绩的录像。')
@@ -55,7 +58,7 @@ export default function Review(){
     }
     void load().catch(e=>{if(!controller.signal.aborted)setError(String(e.message??e))})
     return ()=>controller.abort()
-  },[])
+  },[reviewId])
 
   const indices=useMemo(()=>{
     const out:number[]=[]

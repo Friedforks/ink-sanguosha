@@ -1,5 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type MouseEvent, type ReactNode } from 'react'
 import { MotionPreferenceControl, MotionPreferenceProvider } from './motion-preference'
+import { useShellBridge } from './shell-context'
 import { Emblem, Icon } from './visuals'
 
 export type GameSection =
@@ -13,6 +14,10 @@ export type GameSection =
   | 'review'
   | 'admin'
 
+function isPlainLeftClick(e: MouseEvent<HTMLAnchorElement>) {
+  return !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey
+}
+
 export function GameShell({
   active,
   eyebrow,
@@ -24,6 +29,7 @@ export function GameShell({
   topbarExtra,
   hideHeader = false,
   hasActiveRoom = false,
+  activeRoomCode,
   onSelectLocalTab,
   wrapPlatformContent = true,
   withMotionProvider = true,
@@ -40,11 +46,13 @@ export function GameShell({
   topbarExtra?: ReactNode
   hideHeader?: boolean
   hasActiveRoom?: boolean
+  activeRoomCode?: string
   onSelectLocalTab?: (tab: 'home' | 'heroes' | 'rules' | 'table') => void
   wrapPlatformContent?: boolean
   withMotionProvider?: boolean
   children: ReactNode
 }) {
+  const bridge = useShellBridge()
   const [menuOpen, setMenuOpen] = useState(false)
   const [storedName] = useState(() => {
     try {
@@ -63,12 +71,38 @@ export function GameShell({
     return () => document.removeEventListener('keydown', onKey)
   }, [menuOpen])
 
-  const displayName = userName || storedName || '访客'
-  const displayRole = userRole ?? (userName ? '已入籍' : '未入籍')
+  const auth = bridge?.authUser
+  const shortId = auth ? auth.uid.slice(0, 8).toUpperCase() : ''
+  const displayName = auth?.handle || userName || storedName || '访客'
+  const hasRoomRole = !!userRole && userRole !== '未入席' && userRole !== '未入籍'
+  const displayRole = auth
+    ? hasRoomRole
+      ? `${userRole} · ID ${shortId}`
+      : `已登录 · ID ${shortId}`
+    : hasRoomRole
+      ? userRole!
+      : '未登录 · 点击入籍'
+
+  const roomCode = activeRoomCode || bridge?.activeRoom?.code || ''
+  const hasRoom = hasActiveRoom || !!roomCode
 
   const pickLocal = (tab: 'home' | 'heroes' | 'rules' | 'table') => {
     setMenuOpen(false)
     onSelectLocalTab?.(tab)
+  }
+
+  const returnToTable = () => {
+    setMenuOpen(false)
+    if (bridge) bridge.returnToRoom()
+    else pickLocal('table')
+  }
+
+  const spaLink = (href: string) => (e: MouseEvent<HTMLAnchorElement>) => {
+    setMenuOpen(false)
+    if (bridge && isPlainLeftClick(e)) {
+      e.preventDefault()
+      bridge.navigate(href)
+    }
   }
 
   const brandNode = onSelectLocalTab ? (
@@ -85,7 +119,7 @@ export function GameShell({
       </span>
     </button>
   ) : (
-    <a className="game-brand" href="?tab=home" aria-label="墨阵三国杀首页">
+    <a className="game-brand" href="?tab=home" aria-label="墨阵三国杀首页" onClick={spaLink('?tab=home')}>
       <Emblem small />
       <span>
         <strong>墨阵 · 三国杀</strong>
@@ -111,17 +145,18 @@ export function GameShell({
           className={'game-nav-link' + (active === 'home' ? ' active' : '')}
           aria-current={active === 'home' ? 'page' : undefined}
           href="?tab=home"
+          onClick={spaLink('?tab=home')}
         >
           <Icon name="hall" size={16} />
           <span>对战大厅</span>
         </a>
       )}
-      {hasActiveRoom && onSelectLocalTab && (
+      {hasRoom && (onSelectLocalTab || bridge) && (
         <button
           type="button"
           className={'game-nav-link' + (active === 'table' ? ' active' : '')}
           aria-current={active === 'table' ? 'page' : undefined}
-          onClick={() => pickLocal('table')}
+          onClick={returnToTable}
         >
           <Icon name="swords" size={16} />
           <span>我的牌桌</span>
@@ -131,6 +166,7 @@ export function GameShell({
         className={'game-nav-link' + (active === 'platform' || active === 'review' ? ' active' : '')}
         aria-current={active === 'platform' ? 'page' : undefined}
         href="?platform=1"
+        onClick={spaLink('?platform=1')}
       >
         <Icon name="users" size={16} />
         <span>联机酒馆</span>
@@ -139,6 +175,7 @@ export function GameShell({
         className={'game-nav-link' + (active === 'practice' ? ' active' : '')}
         aria-current={active === 'practice' ? 'page' : undefined}
         href="?practice=1"
+        onClick={spaLink('?practice=1')}
       >
         <Icon name="fan" size={16} />
         <span>演武残局</span>
@@ -147,6 +184,7 @@ export function GameShell({
         className={'game-nav-link' + (active === 'balance' ? ' active' : '')}
         aria-current={active === 'balance' ? 'page' : undefined}
         href="?balance=1"
+        onClick={spaLink('?balance=1')}
       >
         <Icon name="crown" size={16} />
         <span>将星榜</span>
@@ -166,6 +204,7 @@ export function GameShell({
           className={'game-nav-link' + (active === 'heroes' ? ' active' : '')}
           aria-current={active === 'heroes' ? 'page' : undefined}
           href="?tab=heroes"
+          onClick={spaLink('?tab=heroes')}
         >
           <Icon name="heroes" size={16} />
           <span>武将图鉴</span>
@@ -186,12 +225,43 @@ export function GameShell({
           className={'game-nav-link' + (active === 'rules' ? ' active' : '')}
           aria-current={active === 'rules' ? 'page' : undefined}
           href="?tab=rules"
+          onClick={spaLink('?tab=rules')}
         >
           <Icon name="book" size={16} />
           <span>规则书</span>
         </a>
       )}
     </>
+  )
+
+  const sealNode = (size: number) => (
+    <a
+      className={'player-seal' + (auth ? ' logged-in' : '')}
+      href="?platform=1&desk=account"
+      title={auth ? `${displayName} (UID: ${auth.uid}) · 点击查看名帖` : '点击登录或注册账号'}
+      onClick={spaLink('?platform=1&desk=account')}
+    >
+      <span className="player-seal-mark">
+        <Icon name="user" size={size} />
+        {auth && <i className="player-online-dot" aria-hidden="true" />}
+      </span>
+      <span>
+        <strong>{displayName}</strong>
+        <small>{displayRole}</small>
+      </span>
+    </a>
+  )
+
+  const returnPill = hasRoom && active !== 'table' && (
+    <button
+      type="button"
+      className="game-return-pill"
+      onClick={returnToTable}
+      title="返回正在进行中的房间或牌桌"
+    >
+      <Icon name="swords" size={14} />
+      <span>返回牌桌{roomCode ? ` · ${roomCode}` : ''}</span>
+    </button>
   )
 
   const shell = (
@@ -230,18 +300,11 @@ export function GameShell({
           </a>
         </nav>
         <div className="game-drawer-foot">
+          {returnPill}
           <MotionPreferenceControl placement="table">
             <Icon name="bolt" size={15} />
           </MotionPreferenceControl>
-          <a className="player-seal" href="?platform=1&desk=account">
-            <span className="player-seal-mark">
-              <Icon name="user" size={16} />
-            </span>
-            <span>
-              <strong>{displayName}</strong>
-              <small>{displayRole}</small>
-            </span>
-          </a>
+          {sealNode(16)}
         </div>
       </aside>
 
@@ -261,6 +324,7 @@ export function GameShell({
             {hallLinks}
           </nav>
           <div className="game-topbar-right">
+            {returnPill}
             {topbarExtra && <div className="game-topbar-extra">{topbarExtra}</div>}
             <span className="game-edition-pill">
               <i aria-hidden="true" />
@@ -271,15 +335,7 @@ export function GameShell({
                 <Icon name="bolt" size={14} />
               </MotionPreferenceControl>
             </div>
-            <a className="player-seal" href="?platform=1&desk=account" title="查看名帖与账号">
-              <span className="player-seal-mark">
-                <Icon name="user" size={15} />
-              </span>
-              <span>
-                <strong>{displayName}</strong>
-                <small>{displayRole}</small>
-              </span>
-            </a>
+            {sealNode(15)}
           </div>
         </div>
       </header>

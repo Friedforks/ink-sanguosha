@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { heroes } from '../../game/catalog'
 import { Icon, Portrait } from '../../app/game-ui/visuals'
+import { useShellBridge } from '../../app/game-ui/shell-context'
 import { PlatformShell } from './platform-shell'
 import Community from './community'
 import Watch from './watch'
@@ -286,6 +287,7 @@ function Rooms({
   joinOpen: boolean
   setJoinOpen: (v: boolean) => void
 }) {
+  const bridge = useShellBridge()
   const [list, setList] = useState<RoomRow[]>([]),
     [code, setCode] = useState(''),
     [filter, setFilter] = useState(''),
@@ -320,15 +322,16 @@ function Rooms({
               {activity.weekend.title}
             </h2>
           </div>
-          <form
-            onSubmit={(e) => {
-              const f = fields(e)
-              run(async () => {
-                const v = await api<{ room: { code: string } }>('lobby/weekend', { name: f.name })
-                location.href = tableURL(v.room.code)
-              })
-            }}
-          >
+            <form
+              onSubmit={(e) => {
+                const f = fields(e)
+                run(async () => {
+                  const v = await api<{ room: { code: string } }>('lobby/weekend', { name: f.name })
+                  if (bridge) bridge.navigate(tableURL(v.room.code))
+                  else location.href = tableURL(v.room.code)
+                })
+              }}
+            >
             <label>
               入桌昵称
               <input name="name" required defaultValue={profile?.handle} />
@@ -364,7 +367,8 @@ function Rooms({
                   name: f.name,
                   password: f.password,
                 })
-                location.href = tableURL(data.room.code)
+                if (bridge) bridge.navigate(tableURL(data.room.code))
+                else location.href = tableURL(data.room.code)
               })
             }}
           >
@@ -483,10 +487,14 @@ function Rooms({
               <Icon name="swords" size={16} />
               速配开战
             </button>
-            <a className="play" href="?tab=home">
+            <button
+              type="button"
+              className="play"
+              onClick={() => (bridge ? bridge.openCreateRoom() : window.open('?tab=home', '_self'))}
+            >
               <Icon name="plus" size={16} />
               开设新桌
-            </a>
+            </button>
           </div>
         </section>
       ) : (
@@ -756,32 +764,47 @@ function Career({ run }: { run: Do }) {
   )
 }
 export default function Platform() {
-  const [page, setPage] = useState<Page>(
-      () =>
-        (
-          ({
-            match: '匹配',
-            cup: '赛事',
-            community: '社群',
-            career: '战绩',
-            watch: '观战',
-            account: '账号',
-            inbox: '通知',
-          }) as Record<string, Page>
-        )[new URLSearchParams(location.search).get('desk') || ''] || '牌桌',
-    ),
-    [profile, setProfile] = useState<Profile | null>(null),
+  const bridge = useShellBridge()
+  const deskFromSearch = (s: string): Page =>
+    (
+      ({
+        match: '匹配',
+        cup: '赛事',
+        community: '社群',
+        career: '战绩',
+        watch: '观战',
+        account: '账号',
+        inbox: '通知',
+      }) as Record<string, Page>
+    )[new URLSearchParams(s).get('desk') || ''] || '牌桌'
+  const currentSearch = bridge?.search ?? location.search
+  const [deskChoice, setDeskChoice] = useState<{ search: string; page: Page }>(() => ({
+    search: currentSearch,
+    page: deskFromSearch(currentSearch),
+  }))
+  const page =
+    deskChoice.search === currentSearch ? deskChoice.page : deskFromSearch(currentSearch)
+  const setPage = (next: Page) => setDeskChoice({ search: currentSearch, page: next })
+  const [localProfile, setLocalProfile] = useState<Profile | null>(null),
     [activity, setActivity] = useState<LobbyState | null>(null),
     [joinOpen, setJoinOpen] = useState(false),
     [error, setError] = useState(''),
     [mail, setMail] = useState('')
+  const profile = bridge ? bridge.authUser : localProfile
+  const syncProfile = useCallback(
+    (p: Profile | null) => {
+      if (bridge) bridge.setAuthUser(p)
+      else setLocalProfile(p)
+    },
+    [bridge],
+  )
   const run = useCallback<Do>((action) => {
     setError('')
     void action().catch((e) => setError(e instanceof Error ? e.message : '连接失败'))
   }, [])
   useEffect(() => {
     void api<{ profile: Profile }>('profile')
-      .then((v) => setProfile(v.profile))
+      .then((v) => syncProfile(v.profile))
       .catch(() => {})
     void api<LobbyState>('lobby/state')
       .then(setActivity)
@@ -789,7 +812,7 @@ export default function Platform() {
     void api<{ body: string }[]>('notices')
       .then((v) => setMail(v[0]?.body || ''))
       .catch(() => {})
-  }, [])
+  }, [syncProfile])
   return (
     <PlatformShell
       active="platform"
@@ -825,10 +848,14 @@ export default function Platform() {
             <Icon name="swords" size={16} />
             速配开战
           </button>
-          <a className="tavern-cta-gold" href="?tab=home">
+          <button
+            type="button"
+            className="tavern-cta-gold"
+            onClick={() => (bridge ? bridge.openCreateRoom() : window.open('?tab=home', '_self'))}
+          >
             <Icon name="plus" size={16} />
             开设新桌
-          </a>
+          </button>
           <button
             type="button"
             className="tavern-cta-glass"
@@ -879,7 +906,7 @@ export default function Platform() {
               <p>入籍登录后即可开启「{page}」席位与战绩记录。</p>
             </div>
           )}
-          <Accounts profile={profile} setProfile={setProfile} run={run} />
+          <Accounts profile={profile} setProfile={syncProfile} run={run} />
           {profile && <AccountSettings />}
         </>
       ) : page === '匹配' ? (

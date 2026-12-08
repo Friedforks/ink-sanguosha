@@ -2,6 +2,15 @@ import { Dialog } from 'radix-ui'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { motionIsReduced } from './motion-preference'
 
+function portalContainer(): HTMLElement | undefined {
+  if (typeof document === 'undefined') return undefined
+  const list = document.querySelectorAll<HTMLElement>('.ink-app, .game-shell')
+  for (const el of list) {
+    if (!el.closest('[hidden]')) return el
+  }
+  return list[0] ?? undefined
+}
+
 /** Form dialogs, card details and the mobile drawer use the same focus and dismissal rules. */
 export function InkSheet({ title, className, close, locked = false, description, children }: {
   title: string
@@ -30,7 +39,7 @@ export function InkSheet({ title, className, close, locked = false, description,
   }, [className])
   return (
     <Dialog.Root open onOpenChange={open => { if (!open && !locked) close() }}>
-      <Dialog.Portal container={typeof document === 'undefined' ? undefined : document.querySelector<HTMLElement>('.ink-app')}>
+      <Dialog.Portal container={portalContainer()}>
         <Dialog.Overlay className="ink-sheet-backdrop"/>
         <Dialog.Content ref={panel} className={'ink-sheet '+className} aria-describedby={description}
           onOpenAutoFocus={event => {

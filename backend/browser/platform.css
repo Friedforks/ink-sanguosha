@@ -2,6 +2,12 @@
    INK SANGUOSHA · Dark-Lacquer & Antique-Gold Game Client Platform Styles
    ========================================================================== */
 
+html[data-host='go'],
+html[data-host='go'] body {
+  background: #0d1613;
+  color: #f3ead6;
+}
+
 .game-shell {
   position: relative;
   min-height: 100dvh;
@@ -56,13 +62,13 @@
 }
 
 .game-topbar-inner {
-  max-width: 1320px;
+  max-width: 1440px;
   height: 100%;
   margin: 0 auto;
-  padding: 0 22px;
+  padding: 0 20px;
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
 }
 
 .game-brand {
@@ -99,8 +105,10 @@
 .game-nav {
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin-left: 10px;
+  gap: 2px;
+  margin-left: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -113,14 +121,15 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 13px;
+  gap: 5px;
+  padding: 7px 10px;
   border-radius: 8px;
   color: #c8cfc4;
   text-decoration: none;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 500;
   white-space: nowrap;
+  flex-shrink: 0;
   transition: color 0.16s, background 0.16s;
 }
 
@@ -223,6 +232,7 @@
 }
 
 .player-seal-mark {
+  position: relative;
   display: grid;
   place-items: center;
   width: 28px;
@@ -231,6 +241,49 @@
   background: linear-gradient(135deg, #a44031, #792519);
   color: #fff6e0;
   border: 1px solid rgba(214, 181, 120, 0.45);
+}
+
+.player-seal.logged-in {
+  border-color: rgba(114, 196, 165, 0.45);
+}
+
+.player-seal.logged-in .player-seal-mark {
+  background: linear-gradient(135deg, #27684f, #174534);
+  border-color: rgba(114, 196, 165, 0.65);
+}
+
+.player-online-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #5bd4a4;
+  border: 1.5px solid #101a16;
+  box-shadow: 0 0 6px rgba(91, 212, 164, 0.85);
+}
+
+.game-return-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(236, 198, 120, 0.65);
+  background: linear-gradient(180deg, #b84a39, #8d3022);
+  color: #fff7e6;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 3px 12px rgba(164, 64, 49, 0.4);
+  transition: transform 0.14s, filter 0.14s;
+}
+
+.game-return-pill:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
 }
 
 .player-seal strong {
@@ -1528,7 +1581,17 @@
   margin-top: 10px;
 }
 
-/* Responsive Breakpoints (1024px / 920px / 766px / 600px) */
+/* Responsive Breakpoints (1180px / 1080px / 920px / 766px / 600px) */
+.game-topbar-right:has(.game-return-pill) .game-edition-pill {
+  display: none;
+}
+
+@media (max-width: 1180px) {
+  .game-edition-pill {
+    display: none;
+  }
+}
+
 @media (max-width: 1080px) {
   .game-motion-wrap {
     display: none;
@@ -1864,6 +1927,32 @@
 }
 
 /* Room Lobby inside GameShell */
+.game-shell .table-heading .page-title h1 {
+  color: #f9f2e2;
+}
+.game-shell .table-identity {
+  color: #cfd8ca;
+}
+.game-shell .table-identity span,
+.game-shell .table-identity strong {
+  color: #f3ead6;
+}
+.game-shell .room-code {
+  background: rgba(20, 33, 28, 0.94);
+  border: 1px solid rgba(214, 181, 120, 0.48);
+  color: #f4d898;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+.game-shell .room-code span {
+  color: #c5a972;
+}
+.game-shell .room-code b {
+  color: #fff6e0;
+}
+.game-shell .room-code:hover {
+  border-color: #ecd08b;
+  background: rgba(29, 48, 41, 0.96);
+}
 .game-shell .lobby-top {
   border: 1px solid rgba(214, 181, 120, 0.34);
   border-radius: 14px;
@@ -1921,4 +2010,23 @@
   background: rgba(164, 64, 49, 0.22);
   border: 1px solid rgba(214, 114, 96, 0.45);
   color: #ffdcd4;
+}
+
+/* Modal / InkSheet contrast inside dark GameShell */
+.game-shell .ink-dialog {
+  color: var(--ink);
+  background: var(--warm-sheet);
+}
+.game-shell .ink-dialog :is(h1, h2, h3) {
+  color: var(--ink);
+  font-family: var(--serif);
+}
+.game-shell .ink-dialog .eyebrow {
+  color: #8d5542;
+}
+.game-shell .ink-dialog .eyebrow > span:first-child {
+  background: #ad6550;
+}
+.game-shell .ink-dialog p {
+  color: #575b4e;
 }

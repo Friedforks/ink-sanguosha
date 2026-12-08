@@ -16,6 +16,7 @@ const EffectsPreview = lazy(() => import('./game-ui/effects-preview'))
 import BackgroundMusic from './game-ui/background-music'
 import TableChat from './game-ui/table-chat'
 import { GameShell } from './game-ui/game-shell'
+import { useShellBridge } from './game-ui/shell-context'
 import type { Action, ApiFields, Dialog, Room } from './game-ui/types'
 import { watchRoom } from '../lib/room-stream'
 import './game-ui/site.css'
@@ -101,10 +102,11 @@ function AppShell() {
     epoch = useRef(0),
     changing = useRef(false),
     viewRef = useRef('')
+  const bridge = useShellBridge()
   const exposed = useRef(false)
   const refreshState = useRef<(() => void) | null>(null)
   const chatDriver = useRef<{code:string;me:string;kick:(observed:Room, justSent?:boolean)=>void} | null>(null)
-  exposed.current = page === 'table'
+  exposed.current = !bridge?.hallHidden && page === 'table'
   const store = useCallback((r: Room | null) => {
     const previous = current.current
     if (!r || previous?.code !== r.code || streamCapable.has(r)) setStreamEnabled(!!r && streamCapable.has(r))
@@ -128,14 +130,74 @@ function AppShell() {
     current.current = r
     setRoom(r)
   }, [])
+  useEffect(() => {
+    if (!bridge) return
+    bridge.setActiveRoom(
+      room && room.phase !== 'closed'
+        ? { code: room.code, phase: room.phase, mode: room.mode }
+        : null,
+    )
+  }, [bridge, room])
+  useEffect(() => {
+    if (!bridge?.hallHidden && page === 'table') refreshState.current?.()
+  }, [bridge?.hallHidden, page])
+  useEffect(() => {
+    if (!bridge) return
+    return bridge.onHallCommand((cmd) => {
+      if (cmd.kind === 'tab') {
+        setPage(cmd.tab)
+        setMenu(false)
+        setError('')
+        window.scrollTo({ top: 0, behavior: 'instant' })
+        return
+      }
+      if (cmd.kind === 'create') {
+        setPage('home')
+        setMenu(false)
+        setError('')
+        setDialog({ type: 'create' })
+        return
+      }
+      if (cmd.kind === 'join') {
+        setPage('home')
+        setMenu(false)
+        setError('')
+        setDialog({ type: 'join', initial: cmd.code })
+        return
+      }
+      if (cmd.kind === 'openRoom') {
+        if (current.current?.code === cmd.code) {
+          setPage('table')
+          setMenu(false)
+          setError('')
+          return
+        }
+        void request('state', { code: cmd.code, visible: true })
+          .then((r) => {
+            store(r)
+            setPage('table')
+            sessionCode(r.code)
+          })
+          .catch(() => {
+            setPage('home')
+            setDialog({ type: 'join', initial: cmd.code })
+          })
+      }
+    })
+  }, [bridge, store])
   function go(to: Page) {
     setPage(to)
     setMenu(false)
     setError('')
-    if (typeof window !== 'undefined' && to !== 'table') {
+    if (typeof window !== 'undefined') {
       const url = new URL(location.href)
-      if (to === 'home') url.searchParams.delete('tab')
-      else url.searchParams.set('tab', to)
+      if (to === 'table') {
+        url.searchParams.delete('tab')
+      } else if (to === 'home') {
+        url.searchParams.delete('tab')
+      } else {
+        url.searchParams.set('tab', to)
+      }
       history.replaceState(null, '', url.pathname + url.search + url.hash)
     }
     window.scrollTo({ top: 0, behavior: 'instant' })
@@ -589,13 +651,14 @@ function AppShell() {
       )}
     </>
   )
+  const activeNick = nickname || bridge?.authUser?.handle || ''
   const overlays = (
     <>
       {dialog && (
         <Suspense fallback={null}><Modal
           key={dialog.type + '-' + dialog.index + '-' + dialog.op}
           data={dialog}
-          nickname={nickname}
+          nickname={activeNick}
           room={room}
           run={run}
           busy={busy}
@@ -661,10 +724,11 @@ function AppShell() {
             hideHeader
             withMotionProvider={false}
             wrapPlatformContent={false}
-            hasActiveRoom={!!room}
+            hasActiveRoom={!!room && room.phase !== 'closed'}
+            activeRoomCode={room?.code}
             onSelectLocalTab={go}
             edition={room && page === 'table' ? rulesetName(room.ruleset) : '墨阵正统'}
-            userName={room?.me || nickname || null}
+            userName={room?.me || activeNick || null}
             userRole={room?.host ? '房主' : room ? '房间成员' : '未入席'}
             topbarExtra={
               <>
