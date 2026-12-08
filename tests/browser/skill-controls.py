@@ -110,6 +110,7 @@ def main(url):
                 assert len(actions)==2
                 request(0,op="reset",size=5,scenario="rende");page.reload()
                 skills=page.locator("[data-skill-controls]")
+                page.get_by_role("button", name="发动技能",exact=True).click()
                 select(page,skills.locator(".sg-skill-name").filter(has_text="仁德"))
                 choose=page.locator('.hand-row [data-batch-card]')
                 expect(choose).to_have_count(2)
@@ -125,6 +126,7 @@ def main(url):
                 request(0,op="reset",size=5,scenario="mountSoul")
                 page.reload()
                 skills=page.locator("[data-skill-controls]")
+                page.get_by_role("button", name="发动技能",exact=True).click()
                 select(page,skills.locator(".sg-skill-name").filter(has_text="龙魂"))
                 soul_cards=page.locator('.hand-row [data-batch-card]')
                 expect(soul_cards).to_have_count(2)
@@ -172,6 +174,7 @@ def main(url):
                     assert request(0,op="state")["game"]["players"][0]["hp"]==hp
                 request(0,op="reset",size=5,scenario="shadowArmy")
                 page.reload()
+                page.get_by_role("button", name="发动技能",exact=True).click()
                 select(page,skills.locator(".sg-skill-name").filter(has_text="飞军"))
                 select(page,skills.locator('[data-skill-choice^="card:"]').first)
                 select(page,page.locator('.round-seat[data-seat="1"]'))
@@ -182,6 +185,7 @@ def main(url):
                 recipient.close()
                 request(0,op="reset",size=5,scenario="awakenedDengAi")
                 page.reload()
+                page.get_by_role("button", name="发动技能",exact=True).click()
                 acquired=skills.locator(".sg-skill-name").filter(has_text="急袭")
                 expect(acquired).to_contain_text("获得")
                 acquired.click()

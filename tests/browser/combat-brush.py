@@ -39,22 +39,19 @@ def check(origin, captures):
                     request(op="reset", size=8, scenario=scenario)
                     page.goto(origin.rstrip('/') + "/?room=TARGET")
                     expect(page.locator('.round-seat')).to_have_count(8)
+                    if page.evaluate("!matchMedia('(prefers-reduced-motion: reduce)').matches"):
+                        expect(page.locator(".round-stage")).to_have_attribute("data-pixi-state","ready")
                     page.evaluate("""() => {
                       const observed = window.seenBrush = {};
                       function sample() {
-                        const cue = document.querySelector('[data-brush-cue]');
-                        if (cue) {
-                          const kind = cue.dataset.brushCue;
-                          const groups = cue.querySelectorAll('.blade-stroke, .guard-seal, .impact-seal, .volley-ray, .target-halo');
-                          for (const group of groups) {
-                            const box = group.getBoundingClientRect();
-                            if (getComputedStyle(group).opacity < .6) continue;
-                            const record = observed[kind] ??= {width:0, height:0, count:0, inert:true};
-                            record.width=Math.max(record.width,box.width);
-                            record.height=Math.max(record.height,box.height);
-                            record.count=Math.max(record.count,groups.length);
-                            record.inert &&= getComputedStyle(group).pointerEvents === 'none';
-                          }
+                        const canvas = document.querySelector('canvas[data-render-cue]');
+                        if (canvas) {
+                          const d=canvas.dataset;
+                          const record=observed[d.renderCue] ??= {width:0,height:0,count:0,inert:true};
+                          record.width=Math.max(record.width,Number(d.renderWidth));
+                          record.height=Math.max(record.height,Number(d.renderHeight));
+                          record.count=Math.max(record.count,Number(d.renderTargets));
+                          record.inert &&= getComputedStyle(canvas).pointerEvents==='none';
                         }
                         requestAnimationFrame(sample);
                       }

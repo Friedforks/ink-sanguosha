@@ -1,4 +1,6 @@
 """The public lobby preview runs the real board effects locally, including on direct links."""
+from io import BytesIO
+from PIL import Image, ImageChops
 import runpy
 import sys
 from pathlib import Path
@@ -31,31 +33,25 @@ def check(browser, origin, width, height, reduced=False):
             expect(dialog.locator(".event-flights")).to_have_count(0)
             expect(dialog.get_by_text("赵云受到 1 点火焰伤害")).to_be_visible()
         else:
-            flight = dialog.locator('[data-flight="start"][data-to-anchor="seat-1"]')
-            expect(flight).to_be_visible()
-            assert not flight.evaluate("el => el.closest('.flight-viewport') !== null")
+            expect(arena).to_have_attribute('data-pixi-state','ready',timeout=20000)
+            canvas=arena.locator('canvas[data-pixi-layer=foreground]')
             dialog.get_by_role("button",name="重播").click()
-            blade = dialog.locator('[data-brush-cue="fire"] .blade-stroke')
             page.wait_for_function("""() => {
-                const time = document.querySelector('.preview-arena .blade-stroke')?.getAnimations()[0]?.currentTime;
-                return time >= 475 && time < 850;
+                const c=document.querySelector('.preview-arena canvas[data-render-cue="fire"]');
+                return c && Number(c.dataset.renderElapsed)>=285 && Number(c.dataset.renderElapsed)<750;
             }""")
             dialog.get_by_role("button",name="暂停").click()
             expect(dialog.get_by_text("已暂停")).to_be_visible()
-            expect(blade).to_be_visible()
-            expect(flight).to_be_visible()
-            page.wait_for_function("""() => {
-                const animations = document.querySelector('.preview-arena').getAnimations({subtree:true});
-                return animations.length && animations.every(a => a.playState === 'paused' && !a.pending);
-            }""")
-            css_pose = "el => [getComputedStyle(el).transform,getComputedStyle(el).opacity]"
-            held = [flight.evaluate(css_pose), blade.evaluate(css_pose)]
-            elapsed = blade.evaluate("el => el.getAnimations()[0].currentTime")
-            assert float(held[1][1]) > 0.2
+            elapsed=int(canvas.get_attribute('data-render-elapsed'))
+            pose=Image.open(BytesIO(arena.screenshot())).convert('RGB')
+            canvas.evaluate("el=>el.style.visibility='hidden'")
+            bare=Image.open(BytesIO(arena.screenshot())).convert('RGB')
+            canvas.evaluate("el=>el.style.removeProperty('visibility')")
+            diff=ImageChops.difference(pose,bare).convert('L').histogram()
+            assert sum(diff[15:])>120,(width,sum(diff[15:]))
             page.wait_for_timeout(1200)
-            later = [flight.evaluate(css_pose), blade.evaluate(css_pose)]
-            assert held == later, (width, held, later)
             expect(arena).to_have_attribute("data-preview-step","0")
+            assert elapsed==int(canvas.get_attribute('data-render-elapsed'))
             page.evaluate("""() => {
                 const stage = document.querySelector('.preview-arena');
                 const button = [...document.querySelectorAll('.preview-controls button')].find(b=>b.textContent==='继续');
@@ -75,7 +71,7 @@ def check(browser, origin, width, height, reduced=False):
             for card in ["雷杀","杀","南蛮入侵"]:
                 dialog.get_by_role("button",name=card,exact=True).click()
                 expect(arena).to_have_attribute("data-preview-card",card)
-                expect(dialog.locator('[data-flight="start"]')).to_be_visible()
+                expect(canvas).to_have_attribute('data-render-cue',{'雷杀':'thunder','杀':'slash','南蛮入侵':'invasion'}[card])
                 if card == "杀":
                     expect(dialog.get_by_text("赵云打出闪，抵消这张杀")).to_be_visible()
             expect(dialog.get_by_text("轮到赵云响应南蛮入侵")).to_be_visible()
@@ -87,6 +83,11 @@ def check(browser, origin, width, height, reduced=False):
             dialog.get_by_role("button",name="雷杀",exact=True).click()
             expect(dialog.locator('[data-brush-cue="thunder"]')).to_be_visible()
             expect(dialog.get_by_role("button",name="暂停")).to_be_visible()
+            for name,cue in [('万箭齐发','arrows'),('铁索传火','impact-fire'),('铁索传雷','impact-thunder'),('濒死与阵亡','death')]:
+                dialog.get_by_role('button',name=name,exact=True).click()
+                expect(canvas).to_have_attribute('data-render-cue',cue,timeout=8000)
+            dialog.get_by_role('button',name='技能横幅',exact=True).click()
+            expect(arena).to_have_attribute('data-cut-in','武圣')
         page.keyboard.press("Escape")
         expect(dialog).to_have_count(0)
         expect(trigger).to_be_focused()

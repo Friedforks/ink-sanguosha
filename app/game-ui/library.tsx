@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { RelatedSkills } from './skill-references'
 import {godZhaoyunSources,heroInEdition,type GodZhaoyunEdition} from '../../game/god-zhaoyun-version'
 import { cardMeta, heroes, expansionNames, rulesetName, type Ruleset } from '../../game/catalog'
 import { kingdomHeroes, type KingdomHero } from '../../game/kingdoms-catalog'
@@ -75,13 +76,14 @@ export function Home({
   interactive,
   open,
   showHeroes,
-  previewEffects,
+  previewEffects, openReplay,
   activeRoom,
   backRoom,
 }: {
   interactive: boolean
   open: Open
   showHeroes: () => void
+  openReplay: () => void
   previewEffects: () => void
   activeRoom?: string
   backRoom: () => void
@@ -99,6 +101,7 @@ export function Home({
           <h1>对战大厅</h1>
           <p>{activeRoom ? '当前房间 · '+activeRoom : '与好友或 AI 入席，同桌对弈。'}</p>
           <div className="campaign-actions">
+            {interactive && document.documentElement.dataset.host==='go' && <a href={'?platform=1'} className="btn paper">联机大厅</a>}
             <button
               className="btn primary"
               disabled={!interactive}
@@ -117,6 +120,7 @@ export function Home({
               <Icon name="enter" />
               加入房间
             </button>
+            <button className="btn" type="button" disabled={!interactive} aria-haspopup="dialog" onClick={openReplay}><Icon name="scroll" size={17}/> 对局回放</button>
             <button className="btn preview-effects" type="button" disabled={!interactive}
               aria-haspopup="dialog" onClick={previewEffects}>
               <Icon name="play" size={17}/> 试看特效
@@ -253,6 +257,7 @@ export function HeroDetail({ index, kingdomName, godZhaoyunEdition='mobile' }: {
           <div className="skill" key={s.name}>
             <h3>{s.name}</h3>
             <p>{s.description}</p>
+            <RelatedSkills name={s.name} context={{heroName:h.name,kingdoms:!!kingdomName,edition:godZhaoyunEdition}}/>
           </div>
         ))}
       </div>
@@ -291,7 +296,7 @@ const guide = [
   {
     icon: 'users',
     title: '观战与重连',
-    text: '有人亲自参战时，旁观者只能看公开牌面。纯模型桌可以看全桌明牌，也可以跟随一个座位。无人观看后停止发起新的模型请求，回房可继续。用原浏览器重新打开邀请链接可以找回座位。房间连续 24 小时无状态更新后过期。',
+    text: '有真人参战时，旁观席显示公开牌面。真人阵亡后可在手牌区点「申请观战」，对方同意后就能跟看该席手牌。模型席由带它入房的玩家审批，双方都可结束观战。纯模型身份桌可以看全桌明牌，也可以跟随一个座位。无人观看后停止发起新的模型请求，回房可继续。用原浏览器重新打开邀请链接可以找回座位。房间连续 24 小时无状态更新后过期。',
   },
 ] as const
 const modelGuide = [

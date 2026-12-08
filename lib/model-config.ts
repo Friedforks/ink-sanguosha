@@ -4,11 +4,12 @@ export const effortLabels = {
 export type Effort = keyof typeof effortLabels;
 export type ModelChoice = { id:string; name:string; efforts:Effort[] };
 export const defaultModels:Record<string,string> = {
-  deepseek:'deepseek-flash',openai:'gpt-6-luna',openrouter:'openrouter/auto',gemini:'gemini-4-hydrogen',custom:'',
+  localrl:'ink-rl-v2',deepseek:'deepseek-flash',openai:'gpt-6-luna',openrouter:'openrouter/auto',gemini:'gemini-4-hydrogen',custom:'',
 };
-export const defaultEffort = (provider:string):Effort => provider === 'deepseek' ? 'none' : 'auto';
+export const defaultEffort = (provider:string):Effort => provider === 'deepseek' || provider === 'localrl' ? 'none' : 'auto';
 
 export function knownEfforts(provider:string, id:string):Effort[] {
+  if(provider==='localrl')return ['none'];
   const model=id.toLowerCase().replace(/^models\//,'');
   if(provider==='deepseek')return ['none','auto','low','high','max'];
   if(provider==='gemini'){
@@ -36,6 +37,7 @@ export function isEffort(value:unknown):value is Effort{
   return typeof value==='string' && Object.hasOwn(effortLabels,value);
 }
 export function modelWaitMs(effort?:Effort, provider?:string){
+  if(provider==='localrl')return 15000;
   if(effort==='auto'&&provider==='deepseek')return 90000;
   switch(effort){
     case 'minimal':case 'low': return 45000;

@@ -5,9 +5,9 @@
 .folio-nav {justify-content:space-between;gap:12px;margin-bottom:14px;color:var(--muted);font-size:13px}
 .folio-nav span,.folio-route {gap:7px}
 .folio-banner {isolation:isolate;position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:clamp(24px,4vw,54px);background:#263b37;color:#faf3de;border-radius:5px}
-.folio-banner:before {content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(21,36,31,.95) 3%,rgba(29,48,39,.65) 56%,rgba(30,47,40,.42)),url('./river-scene.svg') center 45% /cover;opacity:.85}
-.folio-banner.rebels:before {background-image:linear-gradient(90deg,rgba(72,30,25,.99),rgba(65,30,25,.7) 60%,rgba(40,34,26,.4)),url('./river-scene.svg')}
-.folio-banner.spy:before {background-image:linear-gradient(90deg,rgba(38,30,53,.99),rgba(45,40,58,.7) 60%,rgba(38,30,43,.5)),url('./river-scene.svg')}
+.folio-banner:before {content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(21,36,31,.95) 3%,rgba(29,48,39,.65) 56%,rgba(30,47,40,.42)),url('/assets/landscape.webp') center 45% /cover;opacity:.85}
+.folio-banner.rebels:before {background-image:linear-gradient(90deg,rgba(72,30,25,.99),rgba(65,30,25,.7) 60%,rgba(40,34,26,.4)),url('/assets/landscape.webp')}
+.folio-banner.spy:before {background-image:linear-gradient(90deg,rgba(38,30,53,.99),rgba(45,40,58,.7) 60%,rgba(38,30,43,.5)),url('/assets/landscape.webp')}
 .folio-kicker {font-size:13px;letter-spacing:.18em;color:#e6cf94}
 .folio-banner h1 {margin:9px 0 6px;font:700 clamp(32px,5.2vw,66px)/1.2 var(--serif);color:inherit;letter-spacing:.025em}
 .folio-banner p {margin:0 0 15px;font-size:14px;overflow-wrap:anywhere}
@@ -53,3 +53,16 @@
 .folio-log {padding:0 0 0 24px;font-size:14px}.folio-log li {padding:7px 0 7px 4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 @media(max-width:760px){.folio-roster{grid-template-columns:minmax(0,1fr)}.folio-teams{gap:5px}.folio-teams article{padding:9px}.folio-teams header{flex-wrap:wrap;gap:3px}.folio-teams header b{font-size:15px}}
 @media(max-width:520px){.folio-banner{padding:21px 15px}.folio-banner h1{font-size:30px}.folio-seal{font-size:34px}.folio-time{font-size:11px}.folio-teams p{line-height:1.6}.folio-player{padding:10px}.folio-player dl{grid-template-columns:repeat(5,1fr);gap:5px}.folio-exchange li{padding:9px}.folio-route{font-size:12px}.folio-tabs{gap:12px}.folio-tabs button{font-size:13px}}
+
+.ink-app.in-match .match-folio {
+  flex:1 0 auto;width:100%;max-width:none;min-width:0;margin:0;
+  padding:clamp(10px,2.4vw,32px) max(calc((100% - 1140px)/2),clamp(12px,3vw,42px)) 36px;
+  color:var(--mo-ink);background:var(--mo-paper);
+}
+.folio-victors {position:absolute;inset-block:0;inset-inline-end:4%;width:46%;display:flex;justify-content:flex-end;pointer-events:none;z-index:-1;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 33%)}
+.folio-victors span {display:block;width:34%;min-width:0;margin-left:-6%;background-position:50% 22%;background-size:cover;
+  clip-path:polygon(17% 0,100% 0,83% 100%,0 100%);opacity:.47}
+.folio-banner>div:first-child {max-width:68%}
+.folio-seal {background:#372a1ea6;flex:none}
+.ink-app .folio-tabs {position:sticky;top:0;z-index:2;background:var(--mo-paper);gap:clamp(12px,3vw,30px)}
+@media(max-width:600px){.folio-victors{width:52%;opacity:.7}.folio-banner>div:first-child{max-width:80%}}

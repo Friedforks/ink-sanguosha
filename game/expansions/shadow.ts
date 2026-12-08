@@ -61,7 +61,7 @@ export function shadowUse(g:Game,from:number,name:string,targets:number[],ids:nu
     g.turn.firstTypes[from]=types
     if(!types.includes(kind(name))){types.push(kind(name));if(ids.length)after.push({k:'shadowTalent',seat:from,ids})}
   }
-  if(name==='杀'&&g.players[from].faction==='吴'&&g.active===from&&g.phase==='出牌阶段'&&!g.turn.lijun){
+  if(name==='杀'&&g.players[from].faction==='吴'&&g.active===from&&g.phase==='出牌阶段'){
     const lord=targetsOf(g,from).find(i=>skill(g,i,'立军'))
     if(lord!==undefined&&ids.length)after.push({k:'shadowLord',seat:from,to:lord,ids})
   }
@@ -202,9 +202,9 @@ export function handleShadow(g:Game,t:Task):boolean {
     case 'shadowStack':for(const id of t.ids){remove(g,id);g.pile.push(id)}draw(g,seat,1);break
     case 'shadowLord':{
       const ids=(t.ids as number[]).filter(id=>g.discard.includes(id)||g.table.includes(id))
-      if(ids.length&&!g.turn.lijun)offer(g,seat,'立军',[{...t,k:'shadowDonate',ids}]);break
+      if(ids.length)offer(g,seat,'立军',[{...t,k:'shadowDonate',ids}]);break
     }
-    case 'shadowDonate':g.turn.lijun=true;for(const id of t.ids)giveCard(g,id,to);offer(g,to,'立军',[{k:'draw',seat,n:1}]);break
+    case 'shadowDonate':for(const id of t.ids)giveCard(g,id,to);offer(g,to,'立军',[{k:'draw',seat,n:1}]);break
     case 'shadowRen':chooseCard(g,seat,'明任',t.optional?'替换武将牌上的任':'将一张手牌作为任',p.hand,{...t,k:'shadowPutRen'},!!t.optional);break
     case 'shadowPutRen':{
       const old=p.flags.ren;remove(g,card);if(old!=null)giveCard(g,old,seat);p.flags.ren=card;fx(g,seat,'明任')

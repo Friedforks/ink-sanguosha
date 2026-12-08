@@ -1,0 +1,72 @@
+/* The active player's prompt sits between the playfield and the hand, even when the hand is folded. */
+.ink-app .battle-viewport .table-decision {
+  position:relative; z-index:45; flex:0 0 auto; min-width:0; width:100%; margin:0;
+  padding:5px max(8px,env(safe-area-inset-right)) 1px max(8px,env(safe-area-inset-left));
+  color:#f2e8cf; background:linear-gradient(110deg,#172b25,#263e33 48%,#172c25);
+  border:0; border-top:1px solid #a78c55; border-radius:0; box-shadow:none;
+}
+.ink-app .battle-viewport .table-decision + .battle-console:has(.command-deck) {
+  border-top:0; box-shadow:none;
+}
+.ink-app .battle-viewport .table-decision:last-child {padding-bottom:max(5px,env(safe-area-inset-bottom))}
+.ink-app .table-decision .decision-action-bar {
+  display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:4px 12px;
+  width:fit-content; max-width:min(100%,1080px); min-width:0; margin:0 auto; padding:3px 9px;
+  color:inherit; background:#192f27; border:1px solid #a08d605c; box-shadow:none; border-radius:7px;
+}
+.ink-app .table-decision .decision-head {display:flex; align-items:center; justify-content:flex-start; gap:10px; min-width:0}
+.ink-app .table-decision .decision-head h3 {font:650 14px/1.45 var(--serif); margin:0; color:#f6ead0; overflow-wrap:anywhere}
+.ink-app .table-decision .turn-seal {
+  flex:none; font:600 11px/1.35 var(--serif); letter-spacing:.08em; color:#ffead0;
+  border:1px solid #bd8c65; background:#73452f; border-radius:3px; padding:2px 5px; white-space:nowrap;
+}
+.ink-app .table-decision .table-timer {color:#dcc899; font-size:11px;white-space:nowrap}
+.ink-app .table-decision .table-timer.urgent {color:#ffae96}
+.table-decision .decision-options, .table-decision .batch-actions {display:flex; align-items:center; flex-wrap:wrap; gap:5px; margin:0}
+.ink-app .table-decision .decision-more,.ink-app .table-decision .decision-options > button,.ink-app .table-decision .batch-actions button {
+  display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:29px;
+  margin:0; padding:4px 10px; font:600 12px/1.35 var(--sans); color:#35493b;
+  background:#f9f5e8; border:1px solid #b5ab91; border-radius:5px; cursor:pointer;
+}
+.ink-app .table-decision .decision-more {color:#f8eccc; border-color:#988359; background:#334e3e}
+.table-decision .decision-more[aria-expanded=false] svg {transform:rotate(180deg)}
+.table-decision .decision-options button:hover:enabled,.table-decision .batch-actions button:hover:enabled {box-shadow:0 0 0 1px #998860}
+.ink-app .table-decision .batch-progress {
+  display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px; margin:0; padding:0;
+  color:#f2e8cf; background:none; border:0; border-radius:0; box-shadow:none;
+}
+.table-decision .batch-progress [role=status] {display:flex; align-items:baseline; flex-wrap:wrap; gap:3px 7px}
+.table-decision .batch-progress [role=status] strong,.table-decision .batch-progress [role=status] strong span {font-size:12px}
+.table-decision .batch-progress [role=status] strong span {color:#e7ce93}
+.ink-app .table-decision .batch-progress [role=status] {color:#f2e8cf}
+.ink-app .table-decision .batch-progress [role=status] p {margin:0;color:#d7cfb6;font:11px/1.35 var(--sans)}
+.table-decision button:focus-visible {outline:2px solid #ac7e36;outline-offset:2px}
+.table-decision .decision-flyout {
+  position:absolute; bottom:calc(100% + 4px); left:50%; transform:translateX(-50%);
+  display:flex; flex-direction:column; overflow:hidden; width:max-content; min-width:min(250px,95vw);
+  max-width:min(740px,calc(100% - 12px)); max-height:min(60dvh,520px,calc(var(--decision-room,60dvh) - 8px));
+  border:1px solid #ac9d78; border-radius:9px; background:#f5f0e4; color:#253b2f;
+  box-shadow:0 12px 36px #101d1755;
+}
+.table-decision .decision-flyout[hidden] {display:none}
+.decision-flyout > header {display:flex;align-items:center;justify-content:space-between;gap:14px;padding:5px 8px 5px 14px;border-bottom:1px solid #d1c8b1}
+.decision-flyout > header strong {font:650 15px/1.4 var(--serif)}
+.decision-flyout > header button {width:30px;height:30px;display:grid;place-items:center;background:transparent;color:#405344;border:0;border-radius:50%}
+.decision-flyout-body {min-height:0;overflow:auto;overscroll-behavior:contain;padding:10px;scrollbar-width:thin}
+.decision-flyout-body .command-skills {overflow:visible;max-height:none}
+.decision-flyout-body .sg-skill-controls {color:#293d31}
+.decision-flyout-body .sg-skill-name,.decision-flyout-body .sg-skill-choice,.decision-flyout-body .sg-stars {color:#f7eed7}
+.decision-flyout-body :is(.sg-skill-choice,.sg-stars) {background:#253a30;border-color:#8a7855}
+.decision-flyout-body .sg-skill-actions > button {color:#f6ebd3}
+.decision-flyout-body .sg-skill-detail {color:#28372d}
+.decision-flyout-body .sg-batch-zones h4 {color:#3a4c3b}
+@media(max-width:680px),(max-height:520px) {
+  .ink-app .battle-viewport .table-decision {padding-top:2px}
+  .ink-app .table-decision .decision-action-bar {padding:2px 5px; gap:3px 7px}
+  .ink-app .table-decision .decision-head {gap:5px}
+  .ink-app .table-decision .decision-head h3 {font-size:12px;line-height:1.28}
+  .ink-app .table-decision .turn-seal {font-size:10px;letter-spacing:0}
+  .ink-app .table-decision .decision-options>button,.ink-app .table-decision .decision-more,
+  .ink-app .table-decision .batch-actions button {min-height:28px;padding:3px 6px;font-size:11px}
+}
+

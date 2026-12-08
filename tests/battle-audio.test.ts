@@ -1,33 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { SoundHistory, eventCue, effects, renderEffect, type Effect } from '../app/game-ui/battle-audio'
+import { SoundHistory, eventCue, effects } from '../app/game-ui/battle-audio'
 import type { PublicEvent } from '../game/types'
 
 const card=(seq:number,label:string,stage:PublicEvent['stage']='start'):PublicEvent=>({seq,type:'card',label,stage})
-test('默认提示音在内存生成，适用于没有音频文件的安装', () => {
-  const buffers = new Set<string>()
-  for (const kind of Object.keys(effects) as Effect[]) {
-    let data = new Float32Array()
-    const buffer = renderEffect({
-      createBuffer(channels, length, sampleRate) {
-        assert.equal(channels, 1)
-        data = new Float32Array(length)
-        return {
-          duration: length / sampleRate, length, sampleRate, numberOfChannels: channels,
-          getChannelData: () => data,
-          copyFromChannel: (target, _channel, start = 0) => target.set(data.subarray(start, start + target.length)),
-          copyToChannel: (source, _channel, start = 0) => data.set(source, start),
-        }
-      },
-    }, kind)
-    assert.ok(buffer.duration > 0 && buffer.duration < 0.5)
-    assert.equal(data[0], 0)
-    assert.ok(data.some(sample => Math.abs(sample) > 0.1))
-    assert.ok(data.every(sample => Number.isFinite(sample) && Math.abs(sample) <= 1))
-    buffers.add(data.slice(250, 255).join(','))
-  }
-  assert.equal(buffers.size, Object.keys(effects).length)
-})
 test('audio follows committed public uses and actual responses and damage, without result echoes',()=>{
   const cursor=new SoundHistory(), history=[card(1,'杀')]
   assert.deepEqual(cursor.advance('A',history,null),[])

@@ -5,8 +5,18 @@ export const roles = ['主公', '忠臣', '反贼', '内奸'] as const
 export type Role = (typeof roles)[number]
 export type RoleCounts = Record<Role, number>
 export type DraftMode = 'random' | 'free'
-export const tableModes = { identity:'经典身份', military8:'八人军争', kingdoms:'经典国战', standard:'纯标准身份' } as const
+export const tableModes = { identity:'经典身份', military8:'八人军争', kingdoms:'经典国战', standard:'纯标准身份', duel1v1:'单挑擂台', team2v2:'欢乐成双', team3v3:'统率三军' } as const
 export type TableMode = keyof typeof tableModes
+export const competitiveSizes = {duel1v1:2,team2v2:4,team3v3:6} as const
+export type CompetitiveMode = keyof typeof competitiveSizes
+export function isCompetitive(mode?:string):mode is CompetitiveMode {
+  return !!mode && Object.hasOwn(competitiveSizes,mode)
+}
+export const competitiveSummary = {
+  duel1v1:'两人轮选十将，每人暗排三将，击败对方三将获胜。',
+  team2v2:'一、四席同队，二、三席同队；消灭对方两将获胜。',
+  team3v3:'二、五席为两队主帅，各率两名前锋。击败敌方主帅获胜。',
+}
 
 /** Saved identity games predate the deck selector. Their physical card catalog is immutable. */
 export function savedGameMode(game:{mode?:TableMode;cards:readonly Card[]}):TableMode {
@@ -21,7 +31,7 @@ export function savedGameMode(game:{mode?:TableMode;cards:readonly Card[]}):Tabl
 
 export function validModeSize(mode: TableMode, size: number) {
   return Object.hasOwn(tableModes, mode) && Number.isInteger(size) &&
-    (mode === 'military8' ? size === 8 : size >= (mode === 'kingdoms' ? 4 : 5) && size <= 8)
+    (isCompetitive(mode) ? size===competitiveSizes[mode] : mode === 'military8' ? size === 8 : size >= (mode === 'kingdoms' ? 4 : 5) && size <= 8)
 }
 
 const composition: Record<number, RoleCounts> = {

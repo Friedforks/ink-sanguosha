@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 from urllib.parse import urlparse
+from table_tools import open_tools, close_tools
 from playwright.sync_api import expect, sync_playwright
 
 MONITOR = """
@@ -57,6 +58,7 @@ def live_room(browser, origin):
             expect(page.locator(".round-seat")).to_have_count(5)
             pages.append(page)
         before=post(0,"state")
+        open_tools(pages[0],"互动")
         pages[0].locator(".emote-tools summary").click()
         pages[0].get_by_label("表情目标席位").select_option("1")
         pages[0].get_by_role("button",name="送出鲜花").click()
@@ -122,9 +124,11 @@ def main():
                 reduced=viewer.locator(".seat-faces").first.evaluate("n=>getComputedStyle(n).transitionDuration")
                 assert float(reduced.removesuffix("s"))<.005, reduced
                 expect(seat).to_have_attribute("aria-label", re.compile("已翻面"))
+                open_tools(actor,"牌区")
                 results=actor.locator('[data-card-row="1"] [data-table-card]')
                 expect(results).to_have_count(4)
                 for name in ("诸葛连弩","八卦阵","乐不思蜀","闪电"):
+                    open_tools(actor,"牌区")
                     card=actor.locator('[data-card-row="1"] button').filter(has_text=name)
                     expect(card).to_be_visible()
                     expect(card.locator(".table-card-thumb")).to_be_visible()
@@ -149,6 +153,7 @@ def main():
                 legal_target=actor.locator(".round-seat[data-targetable=true]").first
                 expect(legal_target).to_be_visible()
                 target_decision=api("seat0","state")["room"]["decision"]["id"]
+                open_tools(actor,"牌区")
                 actor.locator('[data-card-row="1"] button').first.click()
                 actor.get_by_role("dialog").get_by_role("button",name="关闭").click()
                 actor.get_by_role("button",name="房间聊天",exact=True).click()
@@ -158,6 +163,7 @@ def main():
                 actor.get_by_role("button",name="收起聊天").click()
                 expect(legal_target).to_be_visible()
                 assert api("seat0","state")["room"]["decision"]["id"]==target_decision
+                open_tools(actor,"互动")
                 actor.locator(".emote-tools summary").click()
                 actor.get_by_label("表情目标席位").select_option("1")
                 actor.get_by_role("button",name="送出鲜花").click()
@@ -168,6 +174,7 @@ def main():
                     origin_gap,target_gap,display=p.evaluate("giftGeometry[0]")
                     assert max(origin_gap,target_gap)<4,(width,origin_gap,target_gap)
                     assert (display=="none")== (p==viewer)
+                close_tools(actor)
                 expect(legal_target).to_be_visible()
                 assert api("seat0","state")["room"]["decision"]["id"]==target_decision
                 expect(viewer.locator(".emote-tools")).to_have_count(0)

@@ -123,7 +123,7 @@ export default function BackgroundMusic({ scene, roomCode, winner }: { scene: Sc
     saveSettings(next)
     if (next.enabled) void player.current?.unlock()
   }
-  function selectOfficial(official: boolean) {
+  function useOfficial(official: boolean) {
     if(handheld.pack||handheld.remembered||handheld.loading) handheld.disconnect()
     setEmbed(null)
     setTab('music')
@@ -142,7 +142,7 @@ export default function BackgroundMusic({ scene, roomCode, winner }: { scene: Sc
     setNotice('')
     try {
       if (file) await player.current.useFile(which, file)
-      else await player.current.removeTrack(which)
+      else await player.current.useDefault(which)
     } catch (error) {
       setNotice(
         error instanceof Error ? error.message : '更换曲目失败，请再次选择。',
@@ -154,9 +154,8 @@ export default function BackgroundMusic({ scene, roomCode, winner }: { scene: Sc
 
   const external = settings.official && settings.enabled && !settings.masterMuted
   const audition = open && tab === 'official' && !!embed && !settings.masterMuted
-  const track = settings.official ? officialTracks[scene].title : names[scene] || '可选择本地曲目'
+  const track = settings.official ? officialTracks[scene].title : names[scene] || score[scene].title
   const stateText = settings.masterMuted ? '已静音' : external ? '网易云音乐' : {
-    empty: '未选曲目',
     waiting: '等待播放',
     loading: '载入中',
     playing: '播放中',
@@ -216,8 +215,8 @@ export default function BackgroundMusic({ scene, roomCode, winner }: { scene: Sc
             </button>
           </div>
           <div className="score-source" role="group" aria-label="选择配乐来源">
-            <button type="button" aria-pressed={!settings.official && !handheld.pack} onClick={()=>selectOfficial(false)}>本地配乐</button>
-            <button type="button" aria-pressed={settings.official} onClick={()=>selectOfficial(true)}>游卡原声</button>
+            <button type="button" aria-pressed={!settings.official && !handheld.pack} onClick={()=>useOfficial(false)}>本地配乐</button>
+            <button type="button" aria-pressed={settings.official} onClick={()=>useOfficial(true)}>游卡原声</button>
             <button type="button" aria-pressed={!!handheld.pack} onClick={()=>setTab('official')}>手杀安装包</button>
           </div>
           </>}
@@ -249,18 +248,18 @@ export default function BackgroundMusic({ scene, roomCode, winner }: { scene: Sc
               <div className="ink-music-file" key={which}>
                 <div>
                   <small>{score[which].name}曲目</small>
-                  <span title={names[which] || '未选曲目'}>
-                    {names[which] || '未选曲目'}
+                  <span title={names[which] || score[which].title}>
+                    {names[which] || score[which].title}
                   </span>
                 </div>
                 {!!names[which] && (
                   <button
                     type="button"
                     disabled={!!busy}
-                    aria-label={'移除本地' + score[which].name + '曲目'}
+                    aria-label={'恢复默认' + score[which].name + '曲目'}
                     onClick={() => void changeTrack(which)}
                   >
-                    移除
+                    恢复
                   </button>
                 )}
                 <label className="ink-music-pick">
@@ -292,7 +291,7 @@ export default function BackgroundMusic({ scene, roomCode, winner }: { scene: Sc
               <optgroup label="游戏牌">{Object.keys(cardMeta).map(name=><option key={name} value={'card:'+name}>{name}</option>)}</optgroup>
               <optgroup label="武将技能">{[...new Set(heroes.flatMap(h=>h.skills.map(s=>s.name)))].map(name=><option key={name} value={'skill:'+name}>{name}</option>)}</optgroup>
             </select></label>
-            <div className="ink-music-file"><div><small>当前音效</small><span>{handheld.pack?.title('fx:'+key) ? '手杀 · '+handheld.pack.title('fx:'+key) : recordings[key]||'简短提示音'}</span></div>
+            <div className="ink-music-file"><div><small>当前音效</small><span>{handheld.pack?.title('fx:'+key) ? '手杀 · '+handheld.pack.title('fx:'+key) : recordings[key]||'项目原创音效'}</span></div>
               {recordings[key] && <button type="button" disabled={fxBusy} onClick={()=>void replaceSound()}>恢复</button>}
               <button type="button" disabled={!settings.effectsEnabled || settings.masterMuted} onClick={async()=>{await sounds.current?.unlock(); const sampleKey=key.split(':').at(-1)!;
                 const cue=key.startsWith('skill:')?{kind:'skill' as const,override:key}:key.startsWith('card:')?eventCue({seq:0,type:'card',label:sampleKey}):{kind:key as Effect};
@@ -309,7 +308,7 @@ export default function BackgroundMusic({ scene, roomCode, winner }: { scene: Sc
             {handheld.pack && <small role="status">已连接 · {handheld.pack.size} 个声音映射</small>}
             <a href={handheldDownload} target="_blank" rel="noreferrer">下载官方 Android 安装包 · {handheldVersion} ↗</a>
             <strong>《三国杀 原声音乐集》</strong><small>游卡桌游发行 · 经典曲集</small>
-            <button type="button" onClick={()=>selectOfficial(true)}>用作大厅和对局配乐</button>
+            <button type="button" onClick={()=>useOfficial(true)}>用作大厅和对局配乐</button>
             <label className="sound-select">试听曲目<select value={classic} onChange={e=>setClassic(e.target.value)}>
               {Object.values(officialTracks).map(t=><option key={t.id} value={t.id}>{t.title} · {t.artist}</option>)}</select></label>
             {audition && embed==='classic' ? <iframe className="classic-score-embed" title="网易云音乐官方原声播放器"
@@ -344,6 +343,9 @@ export default function BackgroundMusic({ scene, roomCode, winner }: { scene: Sc
             <button type="button" className="master-mute" aria-label="全部声音静音" aria-pressed={settings.masterMuted}
               onClick={()=>change({...settings,masterMuted:!settings.masterMuted})}>{settings.masterMuted ? <VolumeX size={14}/> : <Volume2 size={14}/>}
               {settings.masterMuted ? '恢复全部声音' : '全部静音'}</button>
+            <a href="/audio/credits.txt" target="_blank" rel="noreferrer">
+              配乐署名
+            </a>
           </div>
         </section>
       )}

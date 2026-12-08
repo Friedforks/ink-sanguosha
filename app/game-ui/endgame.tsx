@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react'
+import {isCompetitive,tableModes} from '../../game/room-rules'
 import { heroes } from '../../game/catalog'
 import { sideOf, type MatchStats } from '../../game/match-report'
 import type { Game, Player } from './types'
-import { Icon, Portrait } from './visuals'
+import { heroAsset, Icon, Portrait } from './visuals'
 import { RevealTray } from './reveal-tray'
 import './endgame.css'
 
@@ -49,8 +50,9 @@ export function Endgame({ game, personal, code, back, inspect, children }: {
   game: Game; personal?: number; code: string; back: () => void; inspect: (p: Player) => void
 }) {
   const stats = game.report?.stats
-  const winner = game.winner!
-  const teams=game.mode==='kingdoms'?[...new Set(game.players.map(p=>sideOf(p.role)))]:sides
+  const competitive=!!game.mode&&isCompetitive(game.mode)
+  const winner = competitive?game.winner!.replace(/胜利$/,''):game.winner!
+  const teams=game.mode==='kingdoms'||competitive?[...new Set(game.players.map(p=>sideOf(p.role)))]:sides
   const draw = winner === '和局'
   const mine = game.players.find(p => p.seat === personal)
   const victors = game.players.filter(p => sideOf(p.role) === winner)
@@ -59,12 +61,16 @@ export function Endgame({ game, personal, code, back, inspect, children }: {
     <div className="folio-nav"><span><Icon name="scroll" size={16}/> 终局战报 · 房号 {code}</span>
       <button className="text-action" onClick={back}><Icon name="back" size={16}/>回看牌桌</button></div>
     <header className={'folio-banner '+teamClass(winner)}>
-      <div><div className="folio-kicker">{draw ? '此局战平' : mine ? sideOf(mine.role)===winner ? '你的阵营获胜' : '你的阵营落败' : (game.mode==='kingdoms'?'国战结算':'身份局结算')}</div>
+      <div><div className="folio-kicker">{draw ? '此局战平' : mine ? sideOf(mine.role)===winner ? '你的阵营获胜' : '你的阵营落败' : ((game.mode?tableModes[game.mode]:'身份局')+'结算')}</div>
         <h1>{draw ? '和局' : winner+'获胜'}</h1>
         <p>{draw ? '本局无人获胜' : '胜方席位　'+victors.map(p=>p.name).join('、')}</p>
-        <span className="folio-time">{game.players.length} 人{game.mode==='kingdoms'?'国战':'身份场'}　·　第 {game.round} 轮{game.report && '　·　共 '+game.report.turns+' 个回合'}</span>
+        <span className="folio-time">{game.players.length} 人{game.mode?tableModes[game.mode]:'身份场'}　·　第 {game.round} 轮{game.report && '　·　共 '+game.report.turns+' 个回合'}</span>
         <div className="folio-rematch">{children}</div>
       </div>
+      {!draw && victors.length > 0 && <div className="folio-victors" aria-hidden="true">
+        {victors.filter(p=>p.hero).slice(0,4).map(p=>
+          <span key={p.seat} style={{ backgroundImage:'url("'+heroAsset(p.hero)+'.webp")' }}/>)}
+      </div>}
       <span className="folio-seal" aria-hidden="true">{draw?'和':'胜'}</span>
     </header>
     {tab==='overview' && !!game.reveals?.length && <div className="folio-reveals">
@@ -85,7 +91,7 @@ export function Endgame({ game, personal, code, back, inspect, children }: {
           {stats && <p>伤害 {sum('dealt')} <i>／</i> 承伤 {sum('taken')} <i>／</i> 击杀 {sum('kills')}</p>}
         </article>
       })}</div></section>
-      <section className="folio-section"><h2>{game.mode==='kingdoms'?'主副将与势力揭晓':'身份揭晓'}</h2><div className="folio-roster">{game.players.map(p=>{
+      <section className="folio-section"><h2>{game.mode==='kingdoms'?'主副将与势力揭晓':competitive?'阵容':'身份揭晓'}</h2><div className="folio-roster">{game.players.map(p=>{
         const h=heroes.find(h=>h.name===p.hero), s=stats?.seats[p.seat]
         return <article key={p.seat} className="folio-player" data-report-seat={p.seat}>
           <button className="folio-person" type="button" onClick={()=>inspect(p)} aria-label={'查看'+p.name+'的终局角色详情'}>

@@ -1,6 +1,7 @@
 """Run against a local preview: python tests/browser/targeting.py http://127.0.0.1:5181"""
 import argparse
 import json
+import re
 import os
 from pathlib import Path
 import subprocess
@@ -48,6 +49,35 @@ def main():
             route.fulfill(json={"room": request(**data)})
         def new_page(ctx):
             surface=ctx.new_page()
+            surface.add_init_script("""
+                window.inkFlights = [];
+                window.combatCues = [];
+                new MutationObserver(rows => {
+                    for (const row of rows) {
+                        const cue = row.target.getAttribute('data-brush-cue');
+                        if (cue && window.combatCues.at(-1)!==cue) window.combatCues.push(cue);
+                    }
+                }).observe(document, {subtree:true, attributes:true, attributeFilter:['data-brush-cue']});
+                window.addEventListener('click', e => {
+                    const el = e.target.closest('[data-hand-card]');
+                    if (el) {
+                        const box = el.getBoundingClientRect();
+                        window.lastPhysicalPlay = {x:box.x+box.width/2,y:box.y+box.height/2};
+                    }
+                }, true);
+                window.addEventListener('ink:flight', ({detail}) => {
+                    const canvas = document.querySelector('.battle-vfx-canvas');
+                    const center = document.querySelector('[data-center-stage], .round-stage .table-center');
+                    const box = canvas.getBoundingClientRect();
+                    const c = center?.getBoundingClientRect();
+                    const clicked = window.lastPhysicalPlay;
+                    window.inkFlights.push({...detail, startError:clicked && Math.hypot(
+                        box.left+detail.fromX*box.width/canvas.clientWidth-clicked.x,
+                        box.top+detail.fromY*box.height/canvas.clientHeight-clicked.y),centerError: c && Math.hypot(
+                        box.left + detail.toX * box.width/canvas.clientWidth - c.left-c.width/2,
+                        box.top + detail.toY * box.height/canvas.clientHeight - c.top-c.height/2)});
+                });
+            """)
             surface.on("pageerror", lambda error: errors.append(str(error)))
             surface.route("**/api/table", route_api)
             return surface
@@ -56,6 +86,8 @@ def main():
             request("reset", size=size, scenario=scenario)
             page.goto(args.url.rstrip("/") + "/?room=TARGET")
             expect(page.locator(".round-seat")).to_have_count(size)
+            if not page.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches"):
+                expect(page.locator(".round-stage")).to_have_attribute("data-pixi-state", "ready", timeout=20000)
         def select_card(name):
             face = page.locator(".personal-hand .hand-card.legal .printed-card").filter(
                 has=page.get_by_text(name, exact=True)
@@ -103,9 +135,9 @@ def main():
                     commit(seat(1).tap if width < 500 else seat(1).click)
                     expect(arrow(0,1)).to_be_attached()
                     if size == 5:
-                        flight = page.locator('.fx-flight[data-flight="start"]')
-                        expect(flight.locator('img')).to_be_attached()
-                        assert flight.evaluate("el => parseFloat(getComputedStyle(el).width)") >= (40 if width > 700 else 30)
+                        page.wait_for_function("inkFlights.some(f=>f.visual==='card' && f.label==='杀' && f.toAnchor==='center')")
+                        flight = page.evaluate("inkFlights.find(f=>f.label==='杀' && f.toAnchor==='center')")
+                        assert flight['fromAnchor'] == 'hand-0' and flight['centerError'] < 3 and flight['startError'] < 3, flight
                     assert posts[-1]["optionId"] == "seat:1"
                     assert request("state",-1)["decision"] is None
                     page.reload()
@@ -119,7 +151,7 @@ def main():
                     expect(page.locator(".seat-effect")).to_have_count(0)
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
                 reset(8, "skillMarks")
-                expect(page.locator('.personal-statuses')).to_contain_text("雄乱")
+                expect(page.locator('.dock-status')).to_have_attribute('aria-label', re.compile('雄乱'))
                 badge = page.locator('[data-status-seat="1"]')
                 expect(badge).to_have_text("雄乱+2")
                 select_card("杀")
@@ -170,11 +202,11 @@ def main():
                 select_card(name)
                 if scenario == "response":
                     expect(seat(0).locator('[data-motion="response"]')).to_have_text("闪")
-                    expect(page.locator('.fx-flight.fx-guard img')).to_be_attached()
-                    expect(seat(0).locator('.motion-accent.accent-guard')).to_be_visible()
+                    page.wait_for_function("inkFlights.some(f=>f.fromAnchor==='hand-0' && f.visual==='card' && f.label==='闪')")
+                    page.wait_for_function("combatCues.includes('dodge')")
                 else:
                     expect(seat(1).locator('[data-motion="heal"]')).to_contain_text("+1")
-                    expect(seat(1).locator('.motion-accent.accent-heal')).to_be_visible()
+                    page.wait_for_function("combatCues.includes('recover')")
                 state = request("state")["game"]["players"]
                 assert state[0]["handCount"] == 0
                 assert state[0]["hp"] == 4 and (scenario != "rescue" or state[1]["hp"] == 1)
@@ -195,8 +227,7 @@ def main():
                         }
                         if (stage === 'draw' && badge.textContent.includes('摸 1')) {
                             seen.start ??= now;
-                            const flight = document.querySelector('.fx-flight[data-flight="draw"]');
-                            seen.flight ||= !!flight?.getBoundingClientRect().width;
+                            seen.flight ||= inkFlights.some(f=>f.visual==='draw' && f.fromAnchor==='deck' && f.toAnchor==='hand-0' && f.label==='');
                         }
                     }
                     if (seen.start !== undefined && stage !== 'draw') seen.end = now;
@@ -212,6 +243,8 @@ def main():
             reset(5,"choice")
             before = len(posts)
             faces = page.locator(".hand-row .printed-card")
+            page.get_by_role("button",name="房间操作").click()
+            page.get_by_role("button",name="返回大厅",exact=True).click()
             page.get_by_role("button",name="规则手册",exact=True).click()
             page.get_by_role("button",name="我的牌桌",exact=True).click()
             assert len(posts) == before
@@ -246,7 +279,8 @@ def main():
             reset(5, "response")
             select_card("闪")
             expect(seat(0).locator('[data-motion="response"]')).to_have_text("闪")
-            expect(page.locator('.fx-flight')).to_be_hidden()
+            expect(page.locator('.round-stage')).to_have_attribute('data-pixi-state','reduced')
+            assert page.evaluate('inkFlights.length') == 0
             expect(seat(0).locator('.motion-accent')).to_be_hidden()
             assert not errors, errors
             print("Verified target clicks, previews, cancellation, multi-target attacks, redirects, AOE, reconnect and reduced motion.")

@@ -2,6 +2,7 @@
 import { rulesetName } from '../game/catalog'
 
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+const TopBattleHud = lazy(() => import('../components/battle/TopBattleHud').then(m => ({ default:m.TopBattleHud })))
 const Battle = lazy(() => import('./game-ui/table').then(m => ({ default:m.Battle })))
 const Lobby = lazy(() => import('./game-ui/table').then(m => ({ default:m.Lobby })))
 import { RoleNotesProvider } from './game-ui/role-notes'
@@ -10,10 +11,12 @@ import { Home, Library, Rulebook } from './game-ui/library'
 import { Emblem, Icon, type IconName } from './game-ui/visuals'
 const Modal = lazy(() => import('./game-ui/dialog').then(m => ({ default:m.Modal })))
 const InkSheet = lazy(() => import('./game-ui/ink-sheet').then(m => ({ default:m.InkSheet })))
+const ReplayPlayer = lazy(() => import('./game-ui/replay-player'))
 const EffectsPreview = lazy(() => import('./game-ui/effects-preview'))
 import BackgroundMusic from './game-ui/background-music'
 import TableChat from './game-ui/table-chat'
 import type { Action, ApiFields, Dialog, Room } from './game-ui/types'
+import { watchRoom } from '../lib/room-stream'
 import './game-ui/site.css'
 import './game-ui/ink-surface.css'
 
@@ -36,6 +39,7 @@ class ApiError extends Error {
     super(msg)
   }
 }
+const streamCapable = new WeakSet<Room>()
 async function request(op: string, fields: ApiFields): Promise<Room> {
   let res: Response
   try {
@@ -55,6 +59,7 @@ async function request(op: string, fields: ApiFields): Promise<Room> {
   } | null
   if (!res.ok || !data?.room)
     throw new ApiError(data?.error || '服务器暂时不可用。', res.status)
+  if (res.headers.get('X-Ink-Transport') === 'websocket') streamCapable.add(data.room)
   return data.room
 }
 function sessionCode(value: string) {
@@ -81,8 +86,11 @@ function GameShell() {
   const [toast, setToast] = useState('')
   const [busy, setBusy] = useState(false)
   const [view, setView] = useState('')
+  const [streamEnabled, setStreamEnabled] = useState(false)
+  const streamLive = useRef(false)
   const [menu, setMenu] = useState(false)
   const [interactive, setInteractive] = useState(false)
+  const [replay,setReplay] = useState(false)
   const [preview, setPreview] = useState(false)
   const resumeAfterPreview = useRef<(() => void) | null>(null)
   const deadline = useRef(Infinity)
@@ -97,6 +105,7 @@ function GameShell() {
   exposed.current = page === 'table'
   const store = useCallback((r: Room | null) => {
     const previous = current.current
+    if (!r || previous?.code !== r.code || streamCapable.has(r)) setStreamEnabled(!!r && streamCapable.has(r))
     if (r && previous?.code === r.code) {
       const before = previous.matchNumber ?? 1, next = r.matchNumber ?? 1
       if (next < before) return
@@ -130,6 +139,7 @@ function GameShell() {
   }
   const reset = useCallback(() => {
     epoch.current++
+    streamLive.current = false
     viewRef.current = ''
     setView('')
     store(null)
@@ -141,11 +151,15 @@ function GameShell() {
     let alive = true
     setInteractive(true)
     const search = new URLSearchParams(location.search)
+    const tab = search.get('tab')
+    if (tab === 'heroes' || tab === 'rules' || tab === 'home') {
+      setPage(tab)
+    }
     let code = search.get('room')?.toUpperCase() || ''
     const invited = !!code
     try {
       setNickname(localStorage.getItem('ink-name') || '')
-      if (!code) code = sessionStorage.getItem('ink-room') || ''
+      if (!code && !tab) code = sessionStorage.getItem('ink-room') || ''
     } catch {}
     const restoreRoom = () => {
       if (!code) return
@@ -170,7 +184,9 @@ function GameShell() {
           else setNetwork(message(e))
         })
     }
-    if (!invited && search.get('demo') === 'effects') {
+    if (!invited && search.get('demo') === 'replay') {
+      setReplay(true);resumeAfterPreview.current = restoreRoom
+    } else if (!invited && search.get('demo') === 'effects') {
       setPreview(true)
       resumeAfterPreview.current = restoreRoom
     } else restoreRoom()
@@ -189,6 +205,19 @@ function GameShell() {
   const matchNumber = room?.matchNumber ?? 1
   const matchKey = roomCode + '/' + matchNumber
   useEffect(() => {
+    if (!streamEnabled || !roomCode || !roomMember || page !== 'table' || typeof WebSocket === 'undefined') return
+    const isCurrent = () => exposed.current && current.current?.code === roomCode && viewRef.current === view
+    const stop = watchRoom(roomCode, view, r => {
+      if (!isCurrent()) return
+      streamLive.current = true
+      store(r)
+      setNetwork('')
+    }, () => { streamLive.current = false }, err => {
+      if (isCurrent()) { reset(); setToast(err) }
+    })
+    return () => { stop(); streamLive.current = false }
+  }, [streamEnabled, roomCode, roomMember, page, view, store, reset])
+  useEffect(() => {
     setChatNetwork('')
     if (!roomCode || !roomMember) return
     let inFlight = 0, nextAttempt = 0, failures = 0
@@ -200,7 +229,7 @@ function GameShell() {
     function kick(observed:Room, justSent = false) {
       const pendingSeats = new Set(observed.chatReplies?.filter(r=>r.state!=='failed').map(r=>r.seat))
       const capacity = Math.max(1,Math.min(2,pendingSeats.size))
-      if (!stillHere() || document.hidden || inFlight >= capacity ||
+      if (streamLive.current || !stillHere() || document.hidden || inFlight >= capacity ||
           (performance.now() < nextAttempt && (!justSent || failures > 0))) return
       inFlight++
       nextAttempt = performance.now() + 900
@@ -243,12 +272,12 @@ function GameShell() {
             : undefined,
     })
     async function sync() {
-      if (gone || reading || changing.current || document.hidden) return
+      if (gone || reading || changing.current || document.hidden || streamLive.current) return
       reading = true
       const started = epoch.current, readAt = revision
       try {
         const r = await request('state', fields())
-        if (gone || readAt !== revision || started !== epoch.current || changing.current) return
+        if (gone || readAt !== revision || started !== epoch.current || changing.current || streamLive.current) return
         store(r)
         setNetwork('')
         if (
@@ -268,7 +297,7 @@ function GameShell() {
             })
         }
       } catch (e) {
-        if (!gone && readAt === revision && started === epoch.current) {
+        if (!gone && !streamLive.current && readAt === revision && started === epoch.current) {
           if (e instanceof ApiError && [404, 410, 403].includes(e.status)) {
             reset()
             setToast(e.message)
@@ -338,7 +367,7 @@ function GameShell() {
           localStorage.setItem('ink-name', r.me)
         } catch {}
       }
-      store(r)
+      if (fresh || (!streamLive.current && vf === viewRef.current)) store(r)
       setNetwork('')
       return true
     } catch (e) {
@@ -364,6 +393,8 @@ function GameShell() {
     return submit(op, fields)
   }
   function changeView(v: string) {
+    if (viewRef.current === v) return
+    streamLive.current = false
     epoch.current++
     viewRef.current = v
     setView(v)
@@ -400,7 +431,7 @@ function GameShell() {
   function closePreview() {
     setPreview(false)
     const url = new URL(location.href)
-    if (url.searchParams.get('demo') === 'effects') {
+    if (['effects','replay'].includes(url.searchParams.get('demo')??'')) {
       url.searchParams.delete('demo')
       history.replaceState(null, '', url.pathname + url.search + url.hash)
     }
@@ -454,12 +485,24 @@ function GameShell() {
               <span>我的牌桌</span>
             </button>
           )}
-          <a className="nav-link" aria-label="本版本源码" title="本版本源码"
-            href={process.env.NEXT_PUBLIC_SOURCE_URL || 'https://github.com/Friedforks/ink-sanguosha'}
-            target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
-            <Icon name="chip" />
-            <span>本版本源码</span>
-          </a>
+          {interactive && document.documentElement.dataset.host === 'go' && (
+            <div className="nav-group" role="group" aria-label="联机与训练">
+              <div className="nav-group-label">联机平台</div>
+              <a className="nav-link" href="?platform=1" aria-label="联机大厅" title="公开房、排位匹配、赛事与社群">
+                <Icon name="users" />
+                <span>联机大厅</span>
+              </a>
+              <a className="nav-link" href="?practice=1" aria-label="练习与残局" title="单人自由练习、教学与每周残局">
+                <Icon name="fan" />
+                <span>练习与残局</span>
+              </a>
+              <a className="nav-link" href="?balance=1" aria-label="武将胜率统计" title="全服胜率、出场率与赛季禁将">
+                <Icon name="cards" />
+                <span>武将胜率</span>
+              </a>
+            </div>
+          )}
+          <a className="nav-link" href="https://github.com/Friedforks/ink-sanguosha" aria-label="开源牌局引擎" title="开源牌局引擎" target="_blank" rel="noreferrer"><Icon name="scroll"/><span>开源牌局引擎</span></a>
         </nav>
         <div className="side-bottom">
           <MotionPreferenceControl placement="sidebar"><Icon name="bolt" size={16}/></MotionPreferenceControl>
@@ -480,12 +523,13 @@ function GameShell() {
     page === 'table'
       ? '我的牌桌'
       : navigation.find((n) => n.page === page)?.label || '对战大厅'
+  const match = page === 'table' && room?.game && room.phase !== 'lobby' && room.phase !== 'closed' ? room : null
   const props = room ? { room, run, open, busy, copy } : null
   return (
     <RoleNotesProvider room={room}><div
       className={
         'ink-app' +
-        (menu ? ' menu-open' : '') +
+        (menu ? ' menu-open' : '') + (match ? ' in-match' : '') +
         (reduced ? ' reduce-motion' : '')
       }
     >
@@ -497,7 +541,9 @@ function GameShell() {
         {sidebar}
       </aside>
       <div className="main-col">
-        <header className="topbar">
+        <header className={'topbar' + (match ? ' battle-hud' : '')}>
+          {match ? <Suspense fallback={<span>牌桌</span>}><TopBattleHud key={matchKey} room={match} home={() => go('home')} openReplay={() => setReplay(true)}
+            copy={copy} open={open} view={view} setView={changeView}/></Suspense> : <>
           <button
             className="mobile-menu icon-btn"
             disabled={!interactive}
@@ -514,6 +560,7 @@ function GameShell() {
             <i>/</i>
             <b>{section}</b>
           </span>
+          </>}
           {room && room.phase !== 'closed' && <TableChat key={matchKey + ':' + room.me}
             room={room} send={sendSocial} chatNetwork={chatNetwork}/>}
           <div className="music-slot">
@@ -545,7 +592,7 @@ function GameShell() {
               interactive={interactive}
               open={open}
               showHeroes={() => go('heroes')}
-              previewEffects={() => setPreview(true)}
+              previewEffects={() => setPreview(true)} openReplay={() => setReplay(true)}
               activeRoom={room?.code}
               backRoom={() => go('table')}
             />
@@ -557,11 +604,11 @@ function GameShell() {
               {props.room.phase === 'lobby' ? (
                 <Lobby {...props} />
               ) : props.room.game ? (
-                <Battle key={matchKey} {...props} viewAs={view} setView={changeView} />
+                <Battle key={matchKey} {...props} viewAs={view} openReplay={() => setReplay(true)} />
               ) : (
                 <p>房间已关闭</p>
               )}
-              <div className="room-exit">
+              {!match && <div className="room-exit">
                 <button
                   className="text-action"
                   onClick={() => open({ type: 'confirm', op: 'leave' })}
@@ -576,7 +623,7 @@ function GameShell() {
                     解散房间
                   </button>
                 )}
-              </div>
+              </div>}
             </Suspense>
           )}
         </main>
@@ -596,6 +643,7 @@ function GameShell() {
           }}
         /></Suspense>
       )}
+      {replay && <Suspense fallback={null}><ReplayPlayer room={room?{code:room.code,match:room.matchNumber??1,started:!!room.game}:undefined} close={()=>{setReplay(false);closePreview()}}/></Suspense>}
       {preview && <Suspense fallback={null}><EffectsPreview close={closePreview}/></Suspense>}
       {toast && (
         <div className="toast" role="status">

@@ -30,19 +30,20 @@ export function useHandheldSource(
     [onAttach],
   )
   useEffect(() => {
-    const id = pending.current
+    const counter = pending
+    const id = counter.current
     ;(async () => {
       try {
         const row = await accessLibrary<{ handle?: LocalHandle } | undefined>(
           'readonly',
           (store) => store.get(storeKey),
         )
-        if (!row?.handle || id !== pending.current) return
+        if (!row?.handle || id !== counter.current) return
         previous.current = row.handle
         setRemembered(true)
         if (
           (await row.handle.queryPermission({ mode: 'read' })) === 'granted' &&
-          id === pending.current
+          id === counter.current
         ) {
           await mount(await row.handle.getFile(), id)
         }
@@ -51,7 +52,7 @@ export function useHandheldSource(
       }
     })()
     return () => {
-      pending.current++
+      counter.current++
     }
   }, [mount])
 

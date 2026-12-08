@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import './motion-preference.css'
+import { notifyPreferenceChanged } from '../../lib/preference-changed'
 
 type Preference = 'system' | 'full' | 'reduce'
 type State = { preference: Preference; reduced: boolean; ready: boolean }
@@ -52,7 +53,7 @@ export function MotionPreferenceProvider({children}:{children:ReactNode}) {
     }
   },[apply])
   const setPreference = useCallback((next:Preference) => {
-    try { localStorage.setItem(key,next) } catch { /* Apply it for this page even without storage. */ }
+    try { localStorage.setItem(key,next);notifyPreferenceChanged(key) } catch { /* Apply it for this page even without storage. */ }
     apply(next)
   },[apply])
   return <Context.Provider value={{...state,setPreference}}>{children}</Context.Provider>

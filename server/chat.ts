@@ -80,6 +80,24 @@ export function sendChat(room:Room,uid:string,raw:unknown,clientId:unknown,now:n
   receipts[uid]={at:now,text,ids:typeof clientId==='string'?[...(last?.ids??[]).slice(-11),clientId]:(last?.ids??[])}
 }
 
+/** Team messages never enter the public feed, reply queue or public replay journal. */
+export function sendTeamChat(room:Room,uid:string,textInput:unknown,clientId:unknown,now:number) {
+  const g=room.game
+  const seat=room.seats.findIndex((s,i)=>s.kind==='human'&&s.owner===uid&&g?.players[i].alive)
+  if(!g||room.phase!=='playing'||!['team2v2','team3v3'].includes(g.mode??'')||seat<0||!g.players[seat].alive)
+    fail('队聊仅向存活的本队玩家开放。',403)
+  const team=g.players[seat].role,text=tidyChat(textInput)
+  if(!text||Array.from(text).length>chatLimit||typeof clientId!=='string'||!/^[-A-Za-z0-9_:.]{1,96}$/.test(clientId))fail('队聊消息无效。')
+  const receipts=room.chatReceipts??={},key='team/'+uid,last=receipts[key]
+  if(last?.ids.includes(clientId))return
+  if(last&&now-last.at<humanDelay)fail('发送较快，请稍后再发。',429)
+  const channels=room.teamChat??={},rows=channels[team]??=[]
+  const item={...message(room,{seat,name:room.seats[seat].name},'human',text,now),seq:(rows.at(-1)?.seq??0)+1}
+  rows.push(item);if(rows.length>visibleMessages)rows.shift()
+  g.players.forEach((p,i)=>{if(p.alive&&p.role===team)journal(g).rows.push([i,'log','队聊 · '+item.name+'：'+text])})
+  receipts[key]={at:now,text,ids:[...(last?.ids??[]).slice(-11),clientId]}
+}
+
 // Only the public-only chat worker calls this path. Private game decisions never publish speech.
 export function publishPublicSpeech(room:Room,seat:number,raw:unknown,now:number){
   const text=safePublicSpeech(raw)

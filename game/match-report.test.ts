@@ -3,12 +3,25 @@ import test from 'node:test'
 import { give, pick, play, run, table } from './card-test-support'
 import { view } from './engine'
 import { remove } from './shared'
+import { countOutcome } from './match-report'
 import type { Game } from './types'
 
 function top(g:Game,red:boolean) {
   const i=g.pile.findIndex(id=>g.cards[id].suit===(red?'红桃':'黑桃'))
   g.pile.push(g.pile.splice(i,1)[0])
 }
+
+test('击杀成就按实际回合独立计数，主公无来源阵亡也能完成内奸单挑',()=>{
+  const g=table()
+  const kill=(from:number|undefined,to:number)=>countOutcome(g,{type:'death',label:'阵亡',from,to})
+  kill(1,2); g.turns++; kill(1,3)
+  assert.equal(g.stats!.seats[1].maxTurnKills,1)
+  kill(1,4);kill(1,2)
+  assert.equal(g.stats!.seats[1].maxTurnKills,3)
+  g.players.forEach((p,i)=>{p.alive=i===1;p.role=i===1?'内奸':i===0?'主公':'反贼'})
+  kill(undefined,0)
+  assert.equal(g.stats!.seats[1].wonLordDuel,true)
+})
 
 test('公开视角终局才得到持久战报；阵营内双向伤害分别结算，多点伤害仍只记一次',()=>{
   const g=table()

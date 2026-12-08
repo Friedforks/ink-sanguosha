@@ -1,5 +1,6 @@
+import { heroAsset } from './public-portrait'
+export { heroAsset } from './public-portrait'
 import type { CSSProperties } from 'react'
-import { heroSealImage } from './paper-faces'
 import { kingdomHeroes } from '../../game/kingdoms-catalog'
 import { heroes } from '../../game/catalog'
 
@@ -101,11 +102,16 @@ export function Portrait({
 }) {
   const hero = heroes.find(h => h.portrait === index)??kingdomHeroes.find(h=>h.portrait===index)
   if (!hero) return null
+  const asset = heroAsset(hero.name)
   return (
-    <span aria-hidden="true" className={'portrait ' + className} style={style}>
-      <img className="portrait-seal" data-hero-seal={hero.name}
-        src={heroSealImage(hero)} alt="" loading="lazy" draggable={false} />
-    </span>
+    <span
+      aria-hidden="true"
+      className={'portrait ' + className}
+      style={{
+        backgroundImage: `url("${asset}.webp")`, backgroundSize: 'cover', backgroundPosition:'center',
+        ...style,
+      }}
+    />
   )
 }
 

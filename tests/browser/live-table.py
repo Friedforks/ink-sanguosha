@@ -88,10 +88,28 @@ def check_game(url, browser):
         table_request(url, viewer, "join", code, name="观众")
         table_request(url, clients[0], "start", code)
 
-        for _ in clients:
+        for index, _ in enumerate(clients):
             seat, _, decision = current_decision(url, code, clients, viewer)
             assert all(o["id"].startswith("hero:") for o in decision["options"])
-            act(url, code, clients[seat], decision, decision["options"][0])
+            if index:
+                act(url, code, clients[seat], decision, decision["options"][0])
+                continue
+            page = clients[seat].new_page()
+            page.goto(f"{url}/?room={code}")
+            candidates = page.get_by_label("本席候选武将")
+            preview = candidates.get_by_label("待确认的武将")
+            expect(candidates.locator(".draft-general")).to_have_count(len(decision["options"]))
+            for option in decision["options"]:
+                name = option["id"][5:]
+                candidates.get_by_role("button", name="查看" + name, exact=True).click()
+                expect(preview.get_by_role("heading", name=name, exact=True)).to_be_visible()
+                expect(preview.locator(".draft-skills p").first).to_be_visible()
+            assert table_request(url, clients[seat], "state", code)["decision"]["id"] == decision["id"]
+            first = decision["options"][0]["id"][5:]
+            candidates.get_by_role("button", name="查看" + first, exact=True).click()
+            with page.expect_response(lambda r: r.url.endswith("/api/table") and r.request.post_data_json.get("op")=="act"):
+                preview.get_by_role("button", name="确认选择" + first, exact=True).click()
+            page.close()
 
         seat, decision, option, card = find_hand_play(url, code, clients, viewer)
         actor = clients[seat]
@@ -115,10 +133,7 @@ def check_game(url, browser):
         item.locator(".card-inspect").click()
         expect(dialog.locator("h2")).to_have_text(card["name"])
         expect(dialog.get_by_role("heading", name="牌的效果")).to_be_visible()
-        paper = dialog.locator("[data-paper-card]")
-        expect(paper).to_have_attribute("data-paper-card", card["name"])
-        paper.evaluate("img => img.decode()")
-        assert paper.evaluate("img => img.currentSrc.startsWith('data:image/svg+xml,')")
+        dialog.locator(".painted-card-art").evaluate("img => img.decode()")
         assert table_request(url, actor, "state", code)["decision"]["id"] == decision["id"]
         dialog.get_by_role("button", name="关闭", exact=True).click()
 
@@ -145,7 +160,9 @@ def check_game(url, browser):
         spectator = viewer.new_page()
         spectator.on("pageerror", lambda error: errors.append(str(error)))
         spectator.goto(room_url)
-        expect(spectator.locator(".spectator-panel")).to_be_visible()
+        spectator.get_by_role("button", name="牌桌工具",exact=True).click()
+        expect(spectator.get_by_role("heading", name="观战席")).to_be_visible()
+        spectator.keyboard.press("Escape")
         expect(spectator.locator(".personal-hand")).to_have_count(0)
         expect(spectator.locator(".decision-panel")).to_have_count(0)
         public = table_request(url, viewer, "state", code)

@@ -5,7 +5,8 @@ import {campStart,handleGodThunder} from './expansions/thunder-gods';
 import {handlePicks} from './expansions/picks';
 import {beforeThunder,handleThunder} from './expansions/thunder';
 import { deck, heroesForRuleset, type Ruleset } from './catalog';
-import { roleCounts, roleDeck, savedGameMode, validModeSize, type DraftMode, type TableMode } from './room-rules';
+import { isCompetitive, roleCounts, roleDeck, savedGameMode, validModeSize, type DraftMode, type TableMode } from './room-rules';
+import {startCompetition,competitionTask,competitionView,teammateHand,seatDecision} from './competition';
 import { militaryDeck } from './military-deck';
 import { kingdomDeck } from './kingdoms-catalog';
 import { kingdomTiming } from './kingdoms-timing';
@@ -33,12 +34,15 @@ import type { Game, Player, Task } from './types';
 import { currentStargaze, validStargaze, type DecisionView } from './skill-ui';
 export type { Game } from './types';
 
-export function createGame(names: string[], seed?: number,ruleset:Ruleset='standard',draftMode:DraftMode='random',mode:TableMode='identity',initialDecisionCounter=0): Game {
+export function createGame(names: string[], seed?: number,ruleset:Ruleset='standard',draftMode:DraftMode='random',mode:TableMode='identity',initialDecisionCounter=0,seasonPool?:Game['seasonPool']): Game {
   if(!validModeSize(mode,names.length))throw new Error('当前玩法不支持该人数');
-  const identities = mode==='kingdoms'?[]:roleDeck(names.length);
-  const physical=mode==='kingdoms'?kingdomDeck:mode==='standard'?deck:[...deck,...militaryDeck];
+  if(isCompetitive(mode))draftMode='random';
+  if(mode==='duel1v1')ruleset='standard';
+  const identities = mode==='kingdoms'||isCompetitive(mode)?[]:roleDeck(names.length);
+  const military=[...deck,...militaryDeck];
+  const physical=mode==='kingdoms'?kingdomDeck:mode==='standard'?deck:mode==='duel1v1'?military.filter(c=>c.name!=='闪电'):military;
   const g: Game = {
-    ...(mode==='kingdoms'?{}:{godZhaoyunVersion:'mobile'}),
+    ...(mode==='kingdoms'?{}:{godZhaoyunVersion:'mobile'}),...(seasonPool?{seasonPool}:{}),
     mode,players: [], cards: physical.map((c,i)=>({...c,id:i})), pile: [], discard: [], table: [], stack: [],
     memory:{start:'deal',archived:0,rows:[]},ruleset:draftMode==='free'&&ruleset!=='all'?'expansion':ruleset,draftMode, active: 0, phase:'选将', round:0, turns:0, turn:{}, counter:initialDecisionCounter,
     rng: ((seed ?? 1) >>> 0) || 0x9e3779b9, secureRandom:seed===undefined,
@@ -51,6 +55,7 @@ export function createGame(names: string[], seed?: number,ruleset:Ruleset='stand
   }));
   g.pile=shuffled(g,g.cards.map(c=>c.id));
   if(mode==='kingdoms'){startKingdomDraft(g);return settle(g);}
+  if(isCompetitive(mode)){g.draftMode='random';startCompetition(g);return settle(g)}
   const lord = roles.indexOf('主公');
   g.active=lord;
   log(g,g.players[lord].name+' 担任主公，开始选将。');
@@ -67,7 +72,7 @@ function common(g: Game,t: Task): boolean {
     }
     case 'useFinish':closePlay(g,t.playId);break;
     case 'draft': {
-      const free=heroesForRuleset(g.ruleset).filter(h=>!g.players.some(p=>p.hero===h.name));
+      const free=heroesForRuleset(g.ruleset).filter(h=>!g.seasonPool?.heroes.includes(h.name)&&!g.players.some(p=>p.hero===h.name));
       let pool=free;
       if(g.draftMode!=='free'){
         if(g.players[t.seat].role==='主公'){
@@ -87,7 +92,7 @@ function common(g: Game,t: Task): boolean {
       if (p.role==='主公') {
         log(g,p.name+' 以 '+p.hero+' 出任主公。');
         if(g.draftMode==='free')break;
-        const pool=shuffled(g,heroes.filter(v=>v.name!==h.name));
+        const pool=shuffled(g,heroes.filter(v=>v.name!==h.name&&!g.seasonPool?.heroes.includes(v.name)));
         for(const i of order(g,t.seat+1).filter(i=>i!==t.seat))
           g.players[i].flags.draft=pool.splice(0,3).map(v=>v.name);
       } else if(g.draftMode==='free')log(g,p.name+' 锁定了 '+p.hero+'。');
@@ -101,7 +106,7 @@ function common(g: Game,t: Task): boolean {
       if(g.draftMode==='free')g.phase='发牌阶段';
       for(const p of g.players)if(p.hero==='神刘备')p.flags.chained=true;
       campStart(g);
-      for (const i of order(g,g.active)) { log(g,g.players[i].name+' 选择了 '+g.players[i].hero+'。'); draw(g,i,4); }
+      for (const i of order(g,g.active)) { log(g,g.players[i].name+' 选择了 '+g.players[i].hero+'。'); draw(g,i,g.mode==='team2v2'&&i===3?5:4); }
       for(const seat of order(g,g.active).reverse()){
         if(g.players[seat].hero==='神吕布')g.players[seat].flags.rage=2;
         if(g.players[seat].hero==='神诸葛亮')push(g,{k:'godsFirstStars',seat});
@@ -165,6 +170,7 @@ export function settle(g: Game): Game {
   while (!g.winner && !g.decision && g.stack.length) {
     if (++n>5000) throw new Error('规则结算未收束');
     const t=g.stack.pop()!;
+    if(g.competition&&competitionTask(g,t))continue;
     if(t.k==='dying'&&usesMobileGodZhaoyun(g)&&skill(g,t.to,'绝境')){
       const p=g.players[t.to];
       if(p.hp<=0&&!p.flags.mobileJuejingDying){
@@ -187,8 +193,8 @@ export function settle(g: Game): Game {
   return g;
 }
 
-export function getDecision(g: Game):DecisionView|null {
-  const d=g.decision;
+export function getDecision(g: Game,seat?:number|null):DecisionView|null {
+  const d=seatDecision(g,seat);
   return d ? {id:d.id,seat:d.seat,prompt:d.prompt,options:d.options.map(({id,label})=>{
     const match=/^(?:seat|target):(\d+)$/.exec(id);
     return match?{id,label,targetSeat:Number(match[1])}:{id,label};
@@ -209,10 +215,11 @@ export function arrangeStargaze(g:Game,seat:number,decisionId:string,layout:unkn
 }
 
 export function act(g:Game,seat:number,decisionId:string,optionId:string):Game {
-  const d=g.decision;
+  const d=seatDecision(g,seat);
   if (!d || d.seat!==seat || d.id!==decisionId || g.winner) throw new Error('选择已过期或未轮到该座位');
   const choice=d.options.find(o=>o.id===optionId);
   if(!choice) throw new Error('当前选择无效');
+  g.decision=d;
   const stars=currentStargaze(g);
   rememberDecision(g,seat,choice.label,stars?[...stars.top,...stars.bottom]:[]);
   g.decision=null;
@@ -271,7 +278,7 @@ export function view(g:Game,seat:number|null,omniscient=false) {
   const resolution=g.resolutionStack?.at(-1)??g.lastResolution;
   return {
     ...(g.mode==='kingdoms'&&seat!=null&&g.phase==='选将'&&g.players[seat]?.flags.kingdomDraft?{kingdomCandidates:[...g.players[seat].flags.kingdomDraft] as string[]}:{}),
-    mode:savedGameMode(g),...(g.mode!=='kingdoms'?{godZhaoyunEdition}:{}),ruleset:g.ruleset??'standard',draftMode:g.draftMode??'random',roleCounts:g.mode==='kingdoms'?undefined:roleCounts(g.players.length),active:g.active, phase:g.phase, round:g.round, log:[...g.log],winner:g.winner,
+    competition:competitionView(g,seat,omniscient),mode:savedGameMode(g),...(g.mode!=='kingdoms'?{godZhaoyunEdition}:{}),ruleset:g.ruleset??'standard',draftMode:g.draftMode??'random',roleCounts:g.mode==='kingdoms'||g.competition?undefined:roleCounts(g.players.length),active:g.active, phase:g.phase, round:g.round, log:[...g.log],winner:g.winner,
     events:(g.events??[]).map(e=>({...e,...(e.targets?{targets:[...e.targets]}:{}),...(e.order?{order:[...e.order]}:{}),
       ...(e.swapCounts?{swapCounts:[...e.swapCounts] as [number,number]}:{})})),
     reveals:(g.reveals??[]).map(row=>({...row,cards:row.cards.map(card=>({...card})),...(row.captions?{captions:[...row.captions]}:{})})),
@@ -298,8 +305,8 @@ export function view(g:Game,seat:number|null,omniscient=false) {
         ...(statuses.length?{statuses,skillState}:{}),
         ...(p.flags.army?{army:p.flags.army}:{}),
         hp:showHero?p.hp:0,maxHp:showHero?p.maxHp:0,alive:p.alive,handCount:p.hand.length,
-        ...(known||!p.alive||p.role==='主公'||(kingdom&&p.role)?{role:p.role}:{}),
-        ...(known?{hand:p.hand.map(id=>({...g.cards[id]}))}:{}),
+        ...(known||g.competition||!p.alive||p.role==='主公'||(kingdom&&p.role)?{role:p.role}:{}),
+        ...(known||teammateHand(g,seat,i)?{hand:p.hand.map(id=>({...g.cards[id]}))}:{}),
         equip:p.equip.map(id=>({...g.cards[id]})),
         judge:p.judge.map(id=>{
           const card=g.cards[id], delayed=p.flags.delayedAs?.[id];

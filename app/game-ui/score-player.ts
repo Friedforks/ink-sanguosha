@@ -1,10 +1,21 @@
 import type { HandheldAudio } from './handheld-audio'
+import { notifyPreferenceChanged } from '../../lib/preference-changed'
 
 export type Scene = 'lobby' | 'battle'
-export type MusicState = 'empty' | 'waiting' | 'loading' | 'playing' | 'muted' | 'error'
+export type MusicState = 'waiting' | 'loading' | 'playing' | 'muted' | 'error'
 export const score = {
-  lobby: { name: '大厅' },
-  battle: { name: '对局' },
+  lobby: {
+    title: '江亭候弈',
+    name: '大厅',
+    url: '/audio/courtyard.mp3',
+    seconds: 80,
+  },
+  battle: {
+    title: '列阵鸣弦',
+    name: '对局',
+    url: '/audio/formation.mp3',
+    seconds: 60,
+  },
 } as const
 const settingsKey = 'ink-score-settings-v1'
 const defaults = { enabled: true, volume: 0.34, effectsEnabled: true, effectsVolume: .55, official: false, masterMuted: false }
@@ -85,6 +96,7 @@ export function saveSettings(next: Settings) {
   publishSettings(next)
   try {
     localStorage.setItem(settingsKey, JSON.stringify(next))
+    notifyPreferenceChanged(settingsKey)
   } catch {}
 }
 
@@ -159,7 +171,7 @@ export class ScorePlayer {
       }
       this.publishNames()
     } catch {
-      /* Settings and in-session imports also work with storage disabled. */
+      /* Storage can be disabled while built-in music remains available. */
     }
   }
 
@@ -254,10 +266,13 @@ export class ScorePlayer {
 
   private load(scene: Scene): Promise<AudioBuffer> {
     if (this.buffers[scene]) return this.buffers[scene]!
-    const bytes = this.pack?.title(scene)
-      ? this.pack.read(scene)
-      : this.files[scene]?.file.arrayBuffer()
-    if (!bytes) throw new Error('此场景尚未选择曲目。')
+    const file = this.files[scene]?.file
+    const bytes = this.pack?.title(scene) ? this.pack.read(scene) : file
+      ? file.arrayBuffer()
+      : fetch(score[scene].url).then((response) => {
+          if (!response.ok) throw new Error('配乐加载失败')
+          return response.arrayBuffer()
+        })
     const context = this.audio()
     return (this.buffers[scene] = bytes.then((data) =>
       context.decodeAudioData(data),
@@ -279,11 +294,6 @@ export class ScorePlayer {
     if (this.wanted === key) return
     this.wanted = key
     const version = ++this.version
-    if (!this.pack?.title(scene) && !this.files[scene]) {
-      this.fadeOut(0.18)
-      this.hooks.state('empty')
-      return
-    }
     this.hooks.state('loading')
     try {
       const buffer = await this.load(scene)
@@ -295,7 +305,9 @@ export class ScorePlayer {
       const gain = context.createGain()
       source.buffer = buffer
       source.loop = true
-      source.loopEnd = buffer.duration
+      source.loopEnd = this.pack || this.files[scene]
+        ? buffer.duration
+        : Math.min(score[scene].seconds, buffer.duration)
       gain.gain.setValueAtTime(0, started)
       gain.gain.linearRampToValueAtTime(1, started + fadeIn)
       source.connect(gain)
@@ -316,8 +328,8 @@ export class ScorePlayer {
         this.hooks.state('error')
         this.hooks.notice('安装包中的曲目读取失败，请重新选择完整的 APK。')
       } else if (this.files[scene]) {
-        this.hooks.notice(score[scene].name + '曲目无法播放，请重新选择音频。')
-        await this.removeTrack(scene)
+        this.hooks.notice(score[scene].name + '曲目无法播放，已恢复默认曲目。')
+        await this.useDefault(scene)
       } else {
         this.fadeOut(0.25)
         this.hooks.state('error')
@@ -333,7 +345,8 @@ export class ScorePlayer {
       buffer = await context.decodeAudioData(await file.arrayBuffer())
       if (!buffer.length) throw new Error()
     } catch {
-      throw new Error('浏览器无法读取这首曲目，请选择有效的音频文件。')
+      await this.useDefault(scene)
+      throw new Error('浏览器无法读取这首曲目，已恢复默认曲目。')
     }
     if (this.closed) return
     const track = { scene, file, name: file.name }
@@ -349,7 +362,7 @@ export class ScorePlayer {
     }
   }
 
-  async removeTrack(scene: Scene) {
+  async useDefault(scene: Scene) {
     await this.initialized
     if (this.closed) return
     delete this.files[scene]
@@ -360,7 +373,7 @@ export class ScorePlayer {
     try {
       await accessLibrary('readwrite', (store) => store.delete(scene))
     } catch {
-      this.hooks.notice('本次播放已移除曲目，浏览器未能保存变更。')
+      this.hooks.notice('已在本次播放中恢复默认。浏览器未能保存变更。')
     }
   }
 

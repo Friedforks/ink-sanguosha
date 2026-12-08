@@ -255,3 +255,4 @@ test('刘表自守限制对外用牌并按势力计算宗室；华雄的耀武�
   assert.equal(g.players[0].hand.length,5);assert.equal(fireHandLimit(g,0),5);assert.ok(!cardOptions(g,0).some(o=>o.id==='card:'+c))
   const h=setup('华雄'),id=give(h,1,'杀','hand','红桃');go(h,{...hit(1,0),physicals:[id],card:id,black:false});pick(h,'draw');assert.equal(h.players[1].hand.length,2)
 })
+

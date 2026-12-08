@@ -1,91 +1,39 @@
-import { useEffect, useRef, useState } from 'react'
-import type { CSSProperties } from 'react'
-import { heroes } from '../../game/catalog'
-import { KingdomPair } from './kingdom-table'
-import { Icon, Portrait, type IconName } from './visuals'
-import CardArt from './card-art'
-import {RevealTray} from './reveal-tray'
+import { useEffect, useState } from 'react'
+import { SeatCard, markers } from '../../components/battle/SeatCard'
+import { CenterPlayStage } from '../../components/battle/CenterPlayStage'
+import { useHandRangePreview, useSeatDistances } from './hooks/use-seat-distances'
+import { BattleCanvas } from '../../components/battle/BattleCanvas'
+import { Icon } from './visuals'
+import { BoardTools } from './board-tools'
+import { RevealTray } from './reveal-tray'
 import {
   resolutionView,
   seatMark,
   ResolutionHeader,
   ResolutionProgress,
+  tableLinks,
   TargetArrows,
   type SeatMark,
 } from './targeting-view'
-import { useTablePlayback, PlaybackControls } from './table-playback'
-import type { TableFrame as Frame } from './table-motion'
+import { useTablePlayback } from './table-playback'
 import './table-motion.css'
-import { canMarkRole, useRoleMarks } from './role-notes'
+import { canMarkRole, RoleNoteEditor, useRoleMarks } from './role-notes'
+import { InkSheet } from './ink-sheet'
 import { elementalImpact } from './elemental-impact'
-import { ChainBand, TableChains } from './table-chains'
+import { TableChains } from './table-chains'
 import { seatPercentages, useTableGeometry } from './table-geometry'
-import { EventFlights, useBattleMotion } from './event-flights'
+import { useMotionPreference } from './motion-preference'
+import { useCombatDirector } from './hooks/use-combat-director'
+import { visibleActor } from './public-portrait'
 import { signatureFor, skillCaption } from './event-routes'
-import { SeatStatusBadge } from './player-statuses'
-import type { Action, Game, Player, Room } from './types'
-import { EmoteFlight, EmoteTools, useSeatEmote } from './table-emotes'
-import { SeatZoneButtons, TableCards, ZoneSheet, type SeatZone } from './seat-zones'
+import type { Action, Player, Room } from './types'
+import { EmoteFlight, useSeatEmote } from './table-emotes'
+import { ZoneSheet, type SeatZone } from './seat-zones'
 import './round-table.css'
 import './seat-extras.css'
+import '../../components/battle/battle-seats.css'
 
-type TableEvent = NonNullable<Game['events']>[number]
 type Point = { x: number; y: number }
-const seatNumerals = '一二三四五六七八'
-const markers: Record<TableEvent['type'], { icon: IconName; title: string }> = {
-  skill: { icon: 'fan', title: '发动技能' },
-  damage: { icon: 'swords', title: '受到伤害' },
-  heal: { icon: 'heart', title: '回复体力' },
-  draw: { icon: 'cards', title: '摸牌' },
-  judge: { icon: 'scroll', title: '判定' },
-  dying: { icon: 'heart', title: '濒死求救' },
-  death: { icon: 'flag', title: '阵亡' },
-  equip: { icon: 'swords', title: '装备' },
-  card: { icon: 'cards', title: '出牌' },
-  status: { icon: 'flag', title: '状态变化' },
-}
-
-const motifs = {
-  stars: ['观星', '洛神', '鬼才', '天妒', '闭月'],
-  blade: ['武圣', '无双', '裸衣', '刚烈', '咆哮', '激将', '龙胆', '离间'],
-  charge: ['马术', '铁骑'],
-  cards: [
-    '仁德',
-    '制衡',
-    '突袭',
-    '遗计',
-    '反间',
-    '奇袭',
-    '奸雄',
-    '反馈',
-    '英姿',
-    '集智',
-    '枭姬',
-    '连营',
-  ],
-  herbs: ['急救', '青囊', '救援', '结姻'],
-  ward: ['空城', '克己', '护驾', '谦逊', '倾国'],
-  thread: ['奇才', '流离', '国色'],
-  blood: ['苦肉'],
-}
-type Motif = keyof typeof motifs
-function motifFor(name: string): Motif {
-  return (
-    (Object.keys(motifs) as Motif[]).find((m) => motifs[m].includes(name)) ??
-    'thread'
-  )
-}
-const motifIcons: Record<Motif, IconName> = {
-  stars: 'eye',
-  blade: 'swords',
-  charge: 'bolt',
-  cards: 'cards',
-  herbs: 'heart',
-  ward: 'flag',
-  thread: 'fan',
-  blood: 'heart',
-}
-
 export function useDecisionSeconds(room: Room) {
   const now = room.serverNow,
     deadline = room.decisionDeadline
@@ -131,208 +79,6 @@ function seatPoint(index: number, anchor: number, count: number): Point {
   const angle = (((index - anchor + count) % count) * Math.PI * 2) / count
   return { x: 50 - Math.sin(angle) * 37.5, y: 50 + Math.cos(angle) * 34 }
 }
-function eventFace(e: Frame) {
-  if (e.type === 'damage') return (e.nature === 'fire' ? '火 ' : e.nature === 'thunder' ? '雷 ' : '') + '−' + (e.amount ?? 1)
-  if (e.type === 'heal') return '+' + (e.amount ?? 1)
-  if (e.type === 'draw') return '摸 ' + (e.amount ?? 1)
-  if (e.type === 'dying') return '濒死'
-  if (e.type === 'death') return '阵亡'
-  return e.label
-}
-function PlayerSeat({
-  player,
-  roleGuess,
-  statusChange,
-  point,
-  me,
-  turn,
-  pending,
-  selected,
-  event,
-  choose,
-  mark,
-  pickable,
-  picking,
-  preview,
-  inspect,
-  openZone,
-}: {
-  player: Player
-  roleGuess?: string
-  statusChange?: string
-  point: Point
-  me: boolean
-  turn: boolean
-  pending: boolean
-  selected: boolean
-  event: Frame | null
-  choose: () => void
-  mark?: SeatMark
-  picking: boolean
-  pickable: boolean
-  preview: (show: boolean) => void
-  inspect?: () => void
-  openZone: (zone:SeatZone) => void
-}) {
-  const h = heroes.find((hero) => hero.name === player.hero)
-  const performer =
-    event?.type === 'skill' || event?.type === 'equip' || event?.type === 'card'
-  const seat = performer
-    ? (event?.from ?? event?.to)
-    : (event?.to ?? event?.from)
-  const effect = seat === player.seat ? event : null
-  const guard = effect?.stage === 'response' || effect?.stage === 'counter'
-  const accent = guard ? 'guard' : effect?.type === 'damage' || effect?.type === 'heal' ? effect.type : null
-  const linked = player.alive && !!player.chained
-  const motif = effect?.type === 'skill' ? motifFor(effect.label) : undefined
-  const phase = !player.alive
-    ? '阵亡'
-    : pending
-      ? '待响应'
-      : turn
-        ? '回合中'
-        : ''
-  return (
-    <>
-      <div className="seat-position" style={{left:point.x+'%',top:point.y+'%'}}>
-      <button
-        type="button"
-        className={[
-          'round-seat',
-          me ? 'personal' : '',
-          turn ? 'turn' : '',
-          pending ? 'awaiting' : '',
-          selected ? 'chosen' : '',
-          !player.alive ? 'fallen' : '',
-          mark ? 'marked ink-' + mark.ink : '',
-          pickable ? 'can-target' : '',
-          player.flipped ? 'face-down' : '',
-        ].join(' ')}
-        data-seat={player.seat}
-        data-mark={mark?.ink}
-        data-targetable={pickable ? 'true' : undefined}
-        data-face={player.flipped?'down':'up'}
-        data-chained={linked || undefined}
-        title={
-          pickable
-            ? '选择' + (player.hero || player.name) + '为目标'
-            : h
-              ? '查看' + h.name + '的状态、技能与牌区'
-              : '查看' + player.name + '的牌区'
-        }
-        aria-label={
-          '第' +
-          seatNumerals[player.seat] +
-          '席 ' +
-          player.name +
-          ' ' +
-          (h ? h.name + (pickable ? '，选择为目标' : '，查看技能') : '待选武将') +
-          (player.flipped?'，已翻面':'') + (linked ? '，铁索横置' : '') + (roleGuess ? '，私人标记：疑似' + roleGuess : '')
-        }
-        onPointerEnter={(ev) => {
-          if (ev.pointerType !== 'touch' && pickable) preview(true)
-        }}
-        onPointerLeave={() => preview(false)}
-        onFocus={() => {
-          if (pickable) preview(true)
-        }}
-        onBlur={() => preview(false)}
-        onClick={choose}
-      >
-        <span className="seat-frame">
-          <span className="seat-faces"><span className="seat-portrait">
-            {player.kingdom?<KingdomPair pair={player.kingdom}/>:h ? (
-              <Portrait index={h.portrait} />
-            ) : (
-              <Icon name="fan" size={30} />
-            )}
-          </span><span className="seat-card-back" aria-hidden="true"><i>令</i><b>已翻面</b></span></span>
-          <ChainBand linked={linked} event={effect} />
-          <span className={'round-role' + (roleGuess ? ' private-role-badge' : '')} title={roleGuess ? '私人标记 · 疑似' + roleGuess : undefined}>
-            {player.role || (roleGuess ? '疑·' + roleGuess : seatNumerals[player.seat] + '席')}
-          </span>
-          {me && <span className="seat-self">我</span>}
-          <span className="round-name">{player.kingdom?[player.kingdom.head??'暗将',player.kingdom.deputy??'暗将'].join(' · '):player.hero || '待选武将'}</span>
-        </span>
-        <span className="seat-strip">
-          <span title={'体力 ' + player.hp + ' / ' + player.maxHp}>
-            <Icon name="heart" size={12} />
-            {player.maxHp ? player.hp + '/' + player.maxHp : '–'}
-          </span>
-          <span data-hand-anchor={player.seat} title={'手牌 ' + player.handCount + ' 张'}>
-            <Icon name="cards" size={12} />
-            {player.handCount}
-          </span>
-        </span>
-        <span className="seat-owner">{player.name}</span>
-        {(mark || phase) && (
-          <span
-            className={
-              'seat-phase' + (mark ? ' target-phase ink-' + mark.ink : '')
-            }
-          >
-            {mark?.label || phase}
-          </span>
-        )}
-        {accent && effect && (
-          <span key={'accent-' + effect.seq} aria-hidden="true"
-            className={'motion-accent accent-' + accent + (effect.nature ? ' accent-' + effect.nature : '')}
-            style={{ '--motion-duration': effect.duration + 'ms' } as CSSProperties} />
-        )}
-        {motif && (
-          <span
-            key={'art-' + effect!.seq}
-            className={'skill-art motif-' + motif}
-            aria-hidden="true"
-          >
-            <i />
-            <i />
-            <i />
-          </span>
-        )}
-        {effect && (
-          <span
-            key={effect.seq}
-            data-motion={effect.stage || effect.type}
-            style={{ '--motion-duration': effect.duration + 'ms' } as CSSProperties}
-            className={
-              'seat-effect effect-' +
-              effect.type +
-              (effect.nature ? ' impact-' + effect.nature : '') +
-              (motif ? ' skill-' + motif : '')
-            }
-            aria-hidden="true"
-          >
-            <Icon
-              name={motif ? motifIcons[motif] : markers[effect.type].icon}
-              size={14}
-            />
-            {eventFace(effect)}
-          </span>
-        )}
-      </button>
-      {inspect && <SeatStatusBadge player={player} inspect={inspect} />}
-      {statusChange && <span key={statusChange} className="seat-status-change"
-        data-status-change={player.seat} role="status">{statusChange}</span>}
-      <SeatZoneButtons player={player} open={openZone}/>
-      </div>
-      {picking && inspect && (
-        <button
-          type="button"
-          className="inspect-seat"
-          aria-label={
-            h ? '查看' + h.name + '技能' : '查看' + player.name + '的席位详情'
-          }
-          title={'查看' + (h?.name || player.name) + '的状态、技能和装备'}
-          style={{ left: point.x + '%', top: point.y + '%' }}
-          onClick={inspect}
-        >
-          <span>详</span>
-        </button>
-      )}
-    </>
-  )
-}
 export function RoundTable({
   room,
   send,
@@ -344,6 +90,7 @@ export function RoundTable({
   targetOptions,
   seconds,
   viewKey,
+  viewAs,
 }: {
   room: Room
   send: Action
@@ -355,9 +102,12 @@ export function RoundTable({
   targetOptions?: Record<number, string>
   seconds: number | null
   viewKey: string
+  viewAs: string
 }) {
   const g = room.game!
   const roleMarks = useRoleMarks()
+  const [markingSeat, setMarkingSeat] = useState<number | null>(null)
+  const marking = g.players.find(p => p.seat === markingSeat && canMarkRole(room, p))
   const [openZone,setOpenZone]=useState<{seat:number;zone:SeatZone;cardId?:number}|null>(null)
   const emote=useSeatEmote(room,viewKey)
   const watchingLiveChoice =
@@ -386,21 +136,23 @@ export function RoundTable({
   )
   const seatLayout = g.players.map(p=>[p.statuses?.length ?? p.skillState?.length ?? 0,p.equip.length,p.judge.length].join(':')).join('/')
   const {stageRef,geometry} = useTableGeometry(viewKey+'/'+anchor+'/'+seatLayout)
-  const reduced = useBattleMotion(stageRef)
+  const previewCard = useHandRangePreview(stageRef, g.players.find(p => p.seat === personal)?.hand, viewKey)
+  const distances = useSeatDistances(g.players, personal, previewCard)
+  const {reduced} = useMotionPreference()
+  const director = useCombatDirector({scope:viewKey+'/'+playback.jump, frame:e, reveals:g.reveals,
+    quick:playback.speed==='quick', actor:e?.type==='skill' ? visibleActor(g.players.find(p=>p.seat===e.from),e.label) : undefined})
   const measuredSeats = geometry && g.players.every(p=>geometry.seats[p.seat])
     ? seatPercentages(geometry,g.players) : null
   const skill = showSkill ? skillCaption(e) : null
+  const links = tableLinks(resolution, pickSource, candidate, skill ? e : null, picking ? null : impact)
+  const arrows = links.map(link => ({
+    from:link.from, to:link.to,
+    kind:link.ink === 'fire' || link.ink === 'thunder' ? link.ink :
+      link.ink === 'guard' ? 'aid' as const : link.ink === 'select' ? 'aim' as const : 'ink' as const,
+  }))
   const pending =
     room.pendingSeat === null ? null : room.seats[room.pendingSeat]
   const pendingPlayer = g.players.find((p) => p.seat === room.pendingSeat)
-  const last = g.lastCard,
-    played = g.lastPlay?.name || last?.name
-  const suit = last
-    ? { 黑桃: '♠', 红桃: '♥', 梅花: '♣', 方块: '♦' }[last.suit] || ''
-    : ''
-  const rank = last
-    ? { 1: 'A', 11: 'J', 12: 'Q', 13: 'K' }[last.rank] || last.rank
-    : ''
   const heading =
     g.winner ||
     (room.paused ? '牌局暂停' : pendingPlayer?.hero || pending?.name || '牌桌')
@@ -419,23 +171,22 @@ export function RoundTable({
           弃牌 {g.discardCount}
         </span>
       </header>
-      <div ref={stageRef} className="round-stage" data-seat-count={g.players.length}>
+      <div ref={stageRef} className="round-stage" data-seat-count={g.players.length} data-picking={picking || undefined}>
         <div className="table-rim" aria-hidden="true">
           <div className="table-felt">
             <div className="felt-rule" />
           </div>
         </div>
         {measuredSeats && <TableChains players={g.players} positions={measuredSeats} />}
-        <TargetArrows
-          v={resolution}
-          source={pickSource}
-          preview={candidate}
-          pulse={!!e && e.playId === resolution?.id}
-          stage={geometry}
-          skillEvent={skill ? e : null}
-          impact={picking ? null : impact}
-        />
-        <div className="table-center">
+        <BattleCanvas key={viewKey} currentSeat={g.winner ? null : g.active}
+          chainedSeats={g.players.filter(p => p.alive && p.chained).map(p => p.seat)}
+          arrows={arrows} reduced={reduced} onHostChange={director}/>
+        <TargetArrows links={links} pulse={!!e && e.playId === resolution?.id}
+          stage={geometry} impact={picking ? null : impact}/>
+        <CenterPlayStage game={g} released={playback.revealSeq}
+          progress={resolution && <ResolutionProgress v={resolution} players={g.players} />}>
+          <RevealTray key={viewKey} rows={g.reveals ?? []} players={g.players}
+            surface="center" releasedSeq={playback.revealSeq} jump={playback.jump}/>
           {picking ? (
             <div className="resolution-heading pick-heading">
               <small>指定席位</small>
@@ -472,33 +223,6 @@ export function RoundTable({
             </>
           ) : (
             <>
-              <div
-                className="felt-piles"
-                aria-label={'桌面出牌 ' + (played || '暂无')}
-              >
-                <span className="stock-card">
-                  <Icon name="fan" size={22} />
-                </span>
-                <span
-                  className={
-                    'discard-card' +
-                    (!played ? ' blank' : ' illustrated-discard')
-                  }
-                >
-                  <small
-                    className={
-                      last?.suit === '红桃' || last?.suit === '方块'
-                        ? 'red'
-                        : ''
-                    }
-                  >
-                    {rank}
-                    {suit}
-                  </small>
-                  {played && <CardArt name={played} className="discard-art" />}
-                  <strong>{played || '弃'}</strong>
-                </span>
-              </div>
               <strong className="felt-title">{heading}</strong>
               <span className="felt-turn">
                 {g.winner
@@ -524,7 +248,7 @@ export function RoundTable({
               )}
             </>
           )}
-        </div>
+        </CenterPlayStage>
         {g.players.map((p) => {
           const pickable = picking && targetOptions?.[p.seat] !== undefined
           const mark: SeatMark | undefined = pickable
@@ -538,12 +262,16 @@ export function RoundTable({
                 ? {ink:e.from===p.seat?'source':'current',label:e.from===p.seat?'发动技能':'技能目标'}
                 : seatMark(resolution, p.seat)
           return (
-            <PlayerSeat
+            <SeatCard
               key={p.seat}
               player={p}
+              editRole={canMarkRole(room, p) ? () => setMarkingSeat(p.seat) : undefined}
+              distance={distances[p.seat]}
+              previewRange={p.seat === personal || !p.alive ? undefined : picking ? pickable : previewCard ? distances[p.seat]?.inRange : undefined}
               statusChange={playback.changes[p.seat]}
               roleGuess={canMarkRole(room, p) ? roleMarks[p.seat] : undefined}
               point={positions[p.seat]}
+              ringIndex={(p.seat - anchor + g.players.length) % g.players.length}
               me={personal === p.seat}
               turn={g.active === p.seat && !g.winner}
               pending={room.pendingSeat === p.seat}
@@ -557,7 +285,7 @@ export function RoundTable({
                 else setHover((old) => (old?.seat === p.seat ? null : old))
               }}
               inspect={inspect ? () => inspect(p) : undefined}
-              openZone={zone=>setOpenZone({seat:p.seat,zone})}
+              openZone={(zone,cardId)=>setOpenZone({seat:p.seat,zone,cardId})}
               choose={() =>
                 picking && !pickable && inspect ? inspect(p) : choose(p)
               }
@@ -565,15 +293,14 @@ export function RoundTable({
           )
         })}
         {emote && measuredSeats && <EmoteFlight key={emote.seq} row={emote} points={measuredSeats}/>}
-        {e && geometry && <EventFlights key={e.seq} event={e} geometry={geometry} reduced={reduced}/>}
       </div>
-      {resolution && <ResolutionProgress v={resolution} players={g.players} />}
-      <PlaybackControls playback={playback} spectator={personal === undefined}/>
-      <RevealTray key={viewKey} rows={g.reveals ?? []} players={g.players} releasedSeq={playback.revealSeq}
-        jump={playback.jump} catchUp={playback.catchUp}/>
-      <EmoteTools room={room} personal={personal} send={send} frame={emote}/>
-      <TableCards players={g.players} open={(seat,zone,cardId)=>setOpenZone({seat,zone,cardId})}/>
+      <BoardTools key={viewKey} room={room} personal={personal} viewAs={viewAs} playback={playback}
+        emote={emote} send={send} inspect={inspect} openZone={(seat,zone,cardId)=>setOpenZone({seat,zone,cardId})}/>
       {openZone && g.players[openZone.seat] && <ZoneSheet player={g.players[openZone.seat]} zone={openZone.zone} cardId={openZone.cardId} close={()=>setOpenZone(null)}/>}
+      {marking && <InkSheet title={'标记' + marking.name} className="seat-mark-sheet" close={() => setMarkingSeat(null)}>
+        <button type="button" data-initial-focus className="sheet-x" aria-label="关闭" onClick={() => setMarkingSeat(null)}><Icon name="close" /></button>
+        <RoleNoteEditor room={room} player={marking} />
+      </InkSheet>}
       <footer className="round-footer">
         <Icon name="info" size={13} />
         {picking

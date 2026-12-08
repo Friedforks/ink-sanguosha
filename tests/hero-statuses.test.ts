@@ -163,3 +163,4 @@ test('止啼随受伤、技能有效性与距离计算，结营随横置和技�
   g.players[0].alive=false
   assert.equal(status(g,2,'jieying-chain'),undefined)
 })
+

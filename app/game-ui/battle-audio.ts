@@ -47,23 +47,52 @@ export class SoundHistory {
   }
 }
 
-// Short interface tones for installations without a sound library.
-export function renderEffect(context: Pick<AudioContext, 'createBuffer'>, kind: Effect) {
-  const frequency: Record<Effect, number> = {
-    card: 440, draw: 490, slash: 390, dodge: 680, counter: 740, duel: 330,
-    arrows: 560, charge: 240, fire: 355, thunder: 185, hit: 210, heal: 780,
-    skill: 620, equip: 500, judge: 530, dying: 260, death: 165, finish: 690,
+// Deterministic modal synthesis and filtered noise. Every transient and resonator is generated here.
+export function renderEffect(context: Pick<AudioContext,'createBuffer'>, kind: Effect) {
+  const rate = 32000
+  const signal = context.createBuffer(1, Math.round(rate * 1.5), rate)
+  const data = signal.getChannelData(0)
+  let rng = 71 + Object.keys(effects).indexOf(kind), previous = 0, low = 0
+  const noise = () => {
+    rng = (Math.imul(rng,1664525) + 1013904223) >>> 0
+    const n = rng / 2147483648 - 1
+    low += .14 * (n - low)
+    const high = n - previous; previous = n
+    return {low,high}
   }
-  const rate = 24000
-  const duration = 0.24
-  const buffer = context.createBuffer(1, Math.round(rate * duration), rate)
-  const samples = buffer.getChannelData(0)
-  for (let i = 0; i < samples.length; i++) {
-    const t = i / rate
-    const envelope = Math.min(1, t / 0.012) * (1 - t / duration) ** 2
-    samples[i] = 0.45 * envelope * Math.sin(2 * Math.PI * frequency[kind] * t)
+  function ring(t: number, freq: number, decay: number, brightness = .26) {
+    if(t < 0) return 0
+    const phase = 2*Math.PI*freq*t
+    return (1-Math.exp(-t*450))*(Math.sin(phase)*Math.exp(-decay*t)+brightness*Math.sin(phase*2.47)*Math.exp(-decay*t*1.8))
   }
-  return buffer
+  const plumes = (t:number, at:number, width:number) => Math.exp(-(((t-at)/width)**2))
+  for (let i=0;i<data.length;i++) {
+    const t=i/rate, n=noise(), drum=(at:number, f:number) => ring(t-at,f,8)+.34*ring(t-at,f*1.54,13)
+    const shiver = (at:number, width:number) => plumes(t,at,width) * (.15*n.high + 1.3*n.low)
+    let x=0
+    switch(kind) {
+      case 'card': x=shiver(.038,.021)+.76*shiver(.09,.019)+.42*ring(t-.10,228,34); break
+      case 'draw': x=.6*shiver(.046,.023)+.58*shiver(.115,.025)+.36*shiver(.177,.022); break
+      case 'slash': x=1.6*shiver(.10,.045)+.33*ring(t-.14,960,15)+.24*ring(t-.14,1637,12); break
+      case 'dodge': x=1.65*shiver(.093,.049)+.52*shiver(.188,.06)+.13*ring(t-.07,1580,24); break
+      case 'counter': x=.52*ring(t,1060,5)+.38*ring(t-.10,1573,5)+.16*ring(t-.17,2310,7); break
+      case 'duel': x=shiver(.07,.035)+.51*ring(t-.10,728,10)+.55*ring(t-.28,984,8)+.31*ring(t-.28,1423,9); break
+      case 'arrows': x=[.03,.12,.20,.34,.42].reduce((s,p)=>s+shiver(p,.022)+.17*ring(t-p-.09,381,32),0); break
+      case 'charge': x=.63*drum(0,73)+.43*drum(.16,119)+.58*drum(.32,83)+.36*shiver(.30,.09); break
+      case 'fire': x=1.4*shiver(.16,.13)+.8*shiver(.32,.09)+.39*drum(.12,68); break
+      case 'thunder': x=.95*drum(.03,59)+.46*drum(.15,72)+1.45*shiver(.051,.042)+.7*shiver(.24,.14); break
+      case 'hit': x=.78*drum(.018,103)+.39*ring(t-.018,224,19)+1.2*shiver(.034,.022); break
+      case 'heal': x=.40*ring(t,523,5)+.40*ring(t-.14,659,4)+.38*ring(t-.27,784,4.4); break
+      case 'skill': x=.49*ring(t,352,5)+.44*ring(t-.08,528,5)+.35*ring(t-.21,704,4)+.43*shiver(.11,.06); break
+      case 'equip': x=.56*ring(t,583,14)+.38*ring(t-.085,945,10)+.38*drum(.10,164); break
+      case 'judge': x=.51*ring(t,683,5)+.41*ring(t-.17,512,5)+.3*shiver(.16,.04); break
+      case 'dying': x=.60*drum(0,65)+.45*drum(.22,58)+.2*ring(t,164,2.9); break
+      case 'death': x=.60*drum(.025,60)+.30*ring(t-.08,223,2.8)+.27*ring(t-.34,148,3); break
+      case 'finish': x=.49*drum(0,78)+.42*ring(t,294,3.1)+.33*ring(t-.18,440,3)+.48*ring(t-.39,587,3.3); break
+    }
+    data[i]=Math.tanh(x)*.83*Math.min(1,t/.004,(1.5-t)/.025)
+  }
+  return signal
 }
 
 export class BattleSounds {
@@ -74,6 +103,7 @@ export class BattleSounds {
   private packageClips = new Map<string, Promise<AudioBuffer>>()
   private files = new Map<string, Recording>()
   private decoded = new Map<string, Promise<AudioBuffer>>()
+  private bank?: Promise<AudioBuffer>
   private sources = new Set<AudioBufferSourceNode>()
   private generation = 0
   private alive = true
@@ -146,12 +176,14 @@ export class BattleSounds {
         if(this.alive) this.notice('这段本地音效无法播放，已恢复默认。')
       }
     }
-    let buffer = this.synth.get(cue.kind)
-    if (!buffer) {
-      buffer = renderEffect(ctx, cue.kind)
-      this.synth.set(cue.kind, buffer)
+    try {
+      this.bank??=fetch('/audio/actions.mp3').then(r=>{if(!r.ok)throw new Error();return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b))
+      return {buffer:await this.bank,offset:1.5*Object.keys(effects).indexOf(cue.kind),length:1.5}
+    } catch {
+      let buffer=this.synth.get(cue.kind)
+      if(!buffer){buffer=renderEffect(ctx,cue.kind);this.synth.set(cue.kind,buffer)}
+      return {buffer,offset:0}
     }
-    return {buffer,offset:0}
   }
   async play(cues:Cue[], asBeat=false) {
     const ctx=this.ctx, generation=this.generation
@@ -167,7 +199,7 @@ export class BattleSounds {
     for(const clip of buffers) {
       const source=ctx.createBufferSource(); source.buffer=clip.buffer;source.connect(this.gain)
       this.sources.add(source);source.onended=()=>{source.disconnect();this.sources.delete(source)}
-      source.start(this.nextTime,clip.offset,clip.buffer.duration);this.nextTime+=.14
+      source.start(this.nextTime,clip.offset,clip.length??clip.buffer.duration);this.nextTime+=.14
     }
   }
   async replace(key:string,file?:File) {

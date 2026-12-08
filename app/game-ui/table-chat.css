@@ -102,7 +102,15 @@
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
+  scrollbar-color: rgba(136, 107, 66, 0.45) transparent;
   padding: 4px 14px 8px;
+}
+.table-chat-feed::-webkit-scrollbar {
+  width: 6px;
+}
+.table-chat-feed::-webkit-scrollbar-thumb {
+  background: rgba(136, 107, 66, 0.45);
+  border-radius: 3px;
 }
 .table-chat-empty {
   margin: 14px 0;

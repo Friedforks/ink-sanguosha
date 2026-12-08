@@ -5,11 +5,14 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  // The Go self-hosted client is a Vite site and navigates between independent entry points.
+  {files: ["backend/browser/**/*.{ts,tsx}"],rules: {"@next/next/no-html-link-for-pages":"off"}},
   globalIgnores([
     "dist/**",
     ".vinext/**",
     ".wrangler/**",
     ".sites-runtime/**",
+    ".ink-server/**",
     "outputs/**",
     "work/**",
   ]),

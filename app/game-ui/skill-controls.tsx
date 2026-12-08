@@ -1,6 +1,8 @@
 'use client'
 import { useRef, useState, type PointerEvent } from 'react'
 import { seatHero } from '../../game/seat-skills'
+import { offeredSkillText } from '../../game/skill-references'
+import { RelatedSkills, SkillReferenceLinks } from './skill-references'
 import {
   skillClasses,
   type DecisionOption,
@@ -304,13 +306,14 @@ function Stargaze({
 }
 
 function BatchZoneCards({batch,player,tablePlayers}:{batch:CardBatch,player?:Player|null,tablePlayers?:Player[]}) {
-  const local=new Set([...(player?.hand??[]),...(player?.equip??[]),...(player?.judge??[])].map(c=>c.id))
-  const cards=batch.meta.cards.filter(c=>!local.has(c.id))
+  const hand=new Set((player?.hand??[]).map(c=>c.id))
+  const cards=batch.meta.cards.filter(c=>!hand.has(c.id))
   function zoneTitle(c:(typeof cards)[number]){
     if(c.group)return c.group
     if(c.blind)return '对方手牌'
     if(c.zone==='所见手牌')return '对方手牌 · 已查看'
     const owner=tablePlayers?.find(p=>p.equip.some(card=>card.id===c.id)||p.judge.some(card=>card.id===c.id))
+    if (owner && owner.seat === player?.seat) return '我的' + c.zone
     return owner?(owner.hero||owner.name)+' · '+c.zone:c.zone
   }
   const groups=[...new Set(cards.map(zoneTitle))]
@@ -339,9 +342,12 @@ function SkillBar({ player, decision, batch, tablePlayers, busy, act, commitOrde
   const menu = !batch && info?.mode === 'menu'
   const cards = new Map(info?.cards.map((c) => [c.id, c]))
   const active = menu ? decision!.options.filter((o) => o.skillName) : []
+  const availableSkills = hero?.skills.filter(skill => active.some(option => option.skillName === skill.name)) ?? []
+  const context = {heroName:player?.hero, kingdoms:!!player?.kingdom, edition:player?.godZhaoyunEdition}
   function pick(o: DecisionOption) {
     const c = o.cardId === undefined ? undefined : cards.get(o.cardId)
-    return (
+    const reference = offeredSkillText(o.id, context.edition)
+    const action = (
       <button
         type="button"
         className={c ? 'sg-skill-card' : ''}
@@ -361,6 +367,9 @@ function SkillBar({ player, decision, batch, tablePlayers, busy, act, commitOrde
         )}
       </button>
     )
+    return reference ? <div key={o.id} className="sg-offered-skill">
+      {action}<SkillReferenceLinks label="技能说明" skills={[reference]} context={context}/>
+    </div> : action
   }
   const prior = (ids: number[], heading: string) => {
     if (!ids.length) return null
@@ -415,9 +424,9 @@ function SkillBar({ player, decision, batch, tablePlayers, busy, act, commitOrde
           </div>
         </div>
       )}
-      {!!hero && (
+      {availableSkills.length > 0 && (
         <div className="sg-skill-list">
-          {hero.skills.map((s) => {
+          {availableSkills.map((s) => {
             const choices = active.filter((o) => o.skillName === s.name)
             const sovereign = s.description.startsWith('主公技')
             const disabled = !!player?.silenced || !!player?.disabledSkills?.includes(s.name)
@@ -450,9 +459,12 @@ function SkillBar({ player, decision, batch, tablePlayers, busy, act, commitOrde
                   </small>
                   <span>{canUse ? choices.every(o=>o.cardId!==undefined) ? '选牌' : '发动' : expanded ? '收起' : '说明'}</span>
                 </button>
+                {canUse && choices.length === 1 && choices[0].cardId === undefined &&
+                  <SkillReferenceLinks skills={[s]} context={context} label="技能说明"/>}
                 {expanded && (
                   <div className="sg-skill-detail">
                     <p>{s.description}</p>
+                    <RelatedSkills name={s.name} context={context}/>
                     {sovereign && player?.role && player.role !== '主公' && (
                       <p>本局身份为{player.role}，无法发动主公技。</p>
                     )}

@@ -82,27 +82,33 @@ export function validStargaze(
 
 /** Only call for the authenticated person playing this seat. Never attach private card faces to public views. */
 export function humanDecision(g: Game, d: DecisionView): DecisionView {
-  const stored = g.decision
+  const stored = g.competition?.pending[d.seat]??g.decision
   if (!stored || stored.id !== d.id || stored.seat !== d.seat) return d
   const batch=cardBatch(g)
   if(batch)d={...d,multiCards:batch.ui}
   const ctx = stored.skillContext,
     layout = currentStargaze(g)
   const options = d.options.map((option, index) => {
-    const task = stored.options[index]?.next[0]
-    const card = /^(?:card|add|equip|visible|liuli|discard|axe|wusheng|longdan|qixi|guose|shuangxiong|huoji|lianhuan|jiuchi|duanliang|recast|spear|jixi|qiaobian|move|pick|horse|guidao):(\d+)$/.exec(option.id)
+    const next = stored.options[index]?.next
+    const revealingChain = next?.[0]?.k === 'kgShow' &&
+      (next[1]?.k === 'militaryRecast' || next[1]?.k === 'cardSelect' && next[1].conversion === '连环')
+    const task = next?.[revealingChain ? 1 : 0]
+    const actionId = revealingChain ? option.id.replace(/^kg:(?:head|deputy):/, '') : option.id
+    const card = /^(?:card|add|equip|visible|liuli|discard|axe|wusheng|longdan|qixi|guose|shuangxiong|huoji|lianhuan|jiuchi|duanliang|spear|jixi|qiaobian|move|pick|horse|guidao):(\d+)$/.exec(actionId)
+    const cardId = task?.k === 'militaryRecast' || task?.k === 'kingdomRecast' || task?.k === 'tRecast'
+      ? task.card : card ? Number(card[1]) : undefined
     const name = option.id.startsWith('skill:') ? option.id.slice(6) :
       task?.k === 'cardSelect' ? task.conversion :
       task?.k === 'payResponse' ? task.skill :
       task?.k === 'mountSoul' ? '龙魂' :
-      task?.k === 'militaryRecast' ? '连环' :
+      task?.k === 'militaryRecast' ? task.skill :
       task?.k === 'tRecast' ? '怀柔' :
       task?.k === 'windBluffCard' ? '蛊惑' :
       task?.k === 'mountShift' ? '巧变' :
       option.id === 'lord' && task?.k === 'skillEvent' ? task.name : undefined
     return {
       ...option,
-      ...(card ? { cardId: Number(card[1]) } : {}),
+      ...(cardId !== undefined ? { cardId } : {}),
       ...(name && Object.hasOwn(skillClasses, name)
         ? { skillName: String(name) }
         : {}),

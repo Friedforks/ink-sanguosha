@@ -17,13 +17,14 @@ import {forestDraw,forestOptions} from './forest';
 import {clearWeather,fireForestGodOptions} from './expansions/fire-forest-gods';
 import {moveToHand, ask, discard, draw, emit, label, log, opt, order, push, random, remove, skill } from './shared';
 import type { Game, Task } from './types';
+import {nextTeamTurn} from './competition';
 import { countIndulgence,countControl } from './match-report';
 
 export function handlePhase(g:Game,t:Task):boolean {
   const seat:number=t.seat, p=g.players[seat];
   switch (t.k) {
     case 'startTurn': {
-      const lord=g.mode==='kingdoms'?order(g,g.kingdomFirst??0)[0]:g.players.findIndex(p=>p.role==='主公');
+      const lord=g.mode==='team3v3'?-1:g.competition?order(g,g.competition.first)[0]:g.mode==='kingdoms'?order(g,g.kingdomFirst??0)[0]:g.players.findIndex(p=>p.role==='主公');
       if(!t.extra&&seat===lord && ++g.round>120){g.round=120;g.winner='和局';log(g,'达到 120 轮上限，本局和局。');break;}
       g.active=seat;g.turns++;g.turn={slashes:0,usedSlashDuringPlay:false};g.phase='准备阶段';
       if(t.returnTo!==undefined)g.turn.returnTo=t.returnTo;
@@ -172,6 +173,7 @@ export function handlePhase(g:Game,t:Task):boolean {
       const next=order(g,g.turn.returnTo??(seat+1))[0];
       const extra=[g.turn.extraTo,...(g.turn.extraQueue??[]),...(g.turn.pendingExtras??[])].filter(i=>i!==undefined&&g.players[i]?.alive);
       if(extra.length)push(g,{k:'startTurn',seat:extra[0],extra:true,returnTo:next,pendingExtras:extra.slice(1)});
+      else if(g.mode==='team3v3')nextTeamTurn(g,g.turn.returnTo!==undefined?g.competition!.acted.at(-1)!:seat);
       else push(g,{k:'startTurn',seat:next});
       break;
     }

@@ -1,0 +1,10 @@
+.skill-reference-links {display:flex;align-items:center;flex-wrap:wrap;gap:.3rem .4rem;margin:.35rem 0}
+.skill-reference-links small {font-size:.72rem;color:#6b6052}
+.ink-app .skill-reference-links button,.skill-reference-back {padding:.2rem .55rem;min-height:28px;border:1px solid #bda388;border-radius:4px;background:#faf4e9;color:#743e2d;font-family:inherit;font-size:.82rem;font-weight:600;line-height:1.4;cursor:pointer}
+.ink-app .skill-reference-links button:focus-visible,.skill-reference-sheet button:focus-visible {outline:2px solid #8c4131;outline-offset:2px}
+.ink-app .ink-dialog.skill-reference-sheet {width:min(26rem,calc(100vw - 2rem));max-height:80dvh;overflow:auto;padding:1.25rem;color:#302e24;z-index:105}
+.skill-reference-sheet header {display:flex;justify-content:space-between;align-items:center;color:#766248}
+.skill-reference-sheet header button {font-size:1.4rem;width:2.2rem;height:2.2rem;border:0;border-radius:50%;background:#e9e2d4;color:#453f33}
+.skill-reference-sheet h2 {font:700 1.7rem/1.3 var(--mo-serif,serif);margin:.3rem 0 .7rem}
+.skill-reference-sheet p {font-size:1rem;line-height:1.75;margin:0 0 .85rem}
+.skill-reference-back {margin-top:.6rem}

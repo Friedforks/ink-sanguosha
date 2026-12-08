@@ -1,0 +1,59 @@
+{
+  "app/game-ui/background-music.tsx": {
+    "react-hooks/refs": {
+      "count": 3
+    },
+    "react-hooks/rules-of-hooks": {
+      "count": 3
+    }
+  },
+  "app/game-ui/motion-preference.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "app/game-ui/reveal-tray.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "app/game-ui/round-table.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "app/game-ui/table-emotes.tsx": {
+    "react-hooks/purity": {
+      "count": 2
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "app/page.tsx": {
+    "react-hooks/purity": {
+      "count": 2
+    },
+    "react-hooks/refs": {
+      "count": 5
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 3
+    }
+  },
+  "game/expansions/fire-forest-gods.ts": {
+    "react-hooks/rules-of-hooks": {
+      "count": 5
+    }
+  },
+  "game/types.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "tests/chat.test.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 10
+    }
+  }
+}

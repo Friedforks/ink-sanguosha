@@ -297,7 +297,7 @@ input {
   z-index: -1;
 }
 .campaign-image {
-  background: url('./river-scene.svg') center 46% / cover no-repeat;
+  background: url('/assets/landscape.webp') center 46% / cover no-repeat;
 }
 .campaign-paper {
   background: linear-gradient(
@@ -348,7 +348,8 @@ input {
 }
 .campaign-actions {
   display: flex;
-  gap: 11px;
+  flex-wrap: wrap;
+  gap: 10px;
   align-items: center;
   margin-top: 22px;
 }
@@ -359,15 +360,44 @@ input {
   justify-content: center;
   gap: 7px;
   min-height: 42px;
-  padding: 9px 19px;
-  border-radius: 3px;
+  padding: 9px 18px;
+  border-radius: 4px;
   font-size: 15px;
   letter-spacing: 0.04em;
   font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
   transition:
     background 0.17s,
+    border-color 0.17s,
     transform 0.17s,
     box-shadow 0.17s;
+}
+.campaign-actions .btn:not(.primary):not(.paper):not(.preview-effects) {
+  background: rgba(247, 243, 228, 0.9);
+  border-color: rgba(136, 126, 102, 0.72);
+  color: #24332a;
+  backdrop-filter: blur(4px);
+  box-shadow: 0 1px 3px rgba(24, 34, 28, 0.08);
+}
+.campaign-actions .btn:not(.primary):not(.paper):not(.preview-effects):hover:enabled {
+  background: #fffaf0;
+  border-color: #7d6f52;
+}
+.nav-group {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(214, 181, 120, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nav-group-label {
+  padding: 4px 20px 6px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: rgba(216, 217, 205, 0.56);
+  text-transform: uppercase;
 }
 .btn:active:enabled {
   transform: translateY(1px);
@@ -497,6 +527,9 @@ input {
   pointer-events: none;
 }
 .portrait {
+  background-image: url('/assets/portraits.webp');
+  background-repeat: no-repeat;
+  background-size: 500% 500%;
   transition: transform 0.35s ease;
 }
 .general-shade {
@@ -509,13 +542,6 @@ input {
   );
 }
 .portrait { overflow: hidden; }
-.portrait-seal {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-}
 .camp-神 { background: #655122; color: #fff1b3; }
 .general-card:hover {
   transform: translateY(-3px);
@@ -748,7 +774,7 @@ input {
 .lobby-top {
   background:
     linear-gradient(90deg, #27372f 23%, #364638f5 55%, #26392cd4),
-    url('./river-scene.svg') 70% 50% / cover;
+    url('/assets/landscape.webp') 70% 50% / cover;
   color: #f4eedc;
   padding: 22px 26px;
   border-radius: 4px;
@@ -1136,47 +1162,69 @@ input {
   position: relative;
 }
 .dialog-body > form {
-  padding: 29px;
+  padding: 18px 22px;
 }
 .dialog-x {
   position: absolute;
   top: 14px;
   right: 13px;
-  z-index: 1;
+  z-index: 10;
   background: #f4f0e4e8;
   border-radius: 50%;
   color: #62695d;
 }
 .dialog-body h2 {
-  font-size: 31px;
+  font-size: 24px;
   font-weight: 700;
   letter-spacing: 0.06em;
-  margin: 7px 0 18px;
+  margin: 2px 0 8px;
 }
 .field {
   display: block;
   font-size: 13px;
   font-weight: 600;
   color: #515847;
-  margin: 11px 0;
+  margin: 6px 0;
 }
 .field small {
-  font-size: 10px;
-  color: #87887a;
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: #77796b;
   font-weight: 400;
 }
 .field input,
 .field select {
-  display: block;
   width: 100%;
   border: 1px solid #bfc1ad;
   background: #fffdf7;
-  border-radius: 3px;
-  padding: 8px 9px;
+  border-radius: 4px;
+  padding: 6px 10px;
   color: var(--ink);
-  font-size: 15px;
-  margin-top: 4px;
+  font-size: 14px;
+  margin-top: 3px;
   font-weight: 400;
+}
+.field input {
+  display: block;
+}
+.field select {
+  display: inline-block;
+  height: 36px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.ink-dialog {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(136, 107, 66, 0.45) transparent;
+}
+.ink-dialog::-webkit-scrollbar {
+  width: 6px;
+}
+.ink-dialog::-webkit-scrollbar-thumb {
+  background: rgba(136, 107, 66, 0.45);
+  border-radius: 3px;
 }
 .field input:focus,
 .field select:focus {
@@ -1195,7 +1243,7 @@ input {
   border: 0;
   display: flex;
   gap: 7px;
-  margin: 12px 0;
+  margin: 8px 0;
 }
 .size-select legend {
   padding: 0;
@@ -1376,8 +1424,13 @@ input {
     padding: 12px 6px;
   }
   .nav-link span,
+  .nav-group-label,
   .side-bottom .profile > span:last-child {
     display: none;
+  }
+  .nav-group {
+    margin-top: 8px;
+    padding-top: 8px;
   }
   .side-bottom {
     padding: 10px 9px 15px;

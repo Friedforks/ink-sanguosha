@@ -1,0 +1,135 @@
+/* Battle chrome and table form one viewport. Popovers are portalled outside its scrolling panes. */
+.ink-app.in-match {height:100dvh; min-height:0; width:100%; overflow:hidden; background:var(--mo-ink-deep)}
+.ink-app.in-match > .sidebar {display:none}
+.ink-app.in-match.in-match > .main-col {display:flex; flex-direction:column; height:100%; min-height:0; width:100%; margin:0}
+.ink-app.in-match .main-col .main-content {position:relative; display:flex; flex:1; flex-direction:column; min-height:0; width:100%; max-width:none; margin:0; padding:0; overflow:auto; overscroll-behavior:contain}
+.ink-app.in-match .main-content > .inline-error {flex:none; margin:0; padding:4px 16px}
+.ink-app.in-match .main-content > .folio {overflow:auto}
+.ink-app.in-match .main-col .battle-hud {
+  flex:0 0 44px; position:relative; top:auto; z-index:var(--mo-drawer-layer); display:flex; flex-wrap:nowrap; align-items:center;
+  gap:clamp(4px,1vw,18px); min-height:44px; height:44px; padding:0 clamp(5px,1.5vw,26px);
+  color:#f4e7c9; background:linear-gradient(100deg,#152820,#25382e 64%,#172a23); border:0; border-bottom:1px solid #927746;
+  box-shadow:0 2px 8px #10150e50; font-size:13px; white-space:nowrap
+}
+.battle-hud button,.battle-settings-sheet button,.battle-log-drawer button {font:inherit}
+.battle-hud .hud-icon,.battle-hud .hud-code,.battle-hud .hud-match-name,.battle-hud .table-chat-trigger,.battle-hud .ink-music-trigger {
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:32px;height:36px;min-height:36px;margin:0;padding:0 5px;
+  color:inherit;background:transparent;border:0;border-radius:4px
+}
+.battle-hud .hud-match-name {padding:0;gap:7px}
+.battle-hud .hud-match-name b {font:700 17px var(--serif);letter-spacing:.04em}
+.hud-match-name small,.hud-counters,.hud-code {color:#d2c3a0}
+.hud-seal {display:grid;place-items:center;border:1px solid #deab76;background:#853f2e;color:#fff1d5;width:24px;height:26px;border-radius:3px 1px 3px 1px;font:700 17px var(--serif)}
+.battle-hud .hud-code {letter-spacing:.06em;font-size:12px}
+.battle-hud .hud-icon:hover,.battle-hud .hud-code:hover,.battle-hud .table-chat-trigger:hover,.battle-hud .ink-music-trigger:hover {background:#ffffff16}
+.hud-phase-track {display:flex;align-items:center;justify-content:center;gap:clamp(4px,1.25vw,22px);flex:1;min-width:0}
+.hud-phase-track span {position:relative;padding:1px 2px 4px;color:#b7b5a5;font:550 13px var(--serif)}
+.hud-phase-track span::after {position:absolute;content:'';bottom:0;left:15%;width:70%;height:2px;border-radius:2px;background:#69776a}
+.hud-phase-track [data-complete]::after {background:#9b865f}
+.hud-phase-track [aria-current] {color:#ffe1a0}
+.hud-phase-track [aria-current]::after {background:#e7ba68;box-shadow:0 0 7px #d49f5f85}
+.hud-counters,.hud-counters span {display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+.hud-counters {gap:12px;font-size:12px}
+.hud-counters b {color:#f4e6c7}
+.battle-hud .table-chat-shell,.battle-hud .music-slot,.battle-hud .ink-music {flex:none;margin:0}
+.battle-hud .top-edition,.ink-app.in-match .round-footer,.battle-viewport .round-header {display:none}
+.battle-hud .table-chat-panel,.battle-hud .ink-music-panel,.battle-log-drawer {position:fixed;right:max(8px,env(safe-area-inset-right));top:48px}
+.battle-log-drawer,.battle-settings-sheet {
+  color:var(--mo-ink);background:var(--mo-paper-bright);border:1px solid #ac986f;box-shadow:0 10px 34px #15231d45;
+  border-radius:8px;white-space:normal
+}
+.battle-log-drawer {z-index:var(--mo-drawer-layer);width:min(370px,calc(100vw - 16px));max-height:calc(100dvh - 56px);display:flex;flex-direction:column}
+.battle-log-drawer :is(header,.drawer-head),.battle-settings-sheet :is(header,.drawer-head) {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);background:#eeeddf}
+.battle-log-drawer :is(header,.drawer-head) h2,.battle-settings-sheet :is(header,.drawer-head) h2 {font-size:21px}
+.battle-log-drawer :is(header,.drawer-head) button,.battle-settings-sheet :is(header,.drawer-head) button {display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:50%;background:#e2decb}
+.battle-log-drawer .log-filters {display:flex;gap:4px;padding:8px 12px}
+.log-filters button {color:#4b594d;border:1px solid #d4cbb4;border-radius:3px;padding:3px 7px;font-size:12px}
+.log-filters [aria-pressed=true] {background:var(--mo-ink);color:#f9f1dd;border-color:var(--mo-ink)}
+.battle-log-drawer ol {overflow:auto;overscroll-behavior:contain;list-style:none;padding:0 13px 12px;margin:0;min-height:0;max-height:min(50dvh,500px);scrollbar-width:thin;scrollbar-color:rgba(136,107,66,.45) transparent}
+.battle-log-drawer ol::-webkit-scrollbar,.battle-settings-sheet::-webkit-scrollbar {width:6px;height:6px}
+.battle-log-drawer ol::-webkit-scrollbar-thumb,.battle-settings-sheet::-webkit-scrollbar-thumb {background:rgba(136,107,66,.45);border-radius:3px}
+.battle-log-drawer ol::-webkit-scrollbar-track,.battle-settings-sheet::-webkit-scrollbar-track {background:transparent}
+.battle-log-drawer li {margin:3px 0;padding:5px 7px;border-left:2px solid #bdb8a7;color:#555e52;font:13px/1.6 var(--sans)}
+.battle-log-drawer > p {padding:8px 16px}
+.battle-log-drawer [data-kind=伤害] {color:#953c2a;border-color:#b9563c}
+.battle-log-drawer [data-kind=回复] {color:#386c4e;border-color:#6a996d}
+.battle-log-drawer [data-kind=技能] {color:#634577;border-color:#9a7aad}
+.battle-log-drawer [data-kind=装备] {color:#805e2c;border-color:#b39255}
+.battle-log-drawer [data-kind=锦囊] {color:#3d607d;border-color:#6b91aa}
+.ink-app .battle-settings-sheet {position:fixed;z-index:101;inset:48px auto auto max(8px,env(safe-area-inset-left));width:min(375px,calc(100vw - 16px));max-height:calc(100dvh - 56px);overflow:auto;scrollbar-width:thin;scrollbar-color:rgba(136,107,66,.45) transparent}
+.battle-settings-sheet :is(section,footer) {padding:12px 16px;border-bottom:1px solid var(--line)}
+.battle-settings-sheet .table-heading {display:grid;gap:8px;margin:0;font-size:13px}
+.battle-settings-sheet .hud-room-settings {display:grid;gap:8px}
+.battle-settings-sheet .motion-preference {color:var(--ink)}
+.battle-settings-sheet .motion-preference label,.battle-settings-sheet .hud-room-settings > label {display:flex;gap:8px;align-items:center;color:var(--ink)}
+.battle-settings-sheet .motion-preference--sidebar select,.battle-settings-sheet select {min-width:90px;color:var(--ink);background:#f4f0e4;border:1px solid #bfb69c;padding:5px}
+.battle-settings-sheet .hud-model-row,.battle-settings-sheet footer {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.battle-settings-sheet footer button,.hud-model-row button {display:inline-flex;gap:5px;align-items:center;border:1px solid #cfc2a4;padding:7px 10px;border-radius:4px}
+.battle-settings-sheet .hud-danger {color:var(--red)}
+.battle-viewport {position:relative;isolation:isolate;display:flex;flex:1;flex-direction:column;min-width:0;min-height:0;color:var(--ink);background:var(--mo-ink-deep)}
+.ink-app .battle-viewport .battle-workspace {flex:1;display:flex;flex-direction:column;align-items:stretch;gap:0;min-height:0;overflow:hidden}
+.battle-field {flex:1;position:relative;min-width:0;min-height:0}
+.ink-app .battle-viewport .round-board {display:flex;flex-direction:column;height:100%;border:0;border-radius:0;background:radial-gradient(ellipse at 50% 45%,#28483b,#172c25 76%,#15271f)}
+.ink-app .battle-viewport .round-stage {flex:1;min-height:0;height:auto}
+.ink-app .battle-viewport .battle-console {position:relative;z-index:var(--mo-hud-layer);flex:none;display:flex;flex-direction:column;gap:0;border:0;border-radius:0;border-top:2px solid #aa8a50;
+  background:linear-gradient(110deg,#e9e1cd,#fbf5e6 48%,#eae4d4);max-height:min(36dvh,320px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.ink-app .battle-viewport .personal-hand .hand-row {display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;align-items:flex-start;max-height:none;scrollbar-width:thin}
+.battle-viewport .hand-row .hand-card {flex:0 0 clamp(55px,5.8vw,90px)}
+.ink-app .battle-viewport .spectator-panel {display:flex;min-height:44px;gap:10px;padding:5px 18px}
+.battle-viewport .spectator-panel h2 {font-size:17px}
+.battle-viewport .spectator-panel p {display:inline;font-size:12px}
+.battle-viewport .draft-picker {position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:62;width:min(800px,calc(100% - 16px));max-height:calc(100% - 16px);overflow:auto}
+.battle-viewport .room-notice,.battle-viewport .pause-banner,.battle-review-actions {flex:none;margin:0;padding:5px 14px;background:var(--mo-paper)}
+.battle-review-actions {display:flex;align-items:center;justify-content:center;gap:15px}
+.battle-review-actions > button {display:inline-flex;align-items:center;gap:5px}
+@media(max-width:850px) {
+  .hud-seal,.battle-hud .hud-code,.hud-counters > span:not([data-deck-anchor]) {display:none}
+  .hud-counters,.hud-counters [data-deck-anchor] {display:inline-flex;gap:2px;font-size:10px}
+  .hud-counters [data-deck-anchor] svg {width:11px;height:11px}
+}
+@media(max-width:580px) {
+  .ink-app.in-match .main-col .battle-hud {gap:2px;padding-inline:3px}
+  .battle-hud .hud-match-name {display:none}
+  .hud-phase-track {gap:3px;justify-content:space-evenly}
+  .hud-phase-track span {font-size:12px;padding:0 0 4px}
+  .ink-app .battle-hud :is(.hud-icon,.ink-music-trigger,.table-chat-trigger) {width:30px;min-width:30px;padding:0}
+  .ink-app .battle-hud :is(.ink-music-trigger,.table-chat-trigger)>span,.battle-hud .ink-music-trigger>svg:nth-last-child(1):not(:first-child) {display:none}
+  .battle-hud .table-chat-trigger b {position:absolute;right:0;top:0}
+  .ink-app .battle-viewport .battle-console {max-height:40dvh}
+}
+@media(orientation:landscape) and (max-height:520px) {
+  .ink-app .battle-viewport .battle-console {max-height:34dvh}
+}
+
+
+.hud-play-state {display:flex;align-items:center;gap:clamp(6px,2vw,34px);flex:1;min-width:0}
+.hud-roles {display:flex;align-items:center;gap:6px;color:#c8bfaa;font:11px/1.15 var(--sans)}
+.hud-roles > span {display:inline-flex;align-items:center;gap:2px}
+.hud-roles i {font-style:normal}
+.hud-roles b {font:600 10px var(--sans);color:#e3d4ab}
+.battle-hud .ink-music .ink-music-trigger {color:#f4e7c9}
+@media(max-width:740px) {
+  .hud-play-state {height:100%;flex-direction:column;justify-content:center;gap:1px}
+  .hud-phase-track {flex:none;width:100%}
+  .hud-phase-track span {line-height:1.1}
+  .hud-roles {gap:7px;font-size:9px;line-height:1}
+  .hud-roles b {font-size:9px}
+}
+
+.field-deck {position:absolute;z-index:24;top:9px;left:12px;display:flex;align-items:center;justify-content:center;gap:3px;
+  color:#d8c797;background:#20382fe8;border:1px solid #948053;border-radius:3px;padding:3px 6px;
+  box-shadow:2px 2px #304639,3px 3px #968358;font:11px/1 var(--sans);pointer-events:none}
+@media(min-width:421px) {.ink-app.in-match .field-deck {display:none}}
+@media(max-width:900px) {
+  .battle-log-drawer,.battle-hud .table-chat-panel,.ink-app .battle-settings-sheet {width:min(310px,calc(100vw - 16px))}
+}
+@media(max-width:580px),(max-height:520px) {.field-deck {left:4px;top:5px;font-size:9px;padding:2px 3px}.field-deck svg {width:10px;height:10px}}
+.spectator-hand-dock {display:flex;align-items:center;gap:10px;padding:6px 14px;border-top:2px solid #aa8a50;background:linear-gradient(110deg,#e9e1cd,#fbf5e6 48%,#eae4d4);color:var(--mo-ink);min-height:46px;max-height:92px}
+.spectator-hand-head {flex:none;display:flex;flex-direction:column;gap:2px;font-size:12px;color:#4f5848;padding-right:8px;border-right:1px solid #cfc4a9}
+.spectator-hand-head strong {font:700 13px var(--serif);color:#20332b}
+.spectator-hand-strip {display:flex;align-items:center;gap:6px;overflow-x:auto;padding:2px 0;scrollbar-width:thin;scrollbar-color:rgba(136,107,66,.45) transparent;flex:1;min-width:0}
+.spectator-hand-chip {flex:none;display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border:1px solid #c6b58f;border-radius:5px;background:#fcf8ec;color:#20332b;font:600 12px/1.2 var(--serif);cursor:pointer;box-shadow:0 1px 2px rgba(24,38,31,.08)}
+.spectator-hand-chip:hover {border-color:#9e7d43;background:#fffdf6}
+.spectator-hand-chip small {font:700 11px/1 Georgia,serif;color:#273a32}
+.spectator-hand-chip small[data-red] {color:#9a322a}
+.spectator-hand-empty {font-size:12px;color:#6c7364;margin:0}

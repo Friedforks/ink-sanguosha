@@ -6,33 +6,30 @@ from pathlib import Path
 import subprocess
 from urllib.parse import urlparse
 
+from table_tools import open_tools, close_tools
 from playwright.sync_api import expect, sync_playwright
 
 MONITOR = """
 window.inkFlights = []
-new MutationObserver(records => {
-  for (const r of records) for (const el of r.addedNodes) {
-    if (!(el instanceof Element)) continue
-    const flights = el.matches('.fx-flight') ? [el] : el.querySelectorAll('.fx-flight')
-    for (const f of flights) {
-      const stage=document.querySelector('.round-stage').getBoundingClientRect()
-      const error = (anchor,x,y) => {
-        const [zone,id]=anchor.split('-')
-        const query=zone==='seat' ? '.round-seat[data-seat="'+id+'"]' :
-          zone==='equip' ? '[data-owner-seat="'+id+'"][data-seat-zone="equip"]' :
-          zone==='deck' ? '.stock-card' : null
-        const element=query && document.querySelector(query)
-        if(!element) return null
-        const r=element.getBoundingClientRect()
-        return Math.hypot(stage.x+x-r.x-r.width/2,stage.y+y-r.y-r.height/2)
-      }
-      window.inkFlights.push({start:f.dataset.fromAnchor,end:f.dataset.toAnchor,text:f.textContent,
-        fromError:error(f.dataset.fromAnchor,+f.dataset.fromX,+f.dataset.fromY),
-        toError:error(f.dataset.toAnchor,+f.dataset.toX,+f.dataset.toY),
-        classes:f.className,passive:getComputedStyle(f).pointerEvents==='none'})
-    }
+document.addEventListener('ink:flight', event => {
+  const f = event.detail, viewport = event.target.closest('[data-battle-viewport]')
+  const foreground = viewport.querySelector('.battle-vfx-canvas')
+  const rect = foreground.getBoundingClientRect()
+  const error = (anchor, x, y) => {
+    const [kind,seat] = anchor.split('-')
+    let el
+    if (kind === 'seat') el = viewport.querySelector('.round-seat[data-seat="'+seat+'"]')
+    if (kind === 'equip') el = viewport.querySelector('[data-owner-seat="'+seat+'"][data-seat-zone="equip"]')
+    if (kind === 'deck') el = viewport.querySelector('.stock-card') || viewport.querySelector('[data-deck-anchor]')
+    if (!el) return null
+    const target = el.getBoundingClientRect()
+    return Math.hypot(rect.x + x * rect.width / foreground.clientWidth - target.x - target.width/2,
+                      rect.y + y * rect.height / foreground.clientHeight - target.y - target.height/2)
   }
-}).observe(document,{subtree:true,childList:true})
+  window.inkFlights.push({start:f.fromAnchor,end:f.toAnchor,text:f.label,visual:f.visual,
+    fromError:error(f.fromAnchor,f.fromX,f.fromY),toError:error(f.toAnchor,f.toX,f.toY),
+    passive:getComputedStyle(foreground).pointerEvents==='none'})
+})
 """
 
 
@@ -73,6 +70,7 @@ def main():
                     page.set_viewport_size({'width':height,'height':width})
                     page.goto(args.url.rstrip('/')+'/?room=TARGET')
                     expect(page.locator('.round-seat')).to_have_count(8)
+                    expect(page.locator('.round-stage')).to_have_attribute('data-pixi-state','ready',timeout=20000)
                     # Rotate after mounting. Arrows, zones and flights must all use the new geometry.
                     page.set_viewport_size({'width':width,'height':height})
                     page.evaluate('() => new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
@@ -88,27 +86,28 @@ def main():
                         decide('invoke')
                         visual='stargaze'
                         expected=[('deck','seat-0')]
-                    page.wait_for_function('visual=>inkFlights.some(f=>f.classes.includes("flight-"+visual))',
+                    page.wait_for_function('visual=>inkFlights.some(f=>f.visual===visual)',
                                            arg=visual,timeout=12000)
-                    flights=[f for f in page.evaluate('inkFlights') if 'flight-'+visual in f['classes']]
+                    flights=[f for f in page.evaluate('inkFlights') if f['visual']==visual]
                     assert [(f['start'],f['end']) for f in flights]==expected, flights
                     for f in flights:
                         assert f['passive'] and f['toError'] is not None and f['toError']<4, f
-                        # During a pending choice the central stock can be replaced by the deck counter.
-                        assert (f['fromError'] is None and f['start']=='deck') or f['fromError']<4, f
+                        assert f['fromError'] is not None and f['fromError']<4, f
                     if scenario=='stargaze':
                         assert not room('state')['decision']
-                        assert all(not f['text'] for f in flights)
+                        assert all(f['text'] in (None, '', '观星') for f in flights), flights
                 # The same public directions and outcome text remain available without flying glyphs.
                 page.emulate_media(reduced_motion='reduce')
                 room('reset',0,size=8,scenario='inkOranges')
                 page.goto(args.url.rstrip('/')+'/?room=TARGET')
                 expect(page.locator('.round-seat')).to_have_count(8)
+                open_tools(page,'设置')
                 expect(page.get_by_role('group',name='牌桌演出设置')).to_contain_text('已减少动态效果（系统设置）')
+                close_tools(page)
                 decide('give','target:3')
                 expect(page.locator('[data-line="skill-3"][data-from="0"][data-to="3"]')).to_be_attached()
                 expect(page.locator('[data-skill-cue="orange"]')).to_contain_text('获得一枚橘')
-                assert not page.evaluate('inkFlights.some(f=>f.classes.includes("flight-orange"))')
+                assert not page.evaluate('inkFlights.some(f=>f.visual==="orange")')
                 page.emulate_media(reduced_motion='no-preference')
                 print(f'{width}x{height}: public skill routes align with their seats and zones, private stargazing faces hidden.',flush=True)
             # The caster goes straight back to their play phase. Keep their own

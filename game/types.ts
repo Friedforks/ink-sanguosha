@@ -47,6 +47,8 @@ export interface Player {
   flags: Record<string, any>;
 }
 export interface Game {
+  seasonPool?:import('./ranked-pool').SeasonPool;
+  competition?:import('./competition').Competition;
   godZhaoyunVersion?:import('./god-zhaoyun-version').GodZhaoyunVersion;
   mode?:import('./room-rules').TableMode;
   kingdomFirst?:number;

@@ -1,0 +1,281 @@
+/* Symmetric desktop tracks keep the hand at the centre of the table, including a single card. */
+.ink-app .battle-viewport .battle-console:has(.command-deck) {
+  border-top: 1px solid #b69a65;
+  box-shadow: 0 -4px 14px #0c211d42;
+  background: radial-gradient(ellipse at 50% 100%, #38544665 0%, transparent 54%),
+    linear-gradient(110deg, #172b25, #263e33 48%, #172c25);
+  color: #f3e8cb;
+}
+.ink-app .battle-viewport .command-deck {
+  --rail-width: clamp(140px, 15vw, 222px);
+  display: grid;
+  grid-template-columns: var(--rail-width) minmax(0, 1fr) var(--rail-width);
+  align-items: center;
+  gap: 0 clamp(8px, 1vw, 18px);
+  width: min(100%, 1480px);
+  min-width: 0;
+  margin: 0 auto;
+  padding: 5px max(14px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.command-hand {
+  grid-column: 2;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1px;
+}
+.battle-viewport .command-deck .hand-heading {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-height: 21px;
+  margin: 0;
+}
+.battle-viewport .command-deck .hand-heading::before,
+.battle-viewport .command-deck .hand-heading::after {
+  content: '';
+  height: 1px;
+  width: clamp(16px, 3.7vw, 60px);
+  background: linear-gradient(90deg, transparent, #ba9d6566);
+}
+.battle-viewport .command-deck .hand-heading::after {transform: rotate(180deg)}
+.battle-viewport .command-deck .hand-heading h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: #f2e7c9;
+  font: 650 13px/1.3 var(--serif);
+  white-space: nowrap;
+}
+.hand-heading h2 svg {color: #cead6e}
+.hand-heading-title {position:relative; display:flex; align-items:center}
+.hand-scroll-step {
+  display:grid; place-items:center; flex:none; width:24px; height:23px; padding:0;
+  border:1px solid #b9a06f50; border-radius:4px; color:#e3ce9d; background:#d4c2930b;
+}
+.hand-scroll-step:first-of-type svg {transform:rotate(180deg)}
+.hand-scroll-step:disabled {opacity:.32}
+.hand-scroll-step:focus-visible {outline:2px solid #f0cb84}
+.battle-viewport .command-deck .hand-heading small {
+  color: #d1c6a6;
+  font: 500 11px/1.3 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+.ink-app .battle-viewport .personal-hand .spring-hand-fan {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  justify-content: safe center;
+  gap: clamp(5px, .65vw, 10px);
+  width: 100%;
+  min-width: 0;
+  max-height: none;
+  padding: 6px 5px 3px;
+  margin: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #9b895e transparent;
+}
+.ink-app .battle-viewport .spring-hand-fan > p {
+  margin: 0;
+  padding: 8px 3px;
+  color: #d2c7a9;
+  white-space: nowrap;
+}
+.hand-dock-rail {
+  grid-column: 3;
+  align-self: center;
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  min-width: 0;
+  padding-inline-start: clamp(8px, 1.2vw, 20px);
+  border-inline-start: 1px solid #b3a17b43;
+}
+.hand-dock-rail .hand-rail-button {
+  display: grid;
+  grid-template-columns: 27px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 38px;
+  padding: 3px 7px;
+  text-align: start;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: #e9ddbf;
+}
+.hand-rail-icon {
+  display: grid;
+  place-items: center;
+  height: 26px;
+  border: 1px solid #a98c526b;
+  border-radius: 5px;
+  color: #dfc38d;
+  background: #bba3750e;
+}
+.hand-rail-copy {display: grid; min-width: 0; gap: 1px}
+.hand-rail-label {color:#cdbe99; font:500 10px/1.25 var(--sans); letter-spacing:.13em}
+.hand-rail-value {display:flex; align-items:center; min-width:0; gap:5px; font:650 14px/1.35 var(--serif)}
+.hand-rail-value > span {overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+.hand-rail-value > small {color:#d6c59b; font:600 10px/1 var(--sans)}
+.hand-rail-count-narrow {display:none}
+.hand-rail-chevron {color:#ab9975}
+.hand-rail-button[data-empty] .hand-rail-value {color:#b9c2af; font:500 12px/1.45 var(--sans)}
+.hand-rail-button[data-tone=negative] .hand-rail-icon {color:#e9ad92; border-color:#b6795e90}
+.hand-rail-button[data-tone=positive] .hand-rail-icon {color:#abd2b6; border-color:#79a48790}
+.hand-rail-button:focus-visible, .hand-heading .dock-toggle:focus-visible {
+  outline: 2px solid #f0cb84;
+  outline-offset: -1px;
+}
+@media(hover:hover) {
+  .hand-dock-rail .hand-rail-button:hover {border-color:#baa57758; background:#d1bc8c0b}
+}
+.hand-status-sheet .dossier-statuses {margin:0; padding:0; border:0}
+.hand-status-sheet .dossier-statuses h3 {display:none}
+.hand-status-sheet .dossier-statuses dl {margin:0}
+.spring-card {position:relative;flex:0 0 auto;width:clamp(57px,min(8vw,10.5dvh),90px)}
+.spring-card .hand-card {position:relative;display:block;width:100%;max-width:none;transition:transform .16s ease,filter .16s ease}
+.spring-card .printed-card {vertical-align:top;border-color:#ad9566}
+.spring-card .hand-card.legal .printed-card {border-color:#ddbb74;box-shadow:0 0 0 1px #dbb66a,0 3px 7px #14261d66}
+.spring-card .hand-card.legal {transform:translateY(-3px)}
+.spring-hand-fan:has(.legal) .hand-card:not(.legal) .printed-card {filter:saturate(.62) brightness(.83)}
+.spring-card:focus-within,.spring-card:hover {z-index:3}
+@media(hover:hover) {
+  .spring-card:hover .hand-card {transform:translateY(-4px) scale(1.025)}
+}
+.battle-viewport .spring-card .card-inspect {
+  position:absolute;inset:2px 2px auto auto;z-index:4;min-width:21px;min-height:21px;
+  padding:2px;display:grid;place-items:center;border:1px solid #c0a776;color:#fff4d5;background:#263c30ed;border-radius:50%;box-shadow:0 1px 2px #11251f55;
+}
+.spring-card .printed-top {padding-right:22px}
+.spring-card .printed-top i {display:none}
+.spring-card .printed-name {bottom:19px;white-space:normal;overflow-wrap:anywhere;text-wrap:balance}
+.spring-card .hand-card:not(.legal) .printed-action {display:none}
+.spring-card .hand-card:not(.legal) .printed-name {bottom:7px}
+.spring-card .printed-action {bottom:3px;line-height:1.15}
+.hand-rule-float {
+  z-index:80;position:fixed;pointer-events:none;width:212px;padding:6px;display:grid;align-items:center;grid-template-columns:67px minmax(0,1fr);gap:8px;
+  color:var(--ink);border:1px solid #a58a52;background:var(--mo-paper-bright);border-radius:5px;box-shadow:0 8px 18px #14211e50;font:12px/1.45 var(--sans);
+}
+.hand-rule-float img {width:100%;aspect-ratio:.7;object-fit:cover;border-radius:3px}
+.hand-rule-float strong {display:block;font:700 18px var(--serif)}
+.hand-rule-float small {color:#81653d}
+.dossier-skills .dossier-skill-class {margin-inline-start:7px;color:#716141;font:500 11px/1.4 var(--sans)}
+
+.battle-viewport .decision-action-bar {
+  display:flex;align-items:center;justify-content:flex-start;gap:7px 13px;flex-wrap:wrap;
+  margin:0;padding:7px 12px 9px;background:linear-gradient(100deg,#243a2e,#334939);color:#f9f0d4;
+}
+.battle-viewport .decision-action-bar .decision-head {display:flex;align-items:center;min-width:0;gap:7px}
+.battle-viewport .decision-action-bar .turn-seal {display:inline-flex;align-items:center;white-space:nowrap;padding:2px 5px;border:1px solid #d69a70;border-radius:2px;background:#934732;color:#fff0dc;font:600 11px var(--serif)}
+.battle-viewport .decision-action-bar h3 {font:600 clamp(13px,1.15vw,17px)/1.35 var(--serif);margin:0;overflow-wrap:anywhere}
+.battle-viewport .decision-action-bar .table-timer {color:#eace8d}
+.battle-viewport .decision-action-bar .table-timer.urgent {color:#ffb098}
+.battle-viewport .decision-action-bar .decision-options {display:flex;gap:4px;flex-wrap:wrap;margin:0}
+.battle-viewport .decision-action-bar .decision-options:empty {display:none}
+.battle-viewport .decision-action-bar .decision-options > button {color:#2f3e31;background:#f4e9cc;padding:4px 8px;font-size:12px;min-height:27px}
+.battle-viewport .decision-action-bar .batch-progress {margin:0;color:var(--ink)}
+.decision-clock {position:absolute;inset:auto 0 0;height:2px;background:#1a291f}
+.decision-clock i {display:block;height:100%;transform-origin:left;background:#d1ab64;transition:transform 1s linear,background .3s}
+.decision-clock[data-urgent] i {background:#ed8568;box-shadow:0 0 5px #e07549}
+.command-skills {
+  min-width:0;
+  max-width:100%;
+  max-height:min(38dvh,380px);
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+}
+.command-skills:has(.sg-skill-controls:empty) {display:none}
+.command-skills:not([data-layout=menu]) {flex:1 1 26rem}
+.command-skills .sg-skill-list {display:flex;flex-wrap:wrap;align-items:start;gap:4px}
+.command-skills .sg-skill-name {width:auto;padding:4px 7px;border:1px solid #aa8a55;border-radius:4px}
+.command-skills .sg-skill-item:has(.sg-skill-detail) {flex-basis:100%}
+.command-skills .sg-skill-detail {background:#faf4e3;color:var(--ink);border-radius:4px}
+@media(max-width:680px), (orientation:landscape) and (max-width:959px) and (max-height:550px) {
+  .ink-app .battle-viewport .battle-console[data-dock-open] > .command-deck,
+  .ink-app .battle-viewport .command-deck {
+    --rail-width: clamp(68px, 20vw, 102px);
+    --rail-gap: 4px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--rail-width);
+    column-gap: var(--rail-gap);
+    padding: 4px max(6px, env(safe-area-inset-right)) max(5px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+  }
+  .command-hand {grid-column:1}
+  .battle-viewport .command-deck .hand-heading {
+    margin-inline-start: calc(var(--rail-width) + var(--rail-gap));
+    min-height: 24px;
+    gap: 4px;
+  }
+  .battle-viewport .command-deck .hand-heading h2 {font-size:12px; gap:4px}
+  .battle-viewport .command-deck .hand-heading h2 svg {width:13px; height:13px}
+  .battle-viewport .command-deck .hand-heading::before,
+  .battle-viewport .command-deck .hand-heading::after {display:none}
+  .battle-viewport .command-deck .hand-heading-title:has(.dock-toggle) {padding-inline-end:16px}
+  .hand-scroll-step {width:22px; height:24px}
+  .ink-app .battle-viewport .hand-heading .dock-toggle {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: 100%;
+    min-height: 24px;
+    padding: 0 2px;
+    color: #d9caa4;
+    border: 0;
+    background: transparent;
+    border-radius: 4px;
+  }
+  .hand-heading .dock-toggle[aria-expanded=true] svg {transform:rotate(180deg)}
+  .ink-app .battle-viewport .personal-hand .spring-hand-fan {gap:2px; padding:4px 2px}
+  /* A short hand can use the true viewport centre. A full one gets the entire free scroll lane. */
+  .ink-app .battle-viewport .spring-hand-fan:has(> :last-child:nth-child(-n+2)) {
+    padding-inline-start: calc(2px + var(--rail-width) + var(--rail-gap));
+  }
+  .ink-app .battle-viewport .battle-console[data-dock-open=false] .spring-hand-fan {display:none}
+  .hand-dock-rail {grid-column:2; padding-inline-start:4px; gap:2px}
+  .hand-dock-rail .hand-rail-button {
+    min-height: 30px;
+    padding: 2px 3px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px;
+  }
+  .hand-rail-icon {display:none}
+  .hand-rail-copy {gap:0}
+  .hand-rail-label {font-size:10px; line-height:1.1}
+  .hand-rail-value {font-size:12px; line-height:1.25; gap:2px}
+  .hand-rail-second, .hand-rail-count-wide {display:none}
+  .hand-rail-count-narrow {display:inline}
+  .hand-rail-chevron {width:10px}
+  .battle-console[data-dock-open=false] .hand-dock-rail {display:flex; justify-content:end; gap:3px}
+  .battle-console[data-dock-open=false] .hand-rail-button {display:block; min-width:27px}
+  .battle-console[data-dock-open=false] .hand-rail-value,
+  .battle-console[data-dock-open=false] .hand-rail-chevron {display:none}
+  .spring-card {width:clamp(49px,14vw,72px)}
+  .spring-card .printed-name {font-size:12px; line-height:1.04}
+  .battle-viewport .decision-action-bar {gap:4px 8px;padding:5px 8px 7px}
+}
+@media (orientation:landscape) and (max-height:520px) {
+  .ink-app .battle-viewport .command-deck {padding-top:2px; padding-bottom:max(2px,env(safe-area-inset-bottom))}
+  .command-hand {gap:0}
+  .battle-viewport .command-deck .hand-heading {min-height:18px}
+  .spring-card {width:48px}
+  .battle-viewport .spring-card .card-inspect {min-width:17px;min-height:17px}
+  .spring-card .printed-top {padding-right:16px}
+  .command-skills {max-height:30dvh}
+}
+.reduce-motion .spring-card .hand-card,.reduce-motion .decision-clock i {transition:none}
+@media(prefers-reduced-motion:reduce) {.spring-card .hand-card,.decision-clock i {transition:none}}

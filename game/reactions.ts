@@ -13,6 +13,7 @@ import {spreadElement} from './military';
 import {slashNature} from './military-deck';
 import {breakthroughAfterDamage} from './expansions/mobile-breakthrough';
 import {kingdomCounterOptions} from './kingdoms-cards';
+import {competitionWinner,competitionBurial} from './competition';
 import { hasPrinted, kingdomDyingSkills, scheduleKingdomSkill } from './kingdoms-generals';
 import {forestSourceDamage} from './forest';
 import {onGodDeath,divineWeather,divineBattleDamage} from './expansions/fire-forest-gods';
@@ -151,6 +152,7 @@ function checkDeath(g:Game,t:Task){
   const deathOrder=p.kingdom?order(g,g.active):[];
   const sever=p.kingdom&&t.from!=null&&skill(g,t.to,'断肠');
   mountainDeath(g,t.to,t.from);
+  if (p.hero==='陆绩') for (const player of g.players) delete player.flags.oranges;
   p.alive=false;
   delete p.flags.mobileJuejingDying;
   onGodDeath(g,t.to);
@@ -158,7 +160,8 @@ function checkDeath(g:Game,t:Task){
   emit(g,{type:'death',from:t.from??undefined,to:t.to,label:'阵亡'});
   log(g,p.name+'（'+p.hero+'）阵亡，身份为'+p.role+'。');
   const survivors=g.players.filter(s=>s.alive);
-  if(g.mode==='kingdoms')kingdomWinner(g);
+  if(g.competition)competitionWinner(g,t.to);
+  else if(g.mode==='kingdoms')kingdomWinner(g);
   else if(p.role==='主公'){
     g.winner=survivors.length===1&&survivors[0].role==='内奸'?'内奸':'反贼';
   }else if(!survivors.some(s=>s.role==='反贼'||s.role==='内奸')){
@@ -181,6 +184,7 @@ function checkDeath(g:Game,t:Task){
 function bury(g:Game,t:Task){
   const p=g.players[t.to];
   for(const id of [...p.hand,...p.equip,...p.judge])discard(g,id);
+  if(g.competition){competitionBurial(g,t.to,t.from);return;}
   const killer=t.from==null?undefined:g.players[t.from];
   if(!killer?.alive)return;
   if(g.mode==='kingdoms'){kingdomBurial(g,t.to,t.from);return;}
@@ -228,7 +232,8 @@ export function handleReaction(g:Game,t:Task):boolean{
       const halberd=req.useSlashTo!==undefined&&ids.length===1&&(t.bluffHalberd||p.hand.length===1&&p.hand[0]===ids[0])
         &&p.equip.some(id=>g.cards[id].name==='方天画戟');
       const nativeNature=!t.skill&&!t.alreadyRevealed&&ids.length===1?slashNature(g.cards[ids[0]].name):undefined;
-      const responseNature=t.soulNature??(req.name==='杀'?dragonNature(g,req.seat,ids)??nativeNature:undefined);
+      const responseNature=t.bluffDeclaration ? slashNature(t.bluffDeclaration)
+        : t.soulNature??(req.name==='杀'?dragonNature(g,req.seat,ids)??nativeNature:undefined);
       const follow:Task[]=paidNext(req.success,ids,black,req.seat).map(task=>({...task,halberd,responseNature,
         ...(task.k==='cardFollowSlash'&&!req.assist&&t.soulBonus?{soulBonus:t.soulBonus}:{})}));
       if(rescueId!==undefined){

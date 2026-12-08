@@ -226,7 +226,7 @@ export function beforeThunder(g: Game, t: Task): boolean {
       }
       break
     case 'discardOne':
-      if (skill(g, s, '伪帝') && p.role === '主公' && p.hand.includes(t.card)) {
+      if (skill(g, s, '伪帝') && p.hand.includes(t.card)) {
         const valid = others(g, s).filter(
           (i) => g.players[i].faction === '群' && !g.turn.weidi?.includes(i),
         )

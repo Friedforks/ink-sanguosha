@@ -1,0 +1,267 @@
+[
+  {
+    "pack": "standard",
+    "file": "public/assets/portraits.webp",
+    "columns": 5,
+    "rows": 5,
+    "names": [
+      "曹操",
+      "司马懿",
+      "夏侯惇",
+      "张辽",
+      "许褚",
+      "郭嘉",
+      "甄姬",
+      "刘备",
+      "关羽",
+      "张飞",
+      "诸葛亮",
+      "赵云",
+      "马超",
+      "黄月英",
+      "孙权",
+      "甘宁",
+      "吕蒙",
+      "黄盖",
+      "周瑜",
+      "大乔",
+      "陆逊",
+      "孙尚香",
+      "华佗",
+      "吕布",
+      "貂蝉"
+    ]
+  },
+  {
+    "pack": "wind",
+    "file": "art/hero-sheets/wind-atlas.webp",
+    "columns": 4,
+    "rows": 2,
+    "names": [
+      "夏侯渊",
+      "曹仁",
+      "黄忠",
+      "魏延",
+      "周泰",
+      "小乔",
+      "张角",
+      "于吉"
+    ]
+  },
+  {
+    "pack": "forest",
+    "file": "art/hero-sheets/forest-atlas.webp",
+    "columns": 4,
+    "rows": 2,
+    "names": [
+      "曹丕",
+      "徐晃",
+      "孟获",
+      "祝融",
+      "孙坚",
+      "鲁肃",
+      "董卓",
+      "贾诩"
+    ]
+  },
+  {
+    "pack": "mountain",
+    "file": "art/hero-sheets/mountain-atlas.webp",
+    "columns": 4,
+    "rows": 2,
+    "names": [
+      "张郃",
+      "邓艾",
+      "姜维",
+      "刘禅",
+      "孙策",
+      "张昭张纮",
+      "蔡文姬",
+      "左慈"
+    ]
+  },
+  {
+    "pack": "shadow",
+    "file": "art/hero-sheets/shadow-atlas.webp",
+    "columns": 4,
+    "rows": 2,
+    "names": [
+      "王基",
+      "蒯良蒯越",
+      "严颜",
+      "王平",
+      "陆绩",
+      "孙亮",
+      "许攸",
+      "卢植"
+    ]
+  },
+  {
+    "pack": "thunder",
+    "file": "art/hero-sheets/thunder-atlas.webp",
+    "columns": 4,
+    "rows": 2,
+    "names": [
+      "郝昭",
+      "毌丘俭",
+      "陈到",
+      "诸葛瞻",
+      "周妃",
+      "陆抗",
+      "张绣",
+      "袁术"
+    ]
+  },
+  {
+    "pack": "godA",
+    "file": "art/hero-sheets/godA-atlas.webp",
+    "columns": 3,
+    "rows": 2,
+    "names": [
+      "神关羽",
+      "神吕蒙",
+      "神周瑜",
+      "神诸葛亮",
+      "神吕布",
+      "神曹操"
+    ]
+  },
+  {
+    "pack": "godB",
+    "file": "art/hero-sheets/godB-atlas.webp",
+    "columns": 3,
+    "rows": 2,
+    "names": [
+      "神司马懿",
+      "神赵云",
+      "神刘备",
+      "神陆逊",
+      "神张辽",
+      "神甘宁"
+    ]
+  },
+  {
+    "pack": "fireExtras",
+    "file": "art/hero-sheets/fireExtras-atlas.webp",
+    "columns": 2,
+    "rows": 1,
+    "names": [
+      "卧龙诸葛亮",
+      "庞统"
+    ]
+  },
+  {
+    "pack": "fire-single",
+    "file": "art/hero-sheets/f-5178.webp",
+    "columns": 1,
+    "rows": 1,
+    "names": [
+      "典韦"
+    ]
+  },
+  {
+    "pack": "fire-single",
+    "file": "art/hero-sheets/f-8340.webp",
+    "columns": 1,
+    "rows": 1,
+    "names": [
+      "荀彧"
+    ]
+  },
+  {
+    "pack": "fire-single",
+    "file": "art/hero-sheets/f-8881.webp",
+    "columns": 1,
+    "rows": 1,
+    "names": [
+      "袁绍"
+    ]
+  },
+  {
+    "pack": "fire-single",
+    "file": "art/hero-sheets/f-989c.webp",
+    "columns": 1,
+    "rows": 1,
+    "names": [
+      "颜良文丑"
+    ]
+  },
+  {
+    "pack": "fire-single",
+    "file": "art/hero-sheets/f-5e9e.webp",
+    "columns": 1,
+    "rows": 1,
+    "names": [
+      "庞德"
+    ]
+  },
+  {
+    "pack": "taishi",
+    "file": "art/hero-sheets/taishi.webp",
+    "columns": 1,
+    "rows": 1,
+    "names": [
+      "太史慈"
+    ]
+  },
+  {
+    "pack": "classic-new-1",
+    "file": "art/hero-sheets/classic-new-1.webp",
+    "columns": 4,
+    "rows": 3,
+    "names": [
+      "曹植",
+      "于禁",
+      "张春华",
+      "法正",
+      "马谡",
+      "徐庶",
+      "凌统",
+      "吴国太",
+      "徐盛",
+      "陈宫",
+      "高顺",
+      "曹彰"
+    ]
+  },
+  {
+    "pack": "classic-new-2",
+    "file": "art/hero-sheets/classic-new-2.webp",
+    "columns": 4,
+    "rows": 3,
+    "names": [
+      "钟会",
+      "荀攸",
+      "王异",
+      "廖化",
+      "关兴张苞",
+      "马岱",
+      "程普",
+      "韩当",
+      "步练师",
+      "刘表",
+      "华雄",
+      "李典"
+    ]
+  },
+  {
+    "pack": "classic-new-3",
+    "file": "art/hero-sheets/classic-new-3.webp",
+    "columns": 4,
+    "rows": 3,
+    "names": [
+      "公孙瓒",
+      "曹昂",
+      "陈琳",
+      "乐进",
+      "甘夫人",
+      "丁奉",
+      "孔融",
+      "田丰",
+      "纪灵",
+      "邹氏",
+      "马腾",
+      "潘凤"
+    ]
+  }
+]

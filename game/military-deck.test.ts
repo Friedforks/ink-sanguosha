@@ -6,6 +6,7 @@ import {give, pick, play, run, table} from './card-test-support'
 import {getDecision} from './engine'
 import {militaryDeck} from './military-deck'
 import {discard, remove} from './shared'
+import {humanDecision} from './skill-ui'
 
 function battle() {
   return table(5,'identity')
@@ -75,6 +76,50 @@ test('军争铁索重铸无目标且不触发集智，选择两人时分别翻�
   play(g,give(g,0,'铁索连环'));pick(g,'seat:1');pick(g,'seat:2')
   assert.equal(g.players[1].flags.chained,false)
   assert.equal(g.players[2].flags.chained,true)
+})
+
+test('铁索重铸是本张牌的行动，选首个目标前可改为重铸，选人后仅可继续连环',()=>{
+  for(const mode of ['identity','military8'] as const){
+    const g=table(mode==='military8'?8:5,mode), chain=give(g,0,'铁索连环')
+    give(g,1,'无懈可击')
+    const option=()=>humanDecision(g,getDecision(g)!).options.find(o=>o.id==='recast:'+chain)
+    run(g,{k:'play',seat:0})
+    assert.equal(option()?.cardId,chain)
+    assert.equal(option()?.skillName,undefined)
+    pick(g,'card:'+chain);assert.equal(option()?.cardId,chain)
+    pick(g,'seat:1');assert.equal(option(),undefined)
+    pick(g,'cancel');pick(g,'card:'+chain);const drawn=g.pile.at(-1)!
+    pick(g,'recast:'+chain)
+    assert.deepEqual(g.players[0].hand,[drawn])
+    assert.ok(g.discard.includes(chain))
+    assert.ok(!g.players.some(p=>p.flags.chained))
+    assert.equal(getDecision(g)?.seat,0)
+    assert.ok(!g.events?.some(e=>e.type==='skill'&&e.label==='连环'))
+  }
+})
+
+test('庞统的梅花手牌可在选人前用连环重铸；奇策与蛊惑声明的铁索没有重铸入口',()=>{
+  const p=battle(),club=give(p,0,'杀','hand','梅花')
+  p.ruleset='expansion';p.players[0].hero='庞统'
+  run(p,{k:'play',seat:0})
+  const projected=()=>humanDecision(p,getDecision(p)!).options.find(o=>o.id==='recast:'+club)
+  assert.equal(projected()?.skillName,'连环')
+  pick(p,'lianhuan:'+club);assert.equal(projected()?.skillName,'连环')
+  pick(p,'recast:'+club);assert.ok(p.discard.includes(club))
+  assert.ok(p.events?.some(e=>e.type==='skill'&&e.label==='连环'))
+  for(const declaration of [{conversion:'奇策'},{windBluff:true}]){
+    const g=battle(),iron=give(g,0,'铁索连环')
+    run(g,{k:'cardSelect',from:0,name:'铁索连环',chosen:[],costs:[iron],...declaration})
+    assert.ok(getDecision(g)?.options.some(o=>o.targetSeat===1))
+    assert.ok(!getDecision(g)?.options.some(o=>o.id.startsWith('recast:')))
+  }
+})
+
+test('往烈限制使用牌后，仍能单独重铸铁索连环',()=>{
+  const g=battle(),iron=give(g,0,'铁索连环')
+  g.turn.wanglieStop=true
+  const options=cardOptions(g,0).map(o=>o.id)
+  assert.ok(!options.includes('card:'+iron));assert.ok(options.includes('recast:'+iron))
 })
 
 test('酒杀按首目标实际掉血传导，中间的白银狮子不改变下一目标基数',()=>{

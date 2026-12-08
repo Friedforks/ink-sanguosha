@@ -67,7 +67,9 @@ test('国战模型请求标明目标关系及明置距离选项，保留合法�
     const payload = JSON.parse(String(init?.body))
     assert.match(payload.messages[0].content, /优先选已知异势力/)
     const input = JSON.parse(payload.messages[1].content)
-    assert.deepEqual(input.decision.options, options)
+    assert.deepEqual(input.decision.options.map((o:{id:string;label:string;target?:{seat:number}})=>[o.id,o.label,o.target?.seat]),
+      options.map(o=>[o.id,o.label,o.target?.seat]))
+    assert.equal(input.table.kingdomPerspective.players[input.decision.options.find((o:{id:string})=>o.id==='kgRange:head:2').target.seat].relation,'异势力')
     assert.equal(input.table.kingdomPerspective.generalFaction,'蜀')
     return Response.json({choices:[{message:{content:'{"choice":"seat:1"}'}}]})
   })
@@ -98,7 +100,8 @@ for (const path of ['expired lease','invalid twice'] as const) {
       calls++
       const body = JSON.parse(String(init?.body))
       const prompt = JSON.parse(body.messages[1].content)
-      assert.deepEqual(prompt.decision.options.map((o:{target:{relation:string}})=>o.target.relation),['同势力','异势力'])
+      assert.deepEqual(prompt.decision.options.map((o:{target:{seat:number}})=>
+        prompt.table.kingdomPerspective.players[o.target.seat].relation),['同势力','异势力'])
       return Response.json({choices:[{message:{content:'{"choice":"illegal"}'}}]})
     }
     const tick = () => handleTable(db,'host',{code:room.code,op:'tick'},{master,clock:()=>now,request})

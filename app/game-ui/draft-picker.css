@@ -35,3 +35,28 @@
 .draft-skills strong {margin-right:.45rem;color:#813f2e}
 .draft-confirm {margin-top:auto;align-self:stretch;justify-content:center}
 @media(max-width:650px){.draft-body{grid-template-columns:minmax(0,1fr);gap:.65rem}.draft-results {max-height:190px;grid-template-columns:repeat(auto-fill,minmax(113px,1fr))}.draft-general img{width:33px;height:45px}.draft-preview{gap:.4rem}.draft-portrait .portrait{width:44px;height:52px}.draft-skills{max-height:105px}.draft-filters input,.draft-filters select{font-size:16px}.draft-confirm{min-height:42px}}
+
+/* The list stays searchable while the selected general gets a full still portrait. */
+.ink-app .battle-viewport .draft-picker {
+  width:min(960px,calc(100% - 20px));margin:0;border:1px solid var(--mo-bronze);
+  color:var(--mo-ink);box-shadow:0 16px 64px #0a171b66;
+}
+.draft-picker [data-faction="魏"] {--banner:var(--mo-wei)}
+.draft-picker [data-faction="蜀"] {--banner:var(--mo-shu)}
+.draft-picker [data-faction="吴"] {--banner:var(--mo-wu)}
+.draft-picker [data-faction="群"] {--banner:var(--mo-qun)}
+.draft-picker [data-faction="神"] {--banner:var(--mo-shen)}
+.ink-app .draft-general {border-inline-start:3px solid var(--banner,var(--mo-bronze))}
+.ink-app .draft-heading h2 {color:var(--mo-ink);font-family:var(--mo-serif)}
+.ink-app .draft-preview {background:var(--mo-paper);border-color:var(--mo-paper-shadow)}
+@media(min-width:651px) and (min-height:580px) {
+  .ink-app .draft-results {max-height:min(49dvh,480px)}
+  .ink-app .draft-portrait {position:relative;isolation:isolate;height:clamp(110px,19dvh,190px);overflow:hidden;
+    align-items:flex-end;padding:10px 14px;background:var(--mo-ink-deep);border-radius:4px;color:var(--mo-paper-bright)}
+  .ink-app .draft-portrait .portrait {position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+  .ink-app .draft-portrait::after {content:'';position:absolute;inset:0;z-index:-1;
+    background:linear-gradient(0deg,#101f1af2,transparent 79%)}
+  .ink-app .draft-portrait small {color:#efe4cd}
+  .ink-app .draft-portrait h3 {font:700 28px/1.2 var(--mo-serif)}
+  .ink-app .draft-skills {max-height:min(25dvh,200px)}
+}

@@ -1,7 +1,8 @@
 /* Modern ink surfaces shared by the hall, dossiers and the playing table. */
 .ink-app {
-  --ink:#233c36; --paper:#f5f2e9; --muted:#5e6960; --red:#a23d2d; --line:#d8d4c5;
-  --warm-sheet:#fffdf5; --ink-deep:#1e3731; --ink-gold:#d8b97e;
+  --ink:var(--mo-ink); --paper:var(--mo-paper); --muted:#5e6960; --red:var(--mo-seal); --line:var(--mo-paper-shadow);
+  --serif:var(--mo-serif); --sans:var(--mo-sans);
+  --warm-sheet:var(--mo-paper-bright); --ink-deep:var(--mo-ink-deep); --ink-gold:var(--mo-gold);
   background:radial-gradient(ellipse at 80% 0%,#faf8f0,transparent 61%),var(--paper);
 }
 .ink-app > .sidebar,.ink-app .ink-nav-drawer {background:linear-gradient(160deg,#263b34,#152721 72%);border-color:#354b42}

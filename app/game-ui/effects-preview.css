@@ -61,3 +61,12 @@
   .effects-preview .preview-arena {height:clamp(165px,48dvh,225px)}
   .preview-arena .preview-seat {--w:clamp(40px,17cqh,53px)}
 }
+
+.effects-preview .preview-choices {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.preview-choices button {min-width:0;min-height:32px;font-size:14px}
+.preview-seat[data-dead] .preview-seat-frame {filter:grayscale(1);opacity:.67}
+@media(max-width:500px){.effects-preview .preview-choices{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(orientation:landscape) and (max-height:500px){
+  .effects-preview .preview-choices{grid-template-columns:repeat(9,minmax(0,1fr));padding-block-end:5px}
+  .effects-preview .preview-choices button{font-size:12px;min-height:28px}
+}

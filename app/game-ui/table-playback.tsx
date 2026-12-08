@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { notifyPreferenceChanged } from '../../lib/preference-changed'
 import type { PublicResolution } from '../../game/types'
 import { snapshotHistory } from './target-history'
 import { beatDuration, boundPlayback, playbackItems, seatStatusChanges, tableFrames, type PlaybackItem, type PlaybackSpeed, type TableFrame } from './table-motion'
@@ -16,13 +17,14 @@ export function useTablePlayback(game: Game, viewKey: string, spectator: boolean
   const [speed,setSpeed] = useState<PlaybackSpeed>(spectator ? 'full' : 'quick')
   const key = 'ink-playback-' + (spectator ? 'spectator' : 'player')
   useEffect(()=>{
-    let preference = null
-    try { preference = localStorage.getItem(key) } catch { /* Session-only preference. */ }
-    setSpeed(preference === 'full' || preference === 'quick' ? preference : spectator ? 'full' : 'quick')
+    const read=()=>{let preference:string|null=null;try { preference = localStorage.getItem(key) } catch { /* Session-only preference. */ }
+      setSpeed(preference === 'full' || preference === 'quick' ? preference : spectator ? 'full' : 'quick')}
+    const changed=(event:StorageEvent)=>{if(event.key===key||event.key===null)read()}
+    read();window.addEventListener('storage',changed);return()=>window.removeEventListener('storage',changed)
   },[key,spectator])
   function changeSpeed(next: PlaybackSpeed) {
     setSpeed(next)
-    try { localStorage.setItem(key,next) } catch { /* Storage is optional. */ }
+    try { localStorage.setItem(key,next);notifyPreferenceChanged(key) } catch { /* Storage is optional. */ }
   }
   const feed = useRef({
     seq: 0, reveal: 0, view: '',
@@ -133,7 +135,7 @@ export function useTablePlayback(game: Game, viewKey: string, spectator: boolean
   return {frame,revealSeq,jump,behind,speed,changes,changeSpeed,catchUp}
 }
 
-type Playback = ReturnType<typeof useTablePlayback>
+export type Playback = ReturnType<typeof useTablePlayback>
 export function PlaybackControls({playback,spectator}: {playback: Playback; spectator: boolean}) {
   return <div className="table-playback" role="group" aria-label="牌桌演出设置">
     <label>{spectator ? '观战演出节奏' : '对战演出节奏'}

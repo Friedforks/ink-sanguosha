@@ -1,4 +1,5 @@
 import {rememberHand,rememberLog,rememberPublic} from './match-memory';
+import {secureRuleWord} from './rule-random';
 import { identityHandLoss, identityDiscarded, identityEquipLoss } from './expansions/identity-mobile';
 import { kingdomSkills } from './kingdoms';
 import { scheduleKingdomSkill } from './kingdoms-generals';
@@ -25,7 +26,7 @@ export function emit(g: Game, data: Omit<PublicEvent, 'seq'>) {
 }
 
 export function random(g: Game): number {
-  if(g.secureRandom) return crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+  if(g.secureRandom) return secureRuleWord() / 4294967296;
   let x = g.rng;
   x ^= x << 13;
   x ^= x >>> 17;
@@ -89,8 +90,7 @@ export function skill(g: Game, seat: number, name: string): boolean {
   if(p?.kingdom) return p.alive&&!p.flags.silenced&&!p.flags.stolenSilence?.includes(name)&&
     (kingdomSkills(p).some(s=>s.name===name)||!!p.flags.gainedSkills?.includes(name)||!!(g.active===seat&&g.turn.granted?.includes(name)));
   return !!p?.alive && !p.flags.silenced && !(p.flags.poshi&&name==='决堰') && !p.flags.stolenSilence?.includes(name) && (p.flags.hongju&&name==='清侧'||p.flags.poshi&&name==='怀柔'||jilueSource(g,seat,name)||g.active===seat&&g.turn.granted?.includes(name) || p.flags.avatarSkill===name || !!p.flags.gainedSkills?.includes(name) || !!heroesForRuleset(g.ruleset).find(h => h.name === p.hero)?.skills.some(s => s.name === name))
-    && (!['若愚','制霸','立军','伪帝'].includes(name) || p.role === '主公')
-    && (!['护驾','激将','救援','血裔','颂威','暴虐','黄天'].includes(name) || p.role === '主公');
+    && (!['若愚','制霸','立军','伪帝','护驾','激将','救援','血裔','颂威','暴虐','黄天'].includes(name) || p.role==='主公'||g.mode==='team3v3'&&(seat===1||seat===4));
 }
 
 export function label(g: Game, id: number): string {

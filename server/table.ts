@@ -1,8 +1,10 @@
 import type {MemoryRow} from '../game/match-memory';
 import {modelTable} from './model-context';
 import {modelDefaultOption} from './kingdom-model-actions';
+import {chooseHeuristicOption} from '../game/practice/bot';
 import {modelDecision} from './model-decision';
 import {pendingJudgment} from '../game/reveals';
+import {replayCursor,replayWrite} from './replay';
 import {historyWrite,readHistory} from './history-store';
 import {publishPublicSpeech} from './chat';
 import {claimChat,finishChat} from './chat-queue';
@@ -11,6 +13,7 @@ import {publicChatInput,callPublicChat} from './public-chat';
 import {getDecision} from "../game/engine";
 import {cardBatch} from '../game/multi-cards';
 import {callModel,fail,type ModelResult} from "./models";
+import {callLocalRL} from "./local-rl";
 import {type Room,type Data,makeRoom,project,change,pure,str,advance,advanceBatch,defaultOption,modelScope,syncTimer} from "./room";
 import {modelWaitMs} from "../lib/model-config";
 
@@ -22,7 +25,12 @@ export interface Store {
   insert(room:Room,now:number):Promise<boolean>;
   history?(code:string,until:number,base?:number):Promise<MemoryRow[]>;
 }
-export function d1Store(db:D1Database):Store {
+export interface RuleJournalStore {
+  attach(room:Room):void;
+  statements(db:D1Database,room:Room,rev:number,now:number):D1PreparedStatement[];
+}
+export function d1Store(db:D1Database,observe?:Parameters<typeof replayWrite>[5],ruleJournal?:RuleJournalStore):Store {
+ const cursors=new WeakMap<Room,ReturnType<typeof replayCursor>>();
  const expires=(now:number)=>now+24*60*60*1000;
  return {
  async seenChat(code,request){
@@ -32,7 +40,11 @@ export function d1Store(db:D1Database):Store {
  history:(code,until,base)=>readHistory(db,code,until,base),
  async load(code,now){
    const row=await db.prepare("SELECT rev,payload FROM rooms WHERE code=? AND expires>?").bind(code,now).first<{rev:number;payload:string}>();
-   return row?{rev:row.rev,room:JSON.parse(row.payload) as Room}:null;
+   if(!row)return null;
+   const room=JSON.parse(row.payload) as Room;
+   ruleJournal?.attach(room);
+   cursors.set(room,replayCursor(room));
+   return {rev:row.rev,room};
  },
  async insert(room,now){
    await db.prepare("DELETE FROM rooms WHERE expires<=?").bind(now).run();
@@ -41,6 +53,9 @@ export function d1Store(db:D1Database):Store {
  },
  async save(room,rev,now,request){
    const write=historyWrite(room,rev,db,now);
+   if(ruleJournal)write.chunks.push(...ruleJournal.statements(db,room,rev,now));
+   const frame=replayWrite(db,room,rev,now,cursors.get(room),observe);
+   if(frame)write.chunks.push(frame);
    if(request)write.chunks.push(db.prepare("INSERT OR IGNORE INTO chat_requests(room,member,request) SELECT code,?,? FROM rooms WHERE code=? AND rev=? AND expires>?").bind(request.member,request.id,room.code,rev,now));
    const update=db.prepare("UPDATE rooms SET rev=rev+1,payload=?,expires=? WHERE code=? AND rev=? AND expires>?").bind(write.payload,expires(now),room.code,rev,now);
    const result=write.chunks.length?(await db.batch([...write.chunks,update])).at(-1)!:await update.run();
@@ -49,21 +64,21 @@ export function d1Store(db:D1Database):Store {
 }
 const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 function code(){return Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>alphabet[n%32]).join("");}
-type Options={master:string;clock?:()=>number;request?:typeof fetch};
+type Options={master:string;clock?:()=>number;request?:typeof fetch;localRLRequest?:typeof fetch};
 const QUIET=22000;
 function applyModelResult(r:Room,d:NonNullable<ReturnType<typeof getDecision>>,result:ModelResult){
  const name=r.seats[d.seat].name;
  r.lease=null;
  if(result.type==="pause"){r.paused=name+"："+result.reason;r.blocked=d.seat;return;}
  if(result.type==="cards"){
-   if(advanceBatch(r,d.seat,d.id,result.ids)){r.notice='';return;}
+   if(advanceBatch(r,d.seat,d.id,result.ids,'model')){r.notice='';return;}
    result={type:'invalid'};
  }
  if(result.type==="invalid"&&r.retry!==d.id){
    r.retry=d.id;r.notice=name+" 的回复无效，将请求修正一次。";r.timer=null;return;
  }
  r.notice=result.type==="choice"?"":name+" 的回复超时或无效，采用默认动作。";
- advance(r,d.seat,d.id,result.type==="choice"?result.choice:modelDefaultOption(r.game!,d));
+ advance(r,d.seat,d.id,result.type==="choice"?result.choice:modelDefaultOption(r.game!,d),'model');
 }
 function wakeCheck(r:Room,now:number) {
  if(r.phase==="playing"&&pure(r)&&!r.paused&&now-r.watch>QUIET){
@@ -119,11 +134,33 @@ export async function handleTable(db:Store,uid:string,b:Data,opts:Options) {
    }
    const idleChange=wakeCheck(r,current);
    const timerChange=syncTimer(r,current);
+   if(r.draftDeadline&&current>=r.draftDeadline&&r.game?.competition){
+     const humanSeats=Object.values(r.game.competition.pending).map(d=>d.seat).filter(i=>r.seats[i].kind==='human');
+     if(humanSeats.length){
+       const expired=new Set<string>();
+       for(const seat of humanSeats){
+         let d=r.game.competition.pending[seat];
+         if(r.platformMatchId){const player=r.seats[seat];player.missedDecisions=(player.missedDecisions??0)+1;if(player.missedDecisions>=2)player.trustee=true;}
+         while(d){expired.add(d.id);advance(r,seat,d.id,defaultOption(d),'timeout');d=r.game.competition.pending[seat];}
+       }
+       r.notice='布阵倒计时结束，未锁定的席位已按候选顺序补齐。';
+       if(!await commit(r,rev,current))continue;
+       if((b.op==='act'||b.op==='preselect')&&expired.has(String(b.decisionId)))fail('本次布阵已超时。',409);
+       if(b.op==='state'||b.op==='tick')return resultFor(r);
+       continue;
+     }
+   }
    const waiting=r.game?.decision;
-   if(waiting&&r.timer&&current>=r.timer.expires&&r.seats[waiting.seat].kind==='human'){
+   if(waiting&&r.timer&&current>=r.timer.expires&&r.seats[waiting.seat].kind==='human'&&!r.seats[waiting.seat].trustee){
      const decision=getDecision(r.game!)!;
-     advance(r,waiting.seat,waiting.id,defaultOption(decision));
-     r.notice=r.seats[waiting.seat].name+' 思考时间已到，采用默认动作。';
+     const seat=r.seats[waiting.seat];
+     if(r.platformMatchId){
+       seat.timeoutCount=(seat.timeoutCount??0)+1;
+       seat.missedDecisions=(seat.missedDecisions??0)+1;
+       if(seat.missedDecisions>=2)seat.trustee=true;
+     }
+     advance(r,waiting.seat,waiting.id,defaultOption(decision),'timeout');
+     r.notice=seat.name+(seat.trustee?' 连续超时，已进入托管。':' 思考时间已到，采用默认动作。');
      if(!await commit(r,rev,current))continue;
      if(b.op==='act')fail('本次操作已超时，牌局已继续。',409);
      if(b.op==='state'||b.op==='tick')return resultFor(r);
@@ -140,6 +177,17 @@ export async function handleTable(db:Store,uid:string,b:Data,opts:Options) {
      return resultFor(r);
    }
    const d=r.game?getDecision(r.game):null;
+   if(r.platformMatchId && r.phase==='playing' && r.game && d && !r.paused && b.visible!==false
+       && (r.seats[d.seat].trustee || r.seats[d.seat].ai?.provider==='matchbot')){
+     // Some optional skills can cancel back to the same legal menu. Bound
+     // repeated choices across persisted decisions so an unattended turn ends.
+     const previous=r.autoTurn;
+     const actions=previous?.turn===r.game.turns && previous.seat===d.seat ? previous.actions+1 : 1;
+     r.autoTurn={turn:r.game.turns,seat:d.seat,actions};
+     advance(r,d.seat,d.id,actions>30?defaultOption(d):chooseHeuristicOption(r.game),r.seats[d.seat].trustee?'trustee':'bot');
+     if(!await commit(r,rev,current))continue;
+     return resultFor(r);
+   }
    if(r.phase!=="playing"||!r.game||!d||r.paused||b.visible===false||r.seats[d.seat]?.kind!=="model"){
      if(idleChange&&!await commit(r,rev,current))continue;
      return resultFor(r);
@@ -151,7 +199,13 @@ export async function handleTable(db:Store,uid:string,b:Data,opts:Options) {
    }
    if(r.lease&&r.lease.until>current)return resultFor(r);
    if(r.lease&&r.lease.decision===d.id){
-     r.notice=seat.name+" 的请求已超时，采用默认动作。";advance(r,d.seat,d.id,modelDefaultOption(r.game,d));
+     r.notice=seat.name+" 的请求已超时，采用默认动作。";advance(r,d.seat,d.id,modelDefaultOption(r.game,d),'timeout');
+     if(!await commit(r,rev,current))continue;return resultFor(r);
+   }
+   // A one-button acknowledgement still goes through the engine and replay journal.
+   // Batch windows can offer extra combinations beyond their ordinary option IDs.
+   if(d.options.length===1 && !cardBatch(r.game)){
+     advance(r,d.seat,d.id,d.options[0].id,'automatic');r.notice='';r.watch=current;
      if(!await commit(r,rev,current))continue;return resultFor(r);
    }
    if(!ai.cipher||ai.calls>=ai.limit){
@@ -161,10 +215,15 @@ export async function handleTable(db:Store,uid:string,b:Data,opts:Options) {
    const lease=crypto.randomUUID(),deadline=current+modelWaitMs(ai.effort,ai.provider);
    r.lease={id:lease,decision:d.id,deadline,until:deadline+15000};r.timer={id:d.id,expires:deadline};ai.calls++;r.watch=current;
    if(!await commit(r,rev,current))continue;
-   const archive=await db.history?.(r.code,r.game.memory?.archived??0,r.historyBase)??[];
-   const context=modelTable(r.game,d.seat,r.agentVision==='omniscient'&&pure(r),archive);
-   const multiCards=cardBatch(r.game)?.ui;
-   const result=await callModel(ai,opts.master,modelScope(r,d.seat),context,modelDecision(d,context,multiCards,pendingJudgment(r.game,d.seat)),r.retry===d.id,opts.request);
+   let result:ModelResult;
+   if(ai.provider==='localrl'){
+     result=await callLocalRL(ai,r.code,r.game,opts.localRLRequest??opts.request);
+   }else{
+     const archive=await db.history?.(r.code,r.game.memory?.archived??0,r.historyBase)??[];
+     const context=modelTable(r.game,d.seat,r.agentVision==='omniscient'&&pure(r),archive);
+     const multiCards=cardBatch(r.game)?.ui;
+     result=await callModel(ai,opts.master,modelScope(r,d.seat),context,modelDecision(d,context,multiCards,pendingJudgment(r.game,d.seat)),r.retry===d.id,opts.request);
+   }
    for(let tries=0;tries<15;tries++){
      const fresh=await db.load(roomCode,time());if(!fresh)fail("房间已过期。",410);
      const latest=fresh.room;

@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 from urllib.parse import urlparse
+from table_tools import open_tools, close_tools
 from playwright.sync_api import expect, sync_playwright
 
 
@@ -47,20 +48,25 @@ def main():
                         args.captures.mkdir(parents=True,exist_ok=True)
                         tray.screenshot(path=str(args.captures/f'{name}-{width}.png'))
 
+                center=page.get_by_role('region',name='桌面亮牌')
                 reset('revealJudge')
+                expect(center).to_contain_text('翻判定牌')
+                pause=center.get_by_role('button',name='暂停桌面亮牌')
+                pause.click()
+                expect(center.get_by_role('button',name='继续桌面亮牌')).to_have_attribute('aria-pressed','true')
+                open_tools(page,'亮牌')
                 expect(tray).to_have_attribute('data-reveal-seq','1')
                 expect(tray).to_contain_text('翻判定牌')
                 tile=tray.locator('.reveal-scroll .reveal-tile').first
-                animation='(e)=>getComputedStyle(e).animationName'
-                assert tile.evaluate(animation)=='none'
+                expect(tile).to_have_css('animation-name','none')
                 decision=request('state')['decision']
                 option=next(o for o in decision['options'] if o['id'].startswith('card:') and '桃' in o['label'])
                 request('act',decisionId=decision['id'],optionId=option['id'])
                 expect(tray).to_have_attribute('data-reveal-seq','2',timeout=8500)
                 expect(tray.get_by_text('新判定',exact=True)).to_be_visible()
-                assert tile.evaluate(animation)=='reveal-deal'
+                expect(tile).to_have_css('animation-name','reveal-deal')
                 page.emulate_media(reduced_motion='reduce')
-                assert tile.evaluate(animation)=='none'
+                expect(tile).to_have_css('animation-name','none')
                 page.emulate_media(reduced_motion='no-preference')
                 tray.get_by_role('button',name='暂停自动展示').click()
                 capture('改判')
@@ -69,17 +75,21 @@ def main():
                 tray.get_by_role('button',name='上一条亮牌').click()
                 expect(tray).to_contain_text('鬼才')
                 page.reload()
+                open_tools(page,'亮牌')
                 expect(tray).to_have_attribute('data-reveal-seq','3')
-                assert tile.evaluate(animation)=='none'
+                expect(tile).to_have_css('animation-name','none')
 
                 reset('revealHarvest')
                 card=page.locator('.personal-hand .hand-card.legal .printed-card').filter(has=page.get_by_text('五谷丰登',exact=True)).first
                 card.click()
                 choices=page.locator('.decision-options button:has(.harvest-choice)')
                 expect(choices).to_have_count(8)
+                expect(center.locator('[data-reveal-card]')).to_have_count(8,timeout=8500)
+                assert center.evaluate('e=>e.closest(".round-stage")!==null')
+                open_tools(page,'亮牌')
                 expect(tray.locator('[data-reveal-card]')).to_have_count(8,timeout=8500)
                 assert tray.evaluate('(e)=>e.getBoundingClientRect().right<=document.documentElement.clientWidth')
-                assert tray.evaluate('(e)=>e.closest(".round-board").querySelector(".round-stage").getBoundingClientRect().bottom<=e.getBoundingClientRect().top')
+                assert tray.evaluate('e=>!e.closest(".battle-console")')
                 capture('五谷')
                 # Claiming a card keeps the same DOM pool and the reader's horizontal position.
                 scroll=tray.locator('.reveal-scroll')
@@ -87,8 +97,10 @@ def main():
                 previous_scroll=scroll.evaluate('(e)=>e.scrollLeft')
                 tray.get_by_role('button',name='暂停自动展示').click()
                 count=len(posts)
+                close_tools(page)
                 with page.expect_response(lambda r:r.url.endswith('/api/table') and r.request.post_data_json.get('op')=='act'):
                     choices.first.click()
+                open_tools(page,'亮牌')
                 expect(tray.get_by_role('button',name='下一条亮牌')).to_be_enabled()
                 tray.get_by_role('button',name='下一条亮牌').click()
                 expect(tray.locator('.just-picked')).to_have_count(1)
@@ -101,6 +113,8 @@ def main():
                 request('act',decisionId=decision['id'],optionId='invoke')
                 assert request('state',-1)['game']['reveals']==[]
                 page.reload()
+                expect(center).to_have_count(0)
+                open_tools(page,'亮牌')
                 expect(tray).to_have_count(0)
                 assert not errors,errors
                 ctx.close()

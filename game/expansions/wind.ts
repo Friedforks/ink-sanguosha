@@ -26,7 +26,13 @@ export function windOptions(g:Game,seat:number):Option[] {
 
 export function windResponse(g:Game,t:Task):Option[] {
   if(!enabled(g,t.seat,'蛊惑') || !g.players[t.seat].hand.length) return []
-  const options=[opt('guhuo','蛊惑 · 声明'+t.name,{k:'windBluffCard',seat:t.seat,req:t})]
+  const options=[opt('guhuo','蛊惑 · 声明'+(t.name==='杀'?'普通杀':t.name),{k:'windBluffCard',seat:t.seat,req:t})]
+  if(t.name==='杀') {
+    for(const declared of ['火杀','雷杀']) {
+      if(g.cards.some(card=>card.name===declared))
+        options.push(opt('guhuo:'+declared,'蛊惑 · 声明'+declared,{k:'windBluffCard',seat:t.seat,req:t,declared}))
+    }
+  }
   if(t.name==='桃'&&t.dyingSeat===t.seat)
     options.push(opt('guhuo:酒','蛊惑 · 声明酒自救',{k:'windBluffCard',seat:t.seat,req:{...t,name:'酒'},retry:t}))
   return options
@@ -205,7 +211,7 @@ export function handleWind(g:Game,t:Task):boolean {
       ask(g,seat,'蛊惑 · 选择扣置的手牌',options,{skill:'蛊惑'});break
     }
     case 'windDeclare':
-      if(t.req)bluff(g,seat,t.id,t.req.name,{k:'payResponse',req:t.req,ids:[t.id],bluffHalberd:p.hand.length===1},t.retry||t.req)
+      if(t.req)bluff(g,seat,t.id,t.declared??t.req.name,{k:'payResponse',req:t.req,ids:[t.id],bluffDeclaration:t.declared??t.req.name,bluffHalberd:p.hand.length===1},t.retry||t.req)
       else {
         const names=[...new Set(g.cards.map(card=>card.name))].filter(name=>['基本','锦囊'].includes(cardMeta[name].type)&&playable(g,seat,name,[t.id]))
         ask(g,seat,'蛊惑 · 声明牌名',[...names.map(name=>opt('declare:'+name,name,{k:'cardSelect',from:seat,name,costs:[t.id],chosen:[],windBluff:true})),
@@ -215,8 +221,13 @@ export function handleWind(g:Game,t:Task):boolean {
       const [who,...rest]=t.askers as number[]
       if(who===undefined){
         const real=g.cards[t.id], truth=real.name===t.name, accepted=!t.doubters.length||truth&&real.suit==='红桃'
-        reveal(g,'show','蛊惑',[t.id],{seat,note:'声明'+t.name+' · '+(!t.doubters.length?'无人质疑，按声明使用':truth?'质疑失败':'质疑成功')})
-        log(g,'蛊惑揭牌为 '+label(g,t.id)+(t.doubters.length?(truth?'，质疑失败。':'，质疑成功。'):'，无人质疑。'))
+        let result='无人质疑，按声明结算'
+        if(t.doubters.length) {
+          if(!truth) result='质疑成功，假牌作废，质疑者各摸一张牌'
+          else result='质疑失败，质疑者各失去1点体力。'+(accepted?'红桃真牌生效':'真牌花色为'+real.suit+'，此牌作废')
+        }
+        reveal(g,'show','蛊惑',[t.id],{seat,note:'声明'+t.name+' · '+result})
+        log(g,'蛊惑揭牌为 '+label(g,t.id)+'，'+result+'。')
         const responses=(t.doubters as number[]).map(i=>truth?{k:'loseHp',to:i,n:1}:{k:'draw',seat:i,n:1})
         push(g,...responses,{...t,k:'windBluffResult',accepted});break
       }

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {handleTable,type Store} from "../server/table";
 import {endIfWon,makeRoom,project,type Room,type Data} from "../server/room";
 import {give,play,run as runRules,table as deal} from "../game/card-test-support";
+import {ask,opt} from "../game/shared";
 import {endpointURL,callModel,seal,seatKeyScope,unseal} from "../server/models";
 import {createServer} from "node:http";
 import {once} from "node:events";
@@ -15,6 +16,23 @@ class Memory implements Store {
  async insert(r:Room){if(this.entries.has(r.code))return false;this.entries.set(r.code,{room:structuredClone(r),rev:0});return true;}
  async save(r:Room,rev:number){if(this.entries.get(r.code)?.rev!==rev)return false;this.entries.set(r.code,{room:structuredClone(r),rev:rev+1});return true;}
 }
+test('唯一合法动作直接结算：并发轮询只推进一次，不访问模型或扣调用额度', async () => {
+ const db=new Memory(),room=makeRoom('FORCEX','host',{size:5},100)
+ const g=room.game=deal()
+ room.phase='playing'
+ room.seats[0]={kind:'model',owner:'host',name:'模型',ai:{provider:'deepseek',model:'fixture',
+   endpoint:'https://example.com',cipher:'unused',calls:1,limit:1}}
+ ask(g,0,'确认摸一张牌',[opt('ok','摸一张牌',{k:'draw',seat:0,n:1})])
+ await db.insert(room)
+ const tick=()=>handleTable(db,'host',{code:room.code,op:'tick'},{master,clock:()=>100,
+   request:async()=>{throw new Error('不应发送模型请求')}})
+ await Promise.all([tick(),tick()])
+ const saved=(await db.load(room.code))!.room
+ assert.equal(saved.paused,null)
+ assert.equal(saved.seats[0].ai!.calls,1)
+ assert.equal(saved.game!.players[0].hand.length,1)
+ assert.equal(saved.game!.memory!.rows.filter(row=>row[1]==='decision'&&row[2]==='确认摸一张牌').length,1)
+})
 async function finishFixture(db:Memory,code:string){
  const entry=(await db.load(code))!,g=entry.room.game!;
  g.winner='反贼胜利';g.decision=null;endIfWon(entry.room);

@@ -1,4 +1,4 @@
-"""Check expansion drafts, paper skill cards, hero insignias and accessibility on a running table."""
+"""Check expansion drafts, illustrated skill cards, static portraits and accessibility on a running table."""
 import argparse
 import os
 from pathlib import Path
@@ -19,7 +19,7 @@ def main(url):
         page.get_by_role("button",name="武将图鉴",exact=True).click()
         select=page.get_by_label("筛选武将版本")
         counts={"wind":10,"fire":10,"forest":10,"mountain":10,"shadow":10,"thunder":10,
-                "fame2011":11,"fame2011Jie":7,"fame2012":12,"breakthrough":21,"sp":2}
+                "fame2011":11,"fame2011Jie":7,"fame2012":12,"breakthrough":21,"sp":2,"kingdoms":60}
         for pack, count in counts.items():
             select.select_option(pack)
             expect(page.locator(".catalogue .general-card")).to_have_count(count)
@@ -35,7 +35,6 @@ def main(url):
             expect(dialog).to_contain_text("身份 · 界一将成名2011")
             expect(dialog.get_by_role("link",name="移动版身份场武将图鉴")).to_have_attribute(
                 "href","https://www.sanguosha.cn/index.php/pc/hero-detail-"+str(official)+".html")
-            dialog.locator("[data-hero-seal='"+name+"']").evaluate("img => img.decode()")
             if name=="界徐盛":
                 expect(dialog).to_contain_text("伤害加一")
             dialog.get_by_role("button",name="关闭",exact=True).click()
@@ -47,44 +46,25 @@ def main(url):
         select.select_option("standard")
         expect(page.locator(".general-card")).to_have_count(25)
         select.select_option("all")
-        expect(page.locator(".general-card")).to_have_count(25+sum(counts.values()))
-        select.select_option("kingdoms")
-        expect(page.locator(".catalogue .general-card")).to_have_count(60)
-        search=page.get_by_label("搜索武将或技能")
-        page.get_by_role("button",name="东吴",exact=True).click()
-        expect(page.locator(".catalogue .general-card")).to_have_count(15)
-        search.fill("度势")
-        expect(page.locator(".catalogue .general-card")).to_have_count(1)
-        page.get_by_role("button",name="查看国战陆逊的技能").click()
-        dialog=page.get_by_role("dialog")
-        expect(dialog.get_by_text("度势",exact=True)).to_be_visible()
-        expect(dialog).to_contain_text("1.5 阴阳鱼")
-        expect(dialog.get_by_role("link",name="游卡国战武将图鉴")).to_have_attribute("href","https://guozhan.sanguosha.com/prince_brand/")
-        dialog.get_by_role("button",name="关闭",exact=True).click()
-        page.get_by_role("button",name="全势力",exact=True).click()
-        search.fill("乐进")
-        page.get_by_role("button",name="查看国战乐进的技能").click()
-        expect(dialog.get_by_text("骁果",exact=True)).to_be_visible()
-        dialog.locator('[data-hero-seal="乐进"]').evaluate('img => img.decode()')
-        dialog.get_by_role("button",name="关闭",exact=True).click()
-        select.select_option("standard")
-        search.fill("陆逊")
-        page.get_by_role("button",name="查看陆逊的技能",exact=True).click()
-        expect(dialog.get_by_text("连营",exact=True)).to_be_visible()
-        expect(dialog.get_by_text("度势",exact=True)).to_have_count(0)
-        dialog.get_by_role("button",name="关闭",exact=True).click()
-        search.fill("")
-        select.select_option("thunder")
-        page.get_by_role('button',name='查看陆抗的技能').click()
+        expect(page.locator(".general-card")).to_have_count(138)
+        select.select_option("fame2011Jie")
+        page.get_by_role('button',name='查看界徐盛的技能').click()
         dialog=page.get_by_role('dialog')
-        expect(dialog.get_by_text('决堰',exact=True)).to_be_visible()
-        mark=dialog.locator('[data-hero-seal="陆抗"]')
-        mark.evaluate('img => img.decode()')
-        assert mark.evaluate('img => img.currentSrc.startsWith("data:image/svg+xml,") && img.naturalWidth > 0')
+        expect(dialog.get_by_text('破军',exact=True)).to_be_visible()
+        portrait=dialog.locator(".portrait")
+        expect(portrait).to_be_visible()
+        source,width=portrait.evaluate("""async el => {
+            const image=new Image();
+            image.src=getComputedStyle(el).backgroundImage.slice(4,-1).replace(/^"|"$/g,'');
+            await image.decode();
+            return [new URL(image.src).pathname,image.naturalWidth];
+        }""")
+        expected_stem="-".join(f"{ord(ch):x}" for ch in "徐盛")
+        assert source==f"/assets/heroes/{expected_stem}.webp" and width>=200,(source,width)
+        expect(dialog.locator("video")).to_have_count(0)
         dialog.get_by_role("button",name="关闭",exact=True).click()
         page.get_by_role("combobox",name="侧栏动画效果").select_option("reduce")
-        expect(page.locator('.reduce-motion')).to_be_attached()
-        expect(page.locator('.general-card [data-hero-seal="陆抗"]')).to_be_visible()
+        expect(page.locator('.portrait video')).to_have_count(0,timeout=7000)
         page.get_by_role("button",name="规则手册",exact=True).click()
         expect(page.get_by_role("button",name="卡牌",exact=True)).to_have_attribute("aria-pressed","true")
         cards=page.get_by_label("搜索卡牌或转化技能")
@@ -132,7 +112,6 @@ def main(url):
         page.get_by_role("button",name="创建房间",exact=True).click()
         modal=page.get_by_role("dialog")
         modal.locator("input[name=ruleset][value=expansion]").check()
-        expect(modal.get_by_label("扩展武将池").locator("option[value=expansion]")).to_be_attached()
         modal.get_by_label("扩展武将池").select_option("fame2011Jie")
         modal.get_by_label("模型记忆视角").select_option("omniscient")
         modal.locator('input[required]').first.fill("竹影")
@@ -148,7 +127,7 @@ def main(url):
         finally:
             page.request.post(url+'/api/table',data={'op':'close','code':r['code']})
         browser.close()
-    print('PASS 138 identity and 60 kingdom heroes, seven mobile limit-break sources, base and limit Xu Sheng, card-pack counts, decoded seals, reduced motion and room reconnection.')
+    print('138 identity generals, 60 Kingdoms generals, decoded static painting, reduced motion, four derived cards and a rejoined expansion room passed.')
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser();parser.add_argument('url');main(parser.parse_args().url.rstrip('/'))

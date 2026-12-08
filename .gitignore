@@ -36,6 +36,7 @@ yarn-error.log*
 # Checkout-local tool state
 /.wrangler/
 /.sites-runtime/
+/.ink-server/
 
 # Workspace scaffolding and publication archives
 /.agents/
@@ -45,12 +46,3 @@ yarn-error.log*
 
 # OS metadata
 .DS_Store
-
-# Local recordings, artwork and proprietary game packages
-/art/
-/public/assets/
-/public/audio/*.mp3
-/public/audio/*.wav
-/public/audio/*.ogg
-*.apk
-*.keystore

@@ -1,0 +1,238 @@
+{
+  "generator": "ImageGen",
+  "direction": "Create an original, production-quality vertical 2:3 trading-card illustration for a premium Three Kingdoms tabletop game. Late-Han Chinese gongbi linework with layered mineral-pigment washes and dramatic Ming woodcut composition. A tangible painted work with hand-inked contours, confident brush strokes, antique ivory paper grain, rich blacks and vivid accents. One bold readable central subject, expressive silhouette, luminous ink-wash environment. Full bleed painting; main subject fits within the central 75% for cropping. No lettering, calligraphy, seals, numbers, pips, border, card UI, or modern objects.",
+  "paintings": [
+    {
+      "name": "杀",
+      "file": "strike",
+      "subject": "A red-sashed armoured swordsman in a dramatic sweeping overhead strike, dynamic vermilion crescent brushstroke across an ink-dark field."
+    },
+    {
+      "name": "闪",
+      "file": "evade",
+      "subject": "A swift young Han warrior leaning backward, the edge of a passing blade and a long sea-green robe tracing a graceful evasive arc."
+    },
+    {
+      "name": "桃",
+      "file": "peach",
+      "subject": "Three luminous ripe red and ivory peaches with green leaves on a dark twisting branch, spring mist, life-giving pink glow."
+    },
+    {
+      "name": "决斗",
+      "file": "duel",
+      "subject": "Two Chinese generals, one in faded crimson and one in midnight teal, crossing straight swords in a courtyard, blades meet at focal point."
+    },
+    {
+      "name": "过河拆桥",
+      "file": "broken-bridge",
+      "subject": "A severed timber bridge over a foaming blue river gorge, broken ropes and a retreating banner, ochre cliffs."
+    },
+    {
+      "name": "顺手牵羊",
+      "file": "lead-the-ram",
+      "subject": "A clever traveller quietly leading a white ram along a walled market avenue, the red lead ribbon arcs to the animal."
+    },
+    {
+      "name": "无中生有",
+      "file": "conjure",
+      "subject": "A blue-robed strategist unrolling an empty silk scroll, a flock of brilliant gold paper birds materializes above his palm."
+    },
+    {
+      "name": "借刀杀人",
+      "file": "borrowed-blade",
+      "subject": "A shadowed strategist discreetly offers the hilt of a gleaming dao to an armoured general before a red silk screen."
+    },
+    {
+      "name": "南蛮入侵",
+      "file": "southern-host",
+      "subject": "A massive armoured grey war elephant and red-bannered southern warriors emerging from humid mountain mist, low-angle visual impact."
+    },
+    {
+      "name": "万箭齐发",
+      "file": "arrow-volley",
+      "subject": "Dense diagonal silhouettes of feathered arrows crossing a honey-gold sky above distant army standards, forest-green ridge."
+    },
+    {
+      "name": "桃园结义",
+      "file": "peach-oath",
+      "subject": "Three Han-era brothers in green, gold and crimson raise bronze cups beneath blossoming peach trees, warm ceremonial light."
+    },
+    {
+      "name": "五谷丰登",
+      "file": "five-grains",
+      "subject": "A golden harvest with five abundant cereal heads, woven baskets of grain and distant terraced fields."
+    },
+    {
+      "name": "无懈可击",
+      "file": "perfect-counter",
+      "subject": "An elegant strategist calmly raises a lacquered war fan against a breaking vermilion arc; the fan turns the oncoming force into ink droplets."
+    },
+    {
+      "name": "乐不思蜀",
+      "file": "palace-feast",
+      "subject": "A distracted young noble listens to pipa players at an opulent lantern-lit palace banquet, sweeping silk and amber light."
+    },
+    {
+      "name": "闪电",
+      "file": "lightning",
+      "subject": "A brilliant jagged fork of white-gold lightning over a dark river fortress, windswept indigo storm clouds."
+    },
+    {
+      "name": "诸葛连弩",
+      "file": "repeating-crossbow",
+      "subject": "A wooden Chinese repeating crossbow with a conspicuous rectangular box magazine and lever, diagonal museum-style hero portrait on teal silk."
+    },
+    {
+      "name": "雌雄双股剑",
+      "file": "paired-swords",
+      "subject": "A matched pair of elegant Han straight swords, one longer and one shorter, crossing in a shallow V, rosewood handles and burgundy tassels."
+    },
+    {
+      "name": "青釭剑",
+      "file": "azure-sword",
+      "subject": "One celebrated long straight steel jian with sharply defined double edges and an azure sheen, bronze guard, hairline teal light cutting across swirling mist."
+    },
+    {
+      "name": "青龙偃月刀",
+      "file": "green-dragon",
+      "subject": "A single splendid guandao, broad crescent blade engraved with a Chinese dragon attached to a long jade-green pole, flowing crimson tassel."
+    },
+    {
+      "name": "丈八蛇矛",
+      "file": "serpent-spear",
+      "subject": "A coiling serpentine spear blade at the head of an imposing long black shaft, red horsehair and sinuous silver highlights."
+    },
+    {
+      "name": "贯石斧",
+      "file": "stone-axe",
+      "subject": "A heavy bronze battle axe resting against a cracked boulder, cast cloud engravings on the axe head, ochre and charcoal palette."
+    },
+    {
+      "name": "方天画戟",
+      "file": "crescent-halberd",
+      "subject": "A great Chinese halberd with central spear point and two symmetrical crescent side blades, cinnabar tassel, majestic silhouette."
+    },
+    {
+      "name": "麒麟弓",
+      "file": "qilin-bow",
+      "subject": "A luxurious Chinese recurved bow decorated with a carved golden qilin, taut string and a single jade-fletched arrow on bronze-green silk."
+    },
+    {
+      "name": "寒冰剑",
+      "file": "frost-sword",
+      "subject": "A long straight jian rimed with frost crystals, ice-blue silk tassel, winter mist and subtle snow, blade luminous against an indigo background."
+    },
+    {
+      "name": "八卦阵",
+      "file": "eight-trigrams",
+      "subject": "High angle view of an octagonal Chinese defensive formation made of ancient standing stones amid rolling teal mist, sunlit central spiral."
+    },
+    {
+      "name": "仁王盾",
+      "file": "guardian-shield",
+      "subject": "A large dark lacquer and bronze shield with fierce raised guardian-lion mask, embossed metal and rivets caught in amber rim light."
+    },
+    {
+      "name": "的卢",
+      "file": "dilu",
+      "subject": "A powerful ivory-white dappled horse with a bright forehead star and teal bridle leaping a blue stream, reeds bending."
+    },
+    {
+      "name": "绝影",
+      "file": "shadow-runner",
+      "subject": "A black stallion running close to the ground through a midnight bamboo forest, indigo light silhouettes its mane."
+    },
+    {
+      "name": "爪黄飞电",
+      "file": "golden-hooves",
+      "subject": "A bright palomino stallion with golden hooves and flowing ivory mane, leaping across a sunlit ochre ridge."
+    },
+    {
+      "name": "赤兔",
+      "file": "red-hare",
+      "subject": "A magnificent fiery chestnut warhorse rearing, red mane and emerald tack, windblown silk standard in a vermilion dusk."
+    },
+    {
+      "name": "大宛",
+      "file": "dayuan",
+      "subject": "An athletic bay Central Asian warhorse in profile, turquoise and brass nomadic saddle, distant ochre desert cliffs."
+    },
+    {
+      "name": "紫骍",
+      "file": "zixing",
+      "subject": "A deep plum-brown warhorse with violet-black mane and cinnabar reins cantering through silver grasses in a purple twilight."
+    },
+    {
+      "name": "火杀",
+      "file": "flame-strike-v2",
+      "subject": "A suspended Han ring-pommel dao in a sweeping vermilion and molten-gold flame arc rising from lower left to upper right. The weapon alone fills the frame; no figures, hands or armour.",
+      "prompt": "A collectible tabletop fantasy card ILLUSTRATION, vertical portrait 2:3, no writing, absolutely ZERO people anywhere. A solitary ancient Chinese bronze-backed ring pommel dao sword, floating in air, unsupported, completely visible. One dramatic, thick curved saber blade sweeps up diagonally from lower left toward upper right. Broad curved ribbons of luminous vermilion, orange and hot yellow-gold flames lick the edge and continue in a huge crescent. Ash-black volcanic brushwork and parchment negative space, flicks of cinnabar and smoky ink; controlled warm fire palette; strong read as a single flaming sword at thumbnail size. Rich Chinese handpainted mineral pigment; dry expressive brushwork and fibrous xuan paper grain, Three Kingdoms historical fantasy. Entire focus on the single large sword and flames. Blade around center in middle 65% of portrait, easily recognizable even in a square center crop. NO warrior, NO human, NO person remotely or close, NO figure in smoke, NO face, NO hands or arms, NO silhouette of a person, NO armor, NO creatures, NO other objects, nothing holding the sword, no blood. No calligraphy, characters, numbers, UI, seal, label or frame. Beautiful polished original art, not a photo."
+    },
+    {
+      "name": "雷杀",
+      "file": "thunder-strike-v2",
+      "subject": "A suspended straight Han jian and branching blue-white lightning strike stone along a descending diagonal. The weapon alone fills the frame; no figures, hands or armour.",
+      "prompt": "A collectible tabletop fantasy card ILLUSTRATION, vertical portrait 2:3. Depict ONE unheld floating Chinese Han jian sword of cold dark blue iron with a small bronze diamond guard, dynamic straight blade pointing down from the upper left to lower right, crackling with brilliant electric blue-white branching lightning. One bold white angular lightning bolt runs along the center line of the steel and strikes a dark broken rock below, creating an unmistakable sharp zigzag, with a few thin secondary forks. The entire scene contains only the weapon, storm energy, inks and rock. A charcoal indigo storm-wash background, chipped mineral azurite and quiet silver parchment sky around the main zigzag. A single strong diagonal and a broad graphic silhouette readable at 72px; focal blade in central 65% width and height for square crop. Traditional Chinese tabletop painting, expressive dry-brush ink, tangible xuan paper and opaque hand-ground mineral pigments. Absolutely NO person of any size, NO armor, no hand, no arm, no head or face, no reflection or silhouette of a warrior, NO animals or dragons. The sword levitates all by itself. No warm colors or fire, no text, no characters, no numbers, frame, UI, seal or watermark. Portrait 2:3, edge to edge art."
+    },
+    {
+      "name": "古锭刀",
+      "file": "ancient-saber"
+    },
+    {
+      "name": "朱雀羽扇",
+      "file": "vermilion-fan"
+    },
+    {
+      "name": "藤甲",
+      "file": "rattan-armor"
+    },
+    {
+      "name": "白银狮子",
+      "file": "silver-lion"
+    },
+    {
+      "name": "骅骝",
+      "file": "hualiu"
+    },
+    {
+      "name": "无懈可击·国",
+      "file": "kingdom-counter"
+    },
+    {
+      "name": "以逸待劳",
+      "file": "rested-troops"
+    },
+    {
+      "name": "知己知彼",
+      "file": "know-the-enemy"
+    },
+    {
+      "name": "远交近攻",
+      "file": "distant-alliance"
+    },
+    {
+      "name": "吴六剑",
+      "file": "six-wu-blades"
+    },
+    {
+      "name": "三尖两刃刀",
+      "file": "three-point-blade"
+    },
+    {
+      "name": "火攻",
+      "file": "fire-attack"
+    },
+    {
+      "name": "酒",
+      "file": "wine"
+    },
+    {
+      "name": "兵粮寸断",
+      "file": "cut-supply"
+    },
+    {
+      "name": "铁索连环",
+      "file": "iron-chain"
+    }
+  ]
+}

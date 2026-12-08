@@ -46,9 +46,19 @@ export function bindKingdomDeclaration(g:Game,seat:number,name:string,accept:(o:
 
 export function startKingdomDraft(g:Game) {
   // The classic online draft gives each seat four private candidates, including a legal pair.
-  const pool=shuffled(g,kingdomHeroes)
+  const pool=shuffled(g,kingdomHeroes.filter(h=>!g.seasonPool?.heroes.includes(h.name)))
+  const pairs:typeof pool[]=[]
+  if(g.seasonPool?.heroes.length){
+    // Reserve a legal pair for every seat before dealing filler candidates.
+    for(let i=0;i<g.players.length;i++){
+      const index=pool.findIndex(a=>pool.some(b=>isKingdomPair(a.name,b.name)))
+      const a=pool.splice(index,1)[0],b=pool.splice(pool.findIndex(b=>isKingdomPair(a.name,b.name)),1)[0]
+      pairs.push([a,b])
+    }
+  }
   for(const player of g.players) {
-    const hand=pool.splice(0,4)
+    const pair=pairs.shift()
+    const hand=pair?shuffled(g,[...pair,...pool.splice(0,2)]):pool.splice(0,4)
     if(!hand.some(a=>hand.some(b=>isKingdomPair(a.name,b.name)))) {
       const ix=pool.findIndex(h=>hand.slice(0,3).some(a=>isKingdomPair(a.name,h.name)))
       if(ix<0)throw new Error('国战选将池中缺少可配对的武将')

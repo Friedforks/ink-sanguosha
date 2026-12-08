@@ -6,6 +6,10 @@ import { table, give, run, pick } from '../game/card-test-support'
 import { describeCard, journal } from '../game/match-memory'
 import { log, emit } from '../game/shared'
 import { modelTable } from '../server/model-context'
+import { compactHistory } from '../server/model-history'
+import { compactModelTurn } from '../server/model-decision'
+import { modelReference } from '../server/model-rulebook'
+import { getDecision } from '../game/engine'
 import { d1Store } from '../server/table'
 import { change, makeRoom, project } from '../server/room'
 
@@ -87,6 +91,45 @@ test('旧存档明示可恢复记录的边界，并从本次起继续记录', ()
     h.timeline.map((r) => r[2]),
     ['旧房保留下来的末条', '接续后的首条'],
   )
+})
+
+test('压缩保留归档和新增事件的稳定前缀，包括零号席、铁索顺序和所有私看细节', () => {
+  const {g} = fixture()
+  const rows = journal(g).rows
+  rows.push([-1,'event',{type:'damage',from:0,to:1,nature:'thunder',amount:2,chainOrigin:0,label:'铁索传导'}])
+  rows.push([-1,'reveal','判定','第一次改判',['闪♣2']])
+  rows.push([0,'look',['郭嘉'],'知己知彼',{seat:3,slot:'deputy'}])
+  const before = compactHistory(modelTable(g,0,false).history.timeline)
+  assert.deepEqual(before.slice(-3), [
+    ['damage','铁索传导',0,1,undefined,undefined,{nature:'thunder',amount:2,chainOrigin:0}],
+    ['reveal','判定','第一次改判',['闪♣2']],
+    [0,'look',['郭嘉'],'知己知彼',{seat:3,slot:'deputy'}],
+  ])
+  const archived = rows.splice(0)
+  log(g,'下一轮')
+  const after = compactHistory(modelTable(g,0,false,archived).history.timeline)
+  assert.deepEqual(after.slice(0,-1),before)
+  assert.equal(after.at(-1),'下一轮')
+  assert.ok(!JSON.stringify(compactHistory(modelTable(g,2,false,archived).history.timeline)).includes('郭嘉'))
+})
+
+test('选择牌的引用只指向本请求可见的同一牌面，批量要求和未收录的技能牌文保留', () => {
+  const g=table()
+  g.players[0].hero='刘备'
+  const id=give(g,0,'闪')
+  run(g,{k:'play',seat:0})
+  const board=modelTable(g,0,false), d=getDecision(g)!
+  const hand=g.cards[id]
+  const card={...hand,zone:'手牌' as const,group:'赠牌'}
+  const unseen={...hand,id:10000,zone:'星' as const}
+  const batch={min:1,max:2,label:'交给',cards:[card,unseen],equalGroups:['赠牌','星'] as [string,string]}
+  const ref=modelReference(board,d)
+  const output=compactModelTurn(board,{...d,multiCards:batch},ref)
+  assert.deepEqual(output.table.players[0].hand,[[id,hand.name,hand.suit,hand.rank]])
+  assert.deepEqual(output.decision.multiCards,{...batch,cards:[{id,zone:'手牌',group:'赠牌'},unseen]})
+  assert.ok(!('description' in output.table.players[0].skills[0]))
+  const otherBook={...ref,skillRef:()=>undefined}
+  assert.deepEqual(compactModelTurn(board,d,otherBook).table.players[0].skills,board.players[0].skills)
 })
 test('真实SQLite分段、旧版本竞争、读取及过期清理与房间事务一致', async () => {
   const sql = new DatabaseSync(':memory:')

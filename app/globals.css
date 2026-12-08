@@ -19,38 +19,61 @@
 }
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-  --card: #ffffff;
-  --card-foreground: #171717;
-  --popover: #ffffff;
-  --popover-foreground: #171717;
-  --primary: #171717;
-  --primary-foreground: #fafafa;
-  --secondary: #f5f5f5;
-  --secondary-foreground: #171717;
-  --muted: #f5f5f5;
-  --muted-foreground: #737373;
-  --accent: #f5f5f5;
-  --accent-foreground: #171717;
-  --destructive: #e7000b;
-  --border: #e5e5e5;
-  --input: #e5e5e5;
-  --ring: #a1a1a1;
-  --chart-1: #f54900;
-  --chart-2: #009689;
-  --chart-3: #104e64;
-  --chart-4: #ffb900;
-  --chart-5: #fe9a00;
-  --radius: 0.625rem;
-  --sidebar: #fafafa;
-  --sidebar-foreground: #171717;
-  --sidebar-primary: #171717;
-  --sidebar-primary-foreground: #fafafa;
-  --sidebar-accent: #f5f5f5;
-  --sidebar-accent-foreground: #171717;
-  --sidebar-border: #e5e5e5;
-  --sidebar-ring: #a1a1a1;
+  --mo-paper: #f5f0e4;
+  --mo-paper-bright: #fffbef;
+  --mo-paper-shadow: #d8ccae;
+  --mo-ink: #20352e;
+  --mo-ink-deep: #11251f;
+  --mo-felt: #28483b;
+  --mo-gold: #d6b578;
+  --mo-bronze: #886b42;
+  --mo-seal: #a83e2c;
+  --mo-wei: #467293;
+  --mo-shu: #a54836;
+  --mo-wu: #527a58;
+  --mo-qun: #826551;
+  --mo-shen: #976b25;
+  --mo-fire: #ef9061;
+  --mo-thunder: #bba6f0;
+  --mo-heal: #72c5a2;
+  --mo-bg-layer: 5;
+  --mo-hud-layer: 25;
+  --mo-vfx-layer: 40;
+  --mo-drawer-layer: 65;
+  --mo-serif: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', STSong, SimSun, Georgia, serif;
+  --mo-sans: 'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif;
+  --background: var(--mo-paper);
+  --foreground: var(--mo-ink);
+  --card: var(--mo-paper-bright);
+  --card-foreground: var(--mo-ink);
+  --popover: var(--mo-paper-bright);
+  --popover-foreground: var(--mo-ink);
+  --primary: var(--mo-seal);
+  --primary-foreground: var(--mo-paper-bright);
+  --secondary: #ebe6d8;
+  --secondary-foreground: var(--mo-ink);
+  --muted: #60695f;
+  --muted-foreground: #5b695f;
+  --accent: var(--mo-gold);
+  --accent-foreground: var(--mo-ink-deep);
+  --destructive: var(--mo-seal);
+  --border: var(--mo-paper-shadow);
+  --input: var(--border);
+  --ring: var(--mo-bronze);
+  --chart-1: var(--mo-shu);
+  --chart-2: var(--mo-wu);
+  --chart-3: var(--mo-wei);
+  --chart-4: var(--mo-qun);
+  --chart-5: var(--mo-shen);
+  --radius: .5rem;
+  --sidebar: var(--mo-ink-deep);
+  --sidebar-foreground: var(--mo-paper);
+  --sidebar-primary: var(--mo-gold);
+  --sidebar-primary-foreground: var(--mo-ink-deep);
+  --sidebar-accent: var(--mo-felt);
+  --sidebar-accent-foreground: var(--mo-paper-bright);
+  --sidebar-border: var(--mo-bronze);
+  --sidebar-ring: var(--mo-gold);
 }
 
 @theme inline {
@@ -89,49 +112,13 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --font-sans: Arial, Helvetica, sans-serif;
+  --font-sans: var(--mo-sans);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
     "Liberation Mono", "Courier New", monospace;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-    --card: #171717;
-    --card-foreground: #ededed;
-    --popover: #171717;
-    --popover-foreground: #ededed;
-    --primary: #ededed;
-    --primary-foreground: #171717;
-    --secondary: #262626;
-    --secondary-foreground: #ededed;
-    --muted: #262626;
-    --muted-foreground: #a1a1a1;
-    --accent: #262626;
-    --accent-foreground: #ededed;
-    --destructive: #ff6467;
-    --border: #ffffff1a;
-    --input: #ffffff26;
-    --ring: #737373;
-    --chart-1: #8e51ff;
-    --chart-2: #00bc7d;
-    --chart-3: #fe9a00;
-    --chart-4: #ad46ff;
-    --chart-5: #ff2056;
-    --sidebar: #171717;
-    --sidebar-foreground: #ededed;
-    --sidebar-primary: #8e51ff;
-    --sidebar-primary-foreground: #ededed;
-    --sidebar-accent: #262626;
-    --sidebar-accent-foreground: #ededed;
-    --sidebar-border: #ffffff1a;
-    --sidebar-ring: #737373;
-  }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--mo-sans);
 }

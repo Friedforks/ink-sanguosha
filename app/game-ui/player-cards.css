@@ -236,6 +236,35 @@
 .card-choices button:hover:enabled {
   background: #e4d6b7;
 }
+.ink-app .hand-use-sheet {
+  position: fixed;
+  z-index: 101;
+  inset: 0;
+  margin: auto;
+  width: min(340px, calc(100vw - 24px));
+  height: fit-content;
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: 16px;
+  color: var(--ink);
+  background: var(--warm-sheet, #f7f2e6);
+  border: 1px solid #a48c60;
+  border-radius: 8px;
+  box-shadow: 0 12px 40px #0b221d55;
+}
+.hand-use-sheet header {display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px}
+.hand-use-sheet h2 {margin:0;font:700 22px/1.25 var(--serif)}
+.hand-use-sheet header small, .hand-use-list small {color:#565e50;font:400 13px/1.4 var(--sans)}
+.hand-use-sheet header button {display:grid;place-items:center;min-width:32px;min-height:32px;color:inherit;background:transparent;border:0;border-radius:50%}
+.hand-use-list {display:grid;gap:7px}
+.hand-use-list button {
+  display:flex;align-items:center;gap:12px;text-align:left;min-height:48px;padding:9px 12px;
+  background:#fffaf0;border:1px solid #c5b795;border-radius:5px;color:#30483c;
+}
+.hand-use-list button:hover:enabled, .hand-use-list button:focus-visible {background:#e6ecdf;border-color:#617d65}
+.hand-use-list button > svg {flex:none}
+.hand-use-list button span {display:grid;gap:2px}
+.hand-use-list strong {font:700 16px/1.35 var(--serif)}
 .spectator-panel {
   display: flex;
   align-items: flex-start;

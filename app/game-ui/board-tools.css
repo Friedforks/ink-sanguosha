@@ -1,0 +1,206 @@
+/* The trigger is part of the table, while the panel opens in the browser's top layer. */
+.ink-app .round-board .board-tools-trigger {
+  position: absolute;
+  z-index: 26;
+  inset: 10px max(12px, env(safe-area-inset-right)) auto auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 9px;
+  color: #e7dab9;
+  background: #1c332af2;
+  border: 1px solid #8f805a;
+  border-radius: 5px;
+  box-shadow: 0 2px 7px #0f211b40;
+  font: 550 12px/1.2 var(--sans);
+}
+.hud-tools-slot { display: inline-flex; flex: none; }
+.hud-tools-slot:empty { display: none; }
+.battle-hud .board-tools-trigger span { font-size: 12px; }
+@media (max-width: 850px) {
+  .battle-hud .board-tools-trigger span { display: none; }
+}
+@media (max-width: 420px) {
+  .battle-hud:has(.hud-tools-slot:not(:empty)) .hud-counters { display: none; }
+}
+.board-tools-trigger:hover, .board-tools-trigger:focus-visible { color: #fff3d2; border-color: #d9bc7b; }
+.ink-app .board-tools-panel {
+  position: fixed;
+  inset: var(--board-tools-top,96px) max(var(--board-tools-right,12px), env(safe-area-inset-right)) auto auto;
+  margin: 0;
+  padding: 0;
+  width: min(372px, calc(100vw - 24px));
+  max-height: calc(100dvh - var(--board-tools-top,96px) - 12px - env(safe-area-inset-bottom));
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: #283b31;
+  background: #faf6eb;
+  border: 1px solid #b2a388;
+  border-radius: 10px;
+  box-shadow: 0 12px 36px #0f211c54;
+  font: 14px/1.5 var(--sans);
+}
+.board-tools-panel::backdrop { background: transparent; }
+.board-tools-panel :is(header, .drawer-head) {
+  padding: 12px 16px 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.board-tools-panel h2 { margin: 0; font: 700 21px/1.25 var(--serif); }
+.board-tools-panel :is(header, .drawer-head) > button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  color: #465549;
+  background: #ebe8d9;
+}
+.board-tools-nav {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+  margin: 0 14px;
+  padding: 3px;
+  border-radius: 6px;
+  background: #e9e6d7;
+}
+.board-tools-nav button { padding: 6px 4px; border: 0; border-radius: 4px; background: transparent; color: #485248; font: 600 13px/1.3 var(--sans); }
+.board-tools-nav [aria-pressed="true"] { color: #fff2ce; background: #304f40; }
+.board-tools-body { padding: 12px 15px 15px; }
+.board-tools-body > [hidden] { display: none; }
+.board-tools-empty, .board-viewpoint p { color: #61705f; margin: 6px 0; font-size: 13px; }
+.board-viewpoint h3 { font: 650 15px var(--serif); }
+.board-tools-panel .board-player-link {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  margin: 0;
+  padding: 7px 8px;
+  text-align: left;
+  background: #f0ecdF;
+  border: 1px solid #d3ccb8;
+  border-radius: 4px;
+  color: #364e40;
+}
+.board-player-link svg:last-child { margin-left: auto; }
+.board-tools-panel .table-card-shelf { color: #2b4436; margin: 8px 0 0; padding: 7px 0 0; }
+.board-tools-panel .table-card-shelf h3 { font-size: 13px; color: #606852; }
+.board-tools-panel .table-card-row > b, .board-tools-panel .table-card-row > b span { color: #3b4e40; }
+.board-tools-panel .table-playback { display: grid; gap: 11px; padding: 2px 0; color: #394e40; font-size: 13px; }
+.board-tools-panel .table-playback label { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.board-tools-panel .table-playback :is(button,select) { background: #f9f6ed; color: #304a3a; border-color: #b3b39c; }
+.board-tools-panel .table-playback .motion-preference--table { display: grid; }
+.board-tools-panel .table-playback .motion-source { color: #635d50; }
+.board-tools-panel .emote-bar { color: #374e3a; padding: 0; }
+.board-tools-panel .emote-record { color: #625a43; }
+.board-tools-panel .reveal-tray {
+  margin: 0;
+  padding: 9px;
+  border: 1px solid #728269;
+  border-radius: 7px;
+  background: #283d30;
+}
+.board-tools-panel :is(button,select):focus-visible, .board-tools-trigger:focus-visible {
+  outline: 2px solid #b4813d;
+  outline-offset: 1px;
+}
+.battle-hud .battle-log-drawer .log-live-captions {
+  position: static;
+  bottom: auto;
+  right: auto;
+  max-width: none;
+  visibility: visible;
+  pointer-events: auto;
+  margin: 9px 12px 0;
+  padding: 0 0 6px;
+  color: #5a6757;
+  border-bottom: 1px solid #dcd4c2;
+  text-align: left;
+  font-size: 12px;
+}
+.battle-hud .battle-log-drawer .log-live-captions p {
+  white-space: normal;
+  text-shadow: none;
+  font-size: 12px;
+  line-height: 1.55;
+  opacity: 1;
+}
+.log-live-captions summary { cursor: pointer; }
+
+/* A reveal temporarily occupies the existing central stage, never another ribbon below the table. */
+.round-stage:not([data-picking]) .center-play-stage:has(> [data-reveal-surface="center"]) > :not([data-reveal-surface="center"]) { display: none; }
+.round-stage[data-picking] .reveal-tray[data-reveal-surface="center"] { display: none; }
+.table-center .reveal-tray[data-reveal-surface="center"] {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 5px 8px 4px;
+  border: 1px solid #9c8c60;
+  border-radius: 8px;
+  background: linear-gradient(155deg,#304b3ef5,#192f26f5);
+  box-shadow: 0 3px 14px #0a191e50;
+  text-align: left;
+}
+.table-center .reveal-top { flex-wrap: nowrap; column-gap: 5px; margin: 0; }
+.table-center .reveal-heading { min-width: 0; gap: 3px 5px; }
+.table-center .reveal-heading strong { font: 650 clamp(12px,1.6cqh,16px)/1.25 var(--serif); }
+.table-center .reveal-stamp { padding: 1px 3px; font-size: 10px; }
+.table-center .reveal-seat { font-size: 11px; }
+.table-center .reveal-hold {
+  flex: none;
+  display: grid;
+  place-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid #8f8667;
+  border-radius: 50%;
+  background: #233d31;
+  color: #efdfb5;
+  pointer-events: auto;
+  font: 700 11px var(--sans);
+}
+.table-center .reveal-hold[aria-pressed="true"] { color: #2e4436; background: #e3cc98; }
+.table-center .reveal-scroll { max-width: 100%; gap: 3px; padding: 4px 1px 2px; }
+.table-center .reveal-scroll[tabindex] { pointer-events: auto; }
+.table-center .reveal-scroll .reveal-tile {
+  height: clamp(48px,10cqh,83px);
+  min-height: 0;
+  width: auto;
+  aspect-ratio: .72;
+  padding: 2px;
+  border-radius: 3px;
+}
+.table-center .reveal-scroll .reveal-tile b, .table-center .reveal-scroll .reveal-tile small { font-size: clamp(9px,1.65cqh,13px); line-height: 1.08; }
+.table-center .reveal-scroll .reveal-tile small { padding: 1px 2px; }
+.table-center .reveal-scroll .reveal-caption, .table-center .reveal-note { font-size: clamp(9px,1.5cqh,12px); line-height: 1.18; }
+.table-center .reveal-caption { white-space: normal; }
+
+@media (max-width: 580px), (orientation: landscape) and (max-height:520px) {
+  .ink-app .round-board .board-tools-trigger { inset: 5px 5px auto auto; padding: 3px 6px; min-height: 26px; gap: 4px; font-size: 11px; }
+  .ink-app .board-tools-panel { inset: var(--board-tools-top,79px) max(var(--board-tools-right,5px), env(safe-area-inset-right)) auto auto; width: min(350px,calc(100vw - 10px)); max-height: calc(100dvh - var(--board-tools-top,79px) - 5px - env(safe-area-inset-bottom)); }
+  .table-center .reveal-tray[data-reveal-surface="center"] { padding: 3px; border-radius: 5px; }
+  .table-center .reveal-heading .reveal-seat { display: none; }
+  .table-center .reveal-hold { width: 22px; height: 22px; }
+}
+@container (max-height: 260px) {
+  .table-center .reveal-heading strong { font-size: 11px; }
+  .table-center .reveal-scroll .reveal-tile { height: 36px; aspect-ratio: 1; }
+  .table-center .reveal-scroll { padding: 1px; }
+  .table-center .reveal-note { line-height: 1; }
+}
+
+/* On a short landscape board the two middle seats extend into the vertical
+   centerline. Use the open space between them and the right-hand seats. */
+@container (min-width: 500px) and (max-height: 225px) {
+  .round-stage:not([data-picking]) .center-play-stage:has(> [data-reveal-surface="center"]) {
+    left: 63%;
+    width: 17%;
+    max-width: 140px;
+  }
+}

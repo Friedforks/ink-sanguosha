@@ -82,7 +82,7 @@ def verify(browser, url, fixture, width):
     page.get_by_role("button", name="本地配乐").click()
     expect(music).to_have_attribute("data-score-source", "local")
     expect(music.locator("iframe")).to_have_count(0)
-    expect(music).to_have_attribute("data-audio-state", "empty", timeout=15000)
+    expect(music).to_have_attribute("data-audio-state", "playing", timeout=15000)
     expect(page.get_by_role("slider", name="背景音乐音量")).to_be_visible()
     page.reload()
     open_panel()

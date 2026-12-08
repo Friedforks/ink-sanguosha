@@ -35,14 +35,17 @@ def measure(browser, origin, fixture, width, height, slowdown):
         page.on("response", collect)
         page.goto(origin, wait_until="networkidle")
         lobby_size = sum(len(gzip.compress(response.body(), mtime=0)) for response in scripts.values())
+        assert not any(any(chunk in url for chunk in ("PixiEngineHost-", "WebGLRenderer-", "CombatDirector-")) for url in scripts), list(scripts)
         page.remove_listener("response", collect)
         page.route("**/api/table", lambda route: route.fulfill(json={"room":request(
             **{**route.request.post_data_json,"seat":-1})}))
         page.goto(origin + "/?room=TARGET")
         expect(page.locator(".round-seat")).to_have_count(8)
+        expect(page.locator(".round-stage")).to_have_attribute("data-pixi-state","ready",timeout=20000)
         page.wait_for_timeout(1100)
         page.evaluate("""() => {
-          const bench = window.frameBench = {frames:[], videos:0, peak:0};
+          const bench = window.frameBench = {frames:[], videos:0, peak:0, pulses:0};
+          document.addEventListener('ink:chain-pulse',()=>bench.pulses++);
           let previous = 0;
           function sample(t) {
             if (previous) bench.frames.push(t-previous);
@@ -62,7 +65,8 @@ def measure(browser, origin, fixture, width, height, slowdown):
         page.wait_for_timeout(5500)
         values = page.evaluate("() => {cancelAnimationFrame(frameBench.raf);return frameBench}")
         frames = sorted(values["frames"])
-        assert len(frames) > 30
+        assert len(frames) > 30 and values["pulses"] >= 2, values["pulses"]
+        assert values["videos"] == values["peak"] == 0
         return dict(viewport=[width,height], cpu=slowdown, lobbyJsGzipBytes=lobby_size,
                     samples=len(frames), p95ms=round(frames[math.ceil(len(frames)*.95)-1],2),
                     maxPlayingPortraits=values["videos"], maxMountedPortraitVideos=values["peak"])

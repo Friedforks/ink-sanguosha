@@ -1,9 +1,13 @@
+import { useState } from 'react'
+import { InkSheet } from './ink-sheet'
 import { RoleNoteEditor } from './role-notes'
+import { RelatedSkills } from './skill-references'
 import { StatusDetails } from './player-statuses'
 import { cardOrigin } from './card-sources'
 import { cardMeta } from '../../game/catalog'
 import { militaryRules } from '../../game/derived-card-rules'
 import { seatHero } from '../../game/seat-skills'
+import { skillClasses } from '../../game/skill-ui'
 import CardArt from './card-art'
 import type { CardBatch } from './multi-card-picker'
 import { Camp } from './library'
@@ -20,7 +24,7 @@ const suits: Record<string, string> = {
 }
 const ranks: Record<number, string> = { 1: 'A', 11: 'J', 12: 'Q', 13: 'K' }
 const legacyCard =
-  /^(?:card|wusheng|longdan|qixi|guose|liuli|discard|axe|spear|add):(\d+)$/
+  /^(?:kg:(?:head|deputy):)?(?:card|recast|lianhuan|wusheng|longdan|qixi|guose|liuli|discard|axe|spear|add):(\d+)(?::lianhuan)?$/
 export function optionCard(option: Option) {
   if (option.cardId != null) return option.cardId
   const match = legacyCard.exec(option.id)
@@ -29,8 +33,12 @@ export function optionCard(option: Option) {
 function faceHint(card: Card) {
   return card.suit + (ranks[card.rank] || card.rank) + ' ' + card.name
 }
+export function isRecast(option: Option) {
+  return /^(?:kg:(?:head|deputy):)?recast:\d+(?::lianhuan)?$/.test(option.id)
+}
 function actionName(option: Option, decision: Decision) {
   const label = option.label
+  if (isRecast(option)) return '重铸'
   const skill = option.skillName || label.split(' · ')[0]
   const converted = label.match(
     /(?:当作|作|当)(杀|闪|桃|过河拆桥|乐不思蜀)(?:使用|打出)?$/,
@@ -43,7 +51,31 @@ function actionName(option: Option, decision: Decision) {
   if (/响应|打出|需要|求桃|濒死/.test(decision.prompt)) return '响应'
   return '选择'
 }
-function Face({ card, large = false }: { card: Card; large?: boolean }) {
+function HandUsePicker({ card, choices, busy, select, close }: {
+  card: Card; choices: Option[]; busy: boolean; select: (id: string) => void; close: () => void
+}) {
+  return <InkSheet title={card.name + '的用法'} className="hand-use-sheet" close={close}>
+    <header>
+      <div><h2>{card.name}</h2><small>{card.suit} {ranks[card.rank] || card.rank} · 选择用法</small></div>
+      <button type="button" aria-label="关闭" onClick={close}><Icon name="close" size={17}/></button>
+    </header>
+    <div className="hand-use-list">{choices.map(option => {
+      const recast = isRecast(option)
+      const converted = /(?:^|:)lianhuan:\d+$/.test(option.id)
+      const printed = option.id === 'card:' + card.id && !option.skillName
+      const reveal = option.label.match(/^明置[主副]将/)?.[0]
+      const title = recast ? (option.skillName ? option.skillName + ' · 重铸' : '重铸') :
+        converted ? '使用铁索连环' : printed ? '使用' + card.name : option.label
+      const detail = recast ? '将此牌置入弃牌堆，摸一张牌。' : (converted || printed && card.name === '铁索连环')
+        ? '选择一至两名角色，改变其连环状态。' : printed ? cardMeta[card.name]?.description : undefined
+      return <button type="button" key={option.id} disabled={busy} onClick={() => select(option.id)}>
+        <Icon name={recast ? 'stack' : 'cards'} size={21}/>
+        <span><strong>{reveal && (recast || converted) ? reveal + ' · ' : ''}{title}</strong>{detail && <small>{detail}</small>}</span>
+      </button>
+    })}</div>
+  </InkSheet>
+}
+export function Face({ card, large = false }: { card: Card; large?: boolean }) {
   const meta = cardMeta[card.name]
   return (
     <>
@@ -83,13 +115,16 @@ export function HandCard({
   act: (id: string) => void
   inspect: () => void
 }) {
+  const [pickerDecision, setPickerDecision] = useState<string | null>(null)
+  const recast = choices.find(isRecast)
+  const chooseUse = !!recast && (choices.length > 1 || recast.id.startsWith('kg:'))
   const primary =
     choices.find((o) => o.id === 'card:' + card.id && !o.skillName) ||
     (choices.length === 1 ? choices[0] : undefined)
   const eligible=batch?.contains(card.id)??false
   const selected = eligible && !!batch?.selected.some(c=>c.id===card.id)
   const verb = batch ? (eligible?(selected?'已选':'选择'):'不可选') :
-    decision && primary
+    chooseUse ? '可重铸' : decision && primary
       ? actionName(primary, decision)
       : choices.length
         ? '选择用法'
@@ -106,8 +141,14 @@ export function HandCard({
         aria-pressed={eligible ? selected : undefined}
         data-batch-card={eligible?card.id:undefined}
         disabled={batch?(!eligible || batch.locked || !batch.allows(card.id)):busy && !!choices.length}
-        onClick={() => batch?batch.toggle(card.id):(primary ? act(primary.id) : inspect())}
-        title={primary ? primary.label : cardMeta[card.name]?.description}
+        onClick={() => {
+          if (batch) batch.toggle(card.id)
+          else if (chooseUse && decision) setPickerDecision(decision.id)
+          else if (primary) act(primary.id)
+          else inspect()
+        }}
+        title={chooseUse ? '选择这张牌的用法或重铸' : primary ? primary.label : cardMeta[card.name]?.description}
+        aria-haspopup={!batch && chooseUse ? 'dialog' : undefined}
         aria-label={verb + ' · ' + name}
       >
         <Face card={card} />
@@ -122,8 +163,9 @@ export function HandCard({
         }
       >
         <Icon name="info" size={13} />
-        {!batch && choices.length > 1 ? '效果 / 用法' : '效果'}
       </button>
+      {!batch && chooseUse && decision && decision.id === pickerDecision && <HandUsePicker card={card} choices={choices}
+        busy={busy} close={() => setPickerDecision(null)} select={id => { setPickerDecision(null); act(id) }}/>}
     </div>
   )
 }
@@ -365,6 +407,8 @@ export function PlayerDetail({
           )}
         </div>
       </div>
+      {room.mode==='duel1v1'&&room.game?.competition&&<section className="read-section"><h3>出战阵容</h3><p>待命 {room.game.competition.rosters[seat].lineup?.join('、')||room.game.competition.rosters[seat].remaining+' 将'} · 已阵亡 {room.game.competition.rosters[seat].fallen.join('、')||'无'}</p></section>}
+      {room.mode==='team3v3'&&room.game?.competition&&<section className="read-section"><h3>{seat===1||seat===4?'主帅':'前锋'}</h3><p>{room.game.competition.acted.includes(seat)?'本轮已行动':'本轮尚未行动'}</p></section>}
       <StatusDetails player={player} />
       <RoleNoteEditor room={room} player={player} />
       <section className="read-section dossier-skills">
@@ -373,8 +417,10 @@ export function PlayerDetail({
         {hero ? (
           hero.skills.map((s) => (
             <div className="skill" key={s.name}>
-              <h4>{s.name}{(player.silenced || player.disabledSkills?.includes(s.name)) ? ' · 失效' : player.extraSkills?.includes(s.name) ? ' · 获得' : ''}</h4>
+              <h4>{s.name}{(player.silenced || player.disabledSkills?.includes(s.name)) ? ' · 失效' : player.extraSkills?.includes(s.name) ? ' · 获得' : ''}{skillClasses[s.name] && <small className="dossier-skill-class">{skillClasses[s.name]}</small>}</h4>
               <p>{s.description}</p>
+              {s.description.startsWith('主公技') && player.role && player.role !== '主公' && !(room.mode==='team3v3'&&(seat===1||seat===4)) && <p>本局身份为{player.role}，无法发动主公技。</p>}
+              <RelatedSkills name={s.name} context={{heroName:player.hero,kingdoms:!!player.kingdom,edition:player.godZhaoyunEdition}}/>
             </div>
           ))
         ) : (

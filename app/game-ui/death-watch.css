@@ -1,0 +1,76 @@
+.death-watch {
+  flex: none;
+  min-width: 0;
+  max-height: min(32dvh, 204px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid #a38a58;
+  background: linear-gradient(105deg, #172d26, #293f33 52%, #1a3028);
+  color: #f2e6c9;
+}
+.death-watch-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px 14px;
+  padding: 5px max(9px, env(safe-area-inset-right)) 5px max(9px, env(safe-area-inset-left));
+}
+.death-watch-caption {display: flex; align-items: center; gap: 9px; min-width: 0}
+.death-watch-caption svg {flex: none; color: #d4b67a}
+.death-watch-caption div {display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 8px; overflow-wrap: anywhere}
+.death-watch-caption strong {font: 650 15px/1.45 var(--serif)}
+.death-watch-caption small {color: #d1c8aa; font: 12px/1.45 var(--sans)}
+.death-watch-bar button {
+  display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px;
+  min-height: 33px; padding: 4px 11px; border: 1px solid #a993685c;
+  border-radius: 4px; background: #172d26; color: #e8dcbd; font: 600 13px/1.25 var(--sans);
+}
+.death-watch-bar .death-watch-primary {background: #e2ce9f; border-color: #ebdcb9; color: #25352a}
+.death-watch-inbox span {min-width: 18px; border-radius: 10px; background: #e4cea0; color: #29382d; line-height: 18px}
+.death-watch-bar button:focus-visible,.death-watch-cards button:focus-visible {outline: 2px solid #ffda8d; outline-offset: 1px}
+.death-watch-cards {
+  display: flex; gap: 6px; overflow-x: auto; width: fit-content; max-width: 100%; margin: 0 auto;
+  box-sizing: border-box; padding: 3px 10px max(7px, env(safe-area-inset-bottom)); scrollbar-width: thin;
+}
+.death-watch-cards .printed-card {flex: none; width: clamp(48px, min(5vw,8dvh), 80px)}
+.death-watch-cards p {margin: 0; color: #d6cdb3; font-size: 13px}
+.ink-app .death-watch-sheet {
+  position: fixed; z-index: 101; inset: 0; width: min(430px, calc(100% - 24px)); height: fit-content;
+  max-height: calc(100dvh - 28px); overflow: auto; overscroll-behavior: contain; margin: auto; padding: 16px;
+  color: var(--ink); background: var(--warm-sheet, #f6f1e4); border: 1px solid #aa966e;
+  border-radius: 8px; box-shadow: 0 12px 40px #0b221d55;
+}
+.death-watch-sheet header {display: flex; align-items: center; justify-content: space-between; gap: 8px}
+.death-watch-sheet h2 {margin: 0; font: 700 22px/1.25 var(--serif)}
+.death-watch-sheet header button {display: grid; place-items: center; width: 36px; height: 36px; flex: none}
+.death-watch-sheet p {margin: 2px 0 9px; color: #536255; font: 13px/1.55 var(--sans); overflow-wrap: anywhere}
+.death-watch-seats,.death-watch-requests {display: grid; gap: 6px; margin-top: 8px}
+.death-watch-seats button,.death-watch-requests article {
+  display: flex; align-items: center; gap: 9px; min-width: 0; padding: 8px 10px;
+  border: 1px solid #d5cfb9; border-radius: 5px; background: #faf7ec; color: #263b30; text-align: left;
+}
+.death-watch-seats button:hover:enabled {background: #eee8d5; border-color: #ad9868}
+.death-watch-seats .portrait,.death-watch-unknown {
+  display: grid; place-items: center; flex: none; width: 34px; height: 42px;
+  border: 1px solid #ab9b76; border-radius: 3px; background-color: #e3e0d1;
+}
+.death-watch-seats button > span:nth-child(2),.death-watch-requests article > div:first-child {flex: 1; min-width: 0}
+.death-watch-sheet strong {display: block; font: 650 15px/1.4 var(--serif); overflow-wrap: anywhere}
+.death-watch-sheet small {color: #566658; font: 12px/1.45 var(--sans)}
+.death-watch-requests article {flex-wrap: wrap}
+.death-watch-requests p {margin: 2px 0 0}
+.death-watch-actions {display: flex; gap: 6px}
+.death-watch-actions button {min-height: 34px; padding: 4px 10px; border: 1px solid #b9b399; border-radius: 4px; font-size: 13px}
+.death-watch-sheet .form-error {margin: 8px 0 0; color: var(--red)}
+@media (max-width: 580px) {
+  .death-watch-bar {justify-content: space-between; gap: 4px 7px}
+  .death-watch-caption {flex: 1 1 130px; gap: 6px}
+  .death-watch-caption div {display: grid}
+  .death-watch-bar button {min-height: 39px; padding-inline: 8px}
+  .death-watch-cards .printed-card {width: 51px}
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .death-watch {max-height: 34dvh}
+  .death-watch-cards .printed-card {width: 41px}
+}

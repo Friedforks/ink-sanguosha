@@ -1,0 +1,25 @@
+.battle-bg-canvas, .battle-vfx-canvas {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+}
+.battle-bg-canvas { z-index: 5; }
+.battle-vfx-canvas { z-index: 40; }
+.round-stage [data-camera-hit],
+.round-stage[data-camera-wide] :is(.battle-bg-canvas,.table-rim,.seat-frame,.preview-seat-frame,.stock-card,.discard-card,.resolution-heading) {
+  translate:var(--battle-camera-x,0px) var(--battle-camera-y,0px);
+}
+.battle-bg-canvas canvas, .battle-vfx-canvas canvas { display:block; pointer-events:none; }
+[data-pixi-state="ready"] > :is(.battle-bg-canvas,.battle-vfx-canvas) { visibility:visible; }
+.round-stage[data-pixi-state="ready"] > :is(.ink-arrows,.table-chains) { opacity:0; }
+.round-stage[data-pixi-state="ready"] > :is(.seat-position,.round-seat) { z-index:21; }
+.round-stage[data-pixi-state="ready"] > :is(.preview-card-name,.table-center) { z-index:20; }
+
+/* Every confirmed result remains legible without a GPU. */
+.round-stage:is([data-pixi-state="lost"],[data-pixi-state="unavailable"],[data-pixi-state="reduced"])
+  :is(.motion-accent,.seat-effect,.route-line,.chain-discharge,.target-sweep,.seat-chain-band,.seat-status-change) {
+  animation:none !important; transition:none !important;
+}
+.round-stage[data-pixi-state="ready"] .motion-accent { display:none }

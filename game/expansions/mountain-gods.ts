@@ -52,7 +52,8 @@ export function mountGodOptions(g:Game,seat:number):Option[]{
 export function phaseDrawCount(g:Game,seat:number,base:number){
   const p=g.players[seat]
   const orange=p.flags.oranges>0&&g.players.some((_,i)=>skill(g,i,'怀橘'))?1:0
-  return base+orange+(!usesMobileGodZhaoyun(g)&&skill(g,seat,'绝境')?Math.max(0,p.maxHp-p.hp):0)
+  const openingPenalty=(g.mode==='duel1v1'||g.mode==='team2v2')&&g.turns===1&&seat===g.competition?.first?1:0
+  return Math.max(0,base-openingPenalty+orange+(!usesMobileGodZhaoyun(g)&&skill(g,seat,'绝境')?Math.max(0,p.maxHp-p.hp):0))
 }
 export function mountGodPrepare(g:Game,seat:number){
   const p=g.players[seat]

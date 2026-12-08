@@ -7,7 +7,7 @@ import { Icon } from './visuals'
 import type { Player } from './types'
 
 export type SeatZone = 'equip' | 'judge'
-const zoneNames = { equip: '装备区', judge: '判定区' }
+const zoneNames = { equip: '装备区', judge: '判定区', hand: '观战手牌' }
 const signs: Record<string, string> = {
   黑桃: '♠',
   红桃: '♥',
@@ -19,56 +19,68 @@ const shortNames: Record<string, string> = {
   诸葛连弩: '连弩',
   青龙偃月刀: '偃月',
   雌雄双股剑: '双股',
+  青釭剑: '青釭',
   丈八蛇矛: '蛇矛',
-  方天画戟: '画戟',
   贯石斧: '贯石',
+  方天画戟: '画戟',
   麒麟弓: '麒麟',
+  寒冰剑: '寒冰',
+  古锭刀: '古锭',
+  朱雀羽扇: '羽扇',
+  吴六剑: '吴六',
+  三尖两刃刀: '三尖',
+  八卦阵: '八卦',
+  仁王盾: '仁王',
+  藤甲: '藤甲',
+  白银狮子: '银狮',
   乐不思蜀: '乐',
   兵粮寸断: '粮',
   闪电: '雷',
 }
 
-export function SeatZoneButtons({
-  player,
-  open,
-}: {
+const gearSlots = [
+  {type:'武器', short:'兵'}, {type:'防具', short:'甲'},
+  {type:'+1马', short:'+马'}, {type:'-1马', short:'−马'},
+] as const
+
+export function SeatZoneButtons({ player, open }: {
   player: Player
-  open: (zone: SeatZone) => void
+  open: (zone: SeatZone, id?: number) => void
 }) {
-  if (!player.equip.length && !player.judge.length) return null
-  return (
-    <div className="seat-zone-buttons">
-      {(['equip', 'judge'] as const).map((zone) => {
-        const cards = player[zone],
-          names = cards.map((c) => c.name).join('、')
-        if (!cards.length) return null
-        return (
-          <button
-            type="button"
-            key={zone}
-            data-seat-zone={zone}
-            data-owner-seat={player.seat}
-            aria-label={
-              (player.hero || player.name) +
-              '的' +
-              zoneNames[zone] +
-              '，' +
-              names
-            }
-            title={zoneNames[zone] + ' · ' + names}
-            onClick={(event) => {
-              event.currentTarget.focus({ preventScroll: true })
-              open(zone)
-            }}
-          >
-            <span>{zone === 'judge' ? '判' : '装'}</span>
-            <b>{shortNames[cards[0].name] || cards[0].name}</b>
-            {cards.length > 1 && <i>+{cards.length - 1}</i>}
-          </button>
-        )
+  const owner = player.hero || player.name
+  const equip = player.equip
+  return <>
+    <div className="seat-gear" aria-label={owner + '的装备槽'}>
+      {equip.length > 1 && <button className="gear-all" type="button"
+        data-seat-zone="equip" data-owner-seat={player.seat} title="查看全部装备"
+        onClick={() => open('equip')}>装</button>}
+      {gearSlots.map(slot => {
+        const card = equip.find(c => cardMeta[c.name]?.type === slot.type)
+        if (!card) return <span key={slot.type} data-equipment-slot={slot.type}
+          className="gear-empty" title={slot.type + '空槽'}>{slot.short}</span>
+        const meta = cardMeta[card.name]
+        const name = shortNames[card.name] || card.name.slice(0, 2)
+        const rules = card.name + (meta.range ? ' · 攻击范围 ' + meta.range : '') + ' · ' + meta.description
+        return <button key={slot.type} type="button" data-equipment-slot={slot.type} data-equipment-card={card.id}
+          data-seat-zone={equip.length === 1 ? 'equip' : undefined} data-owner-seat={player.seat}
+          aria-label={owner + '的' + slot.type + '，' + rules} title={rules}
+          onClick={() => open('equip',card.id)}>
+          <span className="gear-label">{name}{meta.range && '·' + meta.range}</span>
+          <span className="gear-compact" aria-hidden="true">{name.slice(0,1)}{meta.range ?? ''}</span>
+        </button>
       })}
     </div>
-  )
+    {player.judge.length > 0 && <div className="seat-judgments">
+      {player.judge.length > 1 && <button type="button" data-seat-zone="judge" data-owner-seat={player.seat}
+        title={owner+'的全部判定牌'} onClick={() => open('judge')}>判</button>}
+      {player.judge.map(c => <button key={c.id} type="button" data-judge-card={c.id}
+        data-seat-zone={player.judge.length === 1 ? 'judge' : undefined} data-owner-seat={player.seat}
+        title={c.name + ' · ' + (cardMeta[c.name]?.description ?? '判定牌')}
+        aria-label={owner + '的判定牌，' + c.name} onClick={() => open('judge', c.id)}>
+        {c.name === '兵粮寸断' ? '兵' : c.name === '闪电' ? '电' : c.name.slice(0,1)}
+      </button>)}
+    </div>}
+  </>
 }
 
 export function TableCards({
@@ -144,12 +156,12 @@ export function ZoneSheet({
   close,
 }: {
   player: Player
-  zone: SeatZone
+  zone: SeatZone | 'hand'
   cardId?: number
   close: () => void
 }) {
   const id = useId()
-  const cards = player[zone].filter(
+  const cards = (player[zone] ?? []).filter(
     (c) => cardId === undefined || c.id === cardId,
   )
   const owner =
@@ -224,8 +236,7 @@ export function ZoneSheet({
                 <div className="zone-card-rules">
                   {card.printedName && (
                     <p className="zone-card-converted">
-                      原牌「{card.printedName}」，在判定区当「{card.name}
-                      」结算。
+                      原牌「{card.printedName}」{zone === 'judge' ? '，在判定区当「' + card.name + '」结算。' : '。'}
                     </p>
                   )}
                   {info?.description && <p>{info.description}</p>}

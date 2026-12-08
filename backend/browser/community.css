@@ -1,0 +1,4 @@
+.com-insignia{display:inline-grid;place-items:center;width:2rem;height:2rem;vertical-align:middle;background:#264a40;color:#fff4d7;font-family:var(--mo-serif,serif);font-weight:700;border:2px solid #baa982;border-radius:6px}
+.com-insignia[data-frame=mastery]{border-color:#c79e48;outline:1px solid #e1c883;outline-offset:2px}
+.com-insignia[data-frame=achievement]{border-color:#974730;outline:2px dotted #a34f39;outline-offset:2px}
+.com-insignia[data-frame=season]{background:#462e38;border-color:#ccaa50;outline:3px double #987543;outline-offset:2px}

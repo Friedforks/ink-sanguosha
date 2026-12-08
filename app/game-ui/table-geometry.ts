@@ -40,7 +40,9 @@ export function useTableGeometry(layoutKey: string) {
       if (!box.width || !box.height) return
       const middle = {x:box.width / 2,y:box.height / 2}
       const tableCenter = stage.querySelector('.table-center')
-      const stock = stage.querySelector('.stock-card') ?? stage.parentElement?.querySelector('[data-deck-anchor]')
+      const stock = stage.querySelector('.stock-card')
+        ?? stage.parentElement?.querySelector('[data-deck-anchor]')
+        ?? document.querySelector('.battle-hud [data-deck-anchor]')
       const data: TableGeometry = {
         w:box.width,h:box.height,left:box.left,top:box.top,seats:{},equips:{},judgments:{},hands:{},
         center:tableCenter && center(tableCenter,box) || middle, deck:stock && center(stock,box) || middle,

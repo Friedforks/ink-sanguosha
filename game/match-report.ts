@@ -14,6 +14,10 @@ export type SeatTotals = {
   drawSkips?: number
   sufferedDrawSkips?: number
   chains?: number
+  lastKillTurn?: number
+  killsThisTurn?: number
+  maxTurnKills?: number
+  wonLordDuel?: boolean
 }
 export type DirectedEffects = {
   from: number
@@ -67,6 +71,10 @@ export function countOutcome(g: Game, e: Omit<PublicEvent, 'seq'>) {
   if (!target) return
   const actor = e.from === undefined ? undefined : stats.seats[e.from]
   const amount = e.amount ?? 0
+  if (e.type === 'death' && g.players[e.to].role === '主公') {
+    const survivor = g.players.findIndex(p => p.alive && p.role === '内奸')
+    if (survivor >= 0 && g.players.filter(p => p.alive).length === 1) stats.seats[survivor].wonLordDuel = true
+  }
   if (e.type === 'damage' && amount > 0) {
     target.taken += amount
     if (e.label === '闪电' && e.from === undefined) target.lightning++
@@ -80,7 +88,12 @@ export function countOutcome(g: Game, e: Omit<PublicEvent, 'seq'>) {
         direction.alliedDamage=(direction.alliedDamage??0)+amount
       }
     }
-  } else if (e.type === 'death' && actor && e.from !== e.to) actor.kills++
+  } else if (e.type === 'death' && actor && e.from !== undefined && e.from !== e.to) {
+    actor.kills++
+    actor.killsThisTurn = actor.lastKillTurn === g.turns ? (actor.killsThisTurn ?? 0) + 1 : 1
+    actor.lastKillTurn = g.turns
+    actor.maxTurnKills = Math.max(actor.maxTurnKills ?? 0, actor.killsThisTurn)
+  }
   else if (e.type === 'heal' && actor) actor.healed += amount
   else if (e.type === 'draw') target.drawn += amount
 }

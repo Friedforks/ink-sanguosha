@@ -97,7 +97,7 @@ export function identityHeroStatuses(g:Game, seat:number, canSeePrivate:boolean)
     const due = (owner.flags.zhengPending as {on:number;to:number}[]|undefined)?.filter(entry=>entry.to===seat)
     if (due?.length) {
       const turns = [...new Set(due.map(({on})=>seatLabel(on)))]
-      add('zhengu-'+source,'镇骨',turns.join('、')+'的回合结束时，你将摸牌或弃牌至与'+seatLabel(source)+'的手牌数相同。',{sourceSeat:source})
+      add('zhengu-'+source,'镇骨',turns.join('、')+'的回合结束时，你将手牌摸至或弃至与'+seatLabel(source)+'相同（雷包首印）。',{sourceSeat:source})
     }
     if (source!==seat && p.hp<p.maxHp && hasAura(g,source,'神张辽','止啼') && distance(g,source,seat)<=attackRange(g,source))
       add('zhiti-'+source,'止啼','你已受伤且在来源的攻击范围内，手牌上限减少一点。',{tone:'negative',sourceSeat:source})
@@ -131,3 +131,4 @@ export function identityHeroStatuses(g:Game, seat:number, canSeePrivate:boolean)
   if (turn.granted?.length) add('turn-skills','临时技能','本回合获得'+[...new Set<string>(turn.granted)].join('、')+'。',{tone:'positive'})
   return rows
 }
+

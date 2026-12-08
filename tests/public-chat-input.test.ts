@@ -52,6 +52,28 @@ function fixture() {
   return { room, g }
 }
 
+test('DeepSeek JSON 模式在选将和桌聊均明确要求 JSON，对玩家只展示回复文本', async () => {
+  const seat = {
+    provider: 'deepseek', model: 'deepseek-flash', endpoint: 'https://api.deepseek.com/chat/completions',
+    cipher: await seal(master, scope, 'test-key'), calls: 0, limit: 10,
+  }
+  const request: typeof fetch = async (_, init) => {
+    const body = JSON.parse(String(init?.body))
+    assert.equal(body.response_format.type, 'json_object')
+    const system = body.messages.find((message: {role: string}) => message.role === 'system')
+    if (!/\bjson\b/i.test(system?.content ?? '')) {
+      return Response.json({error: {message: 'Prompt must contain the word json'}}, {status: 400})
+    }
+    const turn = JSON.parse(body.messages[1].content)
+    const answer = turn.decision ? {choice: 'hero:曹操'} : {reply: '在呢。'}
+    return Response.json({choices: [{message: {content: JSON.stringify(answer)}}]})
+  }
+  const decision = {id: 'draft', seat: 0, prompt: '请选择武将', options: [{id: 'hero:曹操', label: '曹操'}]}
+  assert.deepEqual(await callModel(seat, master, scope, {}, decision, false, request), {type: 'choice', choice: 'hero:曹操'})
+  const chat = publicChatInput(fixture().room, 1, msg)
+  assert.deepEqual(await callPublicChat(seat, master, scope, chat, request), {type: 'speech', text: '在呢。'})
+})
+
 test('公屏的实际 API 正文只来自旁观者能看到的信息，全知设置也不会越界', async () => {
   const { room, g } = fixture()
   const archive: MemoryRow[] = [
@@ -98,6 +120,9 @@ test('公屏的实际 API 正文只来自旁观者能看到的信息，全知设
       const sent = JSON.parse(String(options?.body))
       assert.equal(sent.messages.length, 2)
       assert.deepEqual(JSON.parse(sent.messages[1].content), input)
+      assert.doesNotMatch(sent.messages[0].content, /公开规则手册|神司马懿|白银狮子/)
+      assert.doesNotMatch(sent.messages[1].content, /私有查看标记|秘密档案|神司马懿/)
+      assert.equal(sent.messages[1].content.split(msg.text).length, 2)
       assert.deepEqual(sent.thinking, { type: 'disabled' })
       assert.ok(!sent.messages[1].content.includes('test-key'))
       return Response.json({
@@ -143,12 +168,41 @@ test('桌聊知道已明置的技能，本席私看过的另一席副将仍然�
   const chat=publicChatInput(room,1,{...msg, seat:0, kind:'human', name:'甲', text:'我的技能是什么？'})
   assert.equal(chat.speaker.seatLabel,'2号席')
   assert.equal(chat.trigger!.seatLabel,'1号席')
-  assert.equal(chat.trigger!.hero,'夏侯惇')
-  assert.deepEqual(chat.trigger!.skillNames,['刚烈'])
-  assert.equal(chat.table!.players[0].seatLabel,'1号席')
-  assert.deepEqual(chat.table!.players[0].skills?.map(s=>s.name),['刚烈'])
-  assert.match(chat.table!.players[0].skills![0].description,/非红桃/)
+  const sender = chat.table!.players.find(p => p.seat === chat.trigger!.seat)!
+  assert.equal(sender.hero,'夏侯惇')
+  assert.equal(sender.seatLabel,'1号席')
+  assert.deepEqual(sender.skills?.map(s=>s.name),['刚烈'])
+  assert.match(sender.skills![0].description,/非红桃/)
   assert.doesNotMatch(JSON.stringify(chat),/司马懿|鬼才|反馈/)
+})
+
+test('聊天保留提问前后的发言顺序，只带提到的卡牌牌文和一次提问', () => {
+  const {room,g} = fixture()
+  const question = {...msg, text:'@2号 酒怎么用？'}
+  const later = {...msg,seq:13,text:'刚才说的是谁？'}
+  journal(g).rows = [[-1,'chat',question],[-1,'chat',later]]
+  const input = publicChatInput(room,1,question,[[-1,'log','更早的公开事件']])
+  assert.deepEqual(input.history.slice(0,2), ['更早的公开事件',['trigger']])
+  assert.ok(JSON.stringify(input.history[2]).includes(later.text))
+  assert.ok(!JSON.stringify(input.history).includes(question.text))
+  assert.equal(input.trigger!.text, question.text)
+  assert.deepEqual(Object.keys(input.cardRules!),['酒'])
+  assert.match(input.cardRules!.酒.description,/第一张杀伤害加1/)
+  assert.deepEqual(input.members,[{name:'旁观甲',seat:null}])
+  assert.equal(publicChatInput(room,1,msg).cardRules,undefined)
+})
+
+test('公屏按本房玩法解答胜负与国战机制，问候和问上一步出牌时不附这些规则', () => {
+  const ask = (mode: 'kingdoms'|'identity', text: string) => {
+    const room = makeRoom('MODE', 'host', {size:5, mode, ruleset:'all'}, 0)
+    return publicChatInput(room,0,{...msg,text}).ruleExcerpt
+  }
+  assert.match(ask('identity','本局胜利条件是什么？')!,/主忠消灭反贼和内奸/)
+  const kingdoms = ask('kingdoms','国战野心家怎么算？')!
+  assert.match(kingdoms,/超过开局总人数一半.*野心家/)
+  assert.doesNotMatch(kingdoms,/主忠消灭|【可选武将】|【游戏牌】/)
+  assert.match(ask('identity','重铸怎么结算？')!,/重铸弃此牌摸一张/)
+  for (const text of ['@2号 你好', '刚才是谁出的杀？']) assert.equal(ask('kingdoms',text), undefined)
 })
 
 test('私有决策即使夹带自曝身份也只返回合法动作，公聊违规回复给出安全答复', async () => {

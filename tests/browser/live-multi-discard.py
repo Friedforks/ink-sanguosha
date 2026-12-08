@@ -63,7 +63,9 @@ def run(url, browser):
 
         hand = page.locator(".personal-hand")
         expect(hand).to_have_attribute("data-personal-seat", str(seat))
-        expect(watch.locator(".spectator-panel")).to_be_visible()
+        watch.get_by_role("button", name="牌桌工具",exact=True).click()
+        expect(watch.get_by_role("heading", name="观战席")).to_be_visible()
+        watch.keyboard.press("Escape")
         expect(watch.locator(".personal-hand, .decision-panel, [data-hand-card], [data-card-batch]")).to_have_count(0)
         counter = f'.round-seat[data-seat="{seat}"] .seat-strip [title^="手牌"]'
         expect(watch.locator(counter)).to_have_attribute("title", "手牌 6 张")

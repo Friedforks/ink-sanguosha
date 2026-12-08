@@ -75,8 +75,7 @@ def main():
         context = browser.new_context()
         context.add_init_script(MONITOR)
         page = context.new_page()
-        errors, requests, hosted_audio = [], [], []
-        page.on("request", lambda req: hosted_audio.append(req.url) if "/audio/" in req.url else None)
+        errors, requests = [], []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.on("request", lambda req: requests.append((req.url, req.post_data))
                 if req.method != "GET" else None)
@@ -102,12 +101,12 @@ def main():
         scene("battle")
         assert page.evaluate("played.length") == 0
         panel()
-        expect(music).to_have_attribute("data-audio-state", "empty")
-        expect(music.locator("strong")).to_have_text("可选择本地曲目")
-        assert page.evaluate("played.length") == 0
+        playing(60)
         go("对战大厅")
         scene("lobby")
-        expect(music).to_have_attribute("data-audio-state", "empty")
+        playing(80)
+        crossfade = page.evaluate("played.at(-2).stop - played.at(-1).start")
+        assert 1 <= crossfade < 1.4, crossfade
         panel()
         volume.focus()
         volume.press("Home")
@@ -120,11 +119,9 @@ def main():
         playing(1.125)
         expect(page.get_by_label("选择本地对局曲目")).to_be_enabled()
         page.get_by_label("选择本地对局曲目").set_input_files(battle)
-        expect(page.get_by_role("button", name="移除本地对局曲目")).to_be_enabled()
+        expect(page.get_by_role("button", name="恢复默认对局曲目")).to_be_enabled()
         go("我的牌桌")
         playing(1.375)
-        crossfade = page.evaluate("played.at(-2).stop - played.at(-1).start")
-        assert 1 <= crossfade < 1.4, crossfade
         panel()
         enable.click()
         expect(music).to_have_attribute("data-audio-state", "muted")
@@ -137,16 +134,16 @@ def main():
         assert page.evaluate("played.length") == 0
         enable.click()
         playing(1.375)
-        page.get_by_role("button", name="移除本地对局曲目").click()
-        expect(music).to_have_attribute("data-audio-state", "empty")
+        page.get_by_role("button", name="恢复默认对局曲目").click()
+        playing(60)
         go("对战大厅")
         playing(1.125)
         panel()
         page.get_by_label("选择本地大厅曲目").set_input_files(
             {"name": "broken.mp3", "mimeType": "audio/mpeg", "buffer": b"invalid audio"})
-        expect(music.locator(".ink-music-notice")).to_contain_text("无法读取")
-        playing(1.125)
-        expect(music.locator("strong")).to_have_text("local-lobby.wav")
+        expect(music.locator(".ink-music-notice")).to_contain_text("恢复默认")
+        playing(80)
+        expect(music.locator("strong")).to_have_text("江亭候弈")
         page.keyboard.press("Escape")
         expect(trigger).to_be_focused()
         page.evaluate("""() => new Promise((resolve, reject) => {
@@ -161,15 +158,15 @@ def main():
         page.reload()
         scene("battle")
         panel()
-        expect(music).to_have_attribute("data-audio-state", "empty")
-        expect(music.locator(".ink-music-notice")).to_contain_text("重新选择")
-        expect(music.locator("strong")).to_have_text("可选择本地曲目")
+        playing(60)
+        expect(music.locator(".ink-music-notice")).to_contain_text("恢复默认")
+        expect(music.locator("strong")).to_have_text("列阵鸣弦")
         enable.click()
         go("动作音效")
         fx = page.get_by_role("button", name="播放动作音效")
         preview = page.get_by_role("button", name="试听", exact=True)
         preview.click()
-        page.wait_for_function("played.some(e=>!e.source.loop && e.duration>0 && e.duration<0.5)")
+        page.wait_for_function("played.some(e=>!e.source.loop && e.offset===3)")
         page.wait_for_function("audible()")
         expect(music).to_have_attribute("data-audio-state", "muted")
         page.get_by_role("combobox").select_option("skill:铁骑")
@@ -201,11 +198,10 @@ def main():
         box = page.get_by_role("region", name="背景音乐").bounding_box()
         assert box and box["x"] >= 0 and box["x"] + box["width"] <= 320
         assert not errors, errors
-        assert not hosted_audio, hosted_audio
         assert all("local-lobby.wav" not in (body or "") and "local-battle.wav" not in (body or "")
                    and "broken.mp3" not in (body or "") for _, body in requests)
         print("Gesture gating, audible decoded loops, crossfade, local file persistence, volume and mute,"
-              " missing or invalid tracks, generated cues without bundled audio, keyboard dismissal and 320px layout passed.")
+              " invalid audio fallback, keyboard dismissal and 320px layout passed.")
         browser.close()
 
 

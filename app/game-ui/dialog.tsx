@@ -4,7 +4,7 @@ import { InkSheet } from './ink-sheet'
 import { expansionNames, rulesetName, heroesForRuleset, type Ruleset } from '../../game/catalog'
 import { HeroDetail } from './library'
 import type { DraftMode } from '../../game/room-rules'
-import { tableModes, type TableMode } from '../../game/room-rules'
+import { competitiveSizes, competitiveSummary, isCompetitive, tableModes, type TableMode } from '../../game/room-rules'
 import { modeDeckSize } from './card-sources'
 import { IdentityComposition } from './draft-picker'
 import { CardDetail, PlayerDetail } from './player-cards'
@@ -14,6 +14,7 @@ import { defaultModels as defaults, defaultEffort, effortLabels, knownEfforts, t
 import './model-controls.css'
 
 const providers: Record<string, string> = {
+  localrl: '自研模型（墨阵 RL · 本地 ONNX）',
   deepseek: 'DeepSeek',
   openai: 'OpenAI',
   openrouter: 'OpenRouter',
@@ -57,17 +58,18 @@ export function Modal({
     data.type === 'model' ? (s?.kind === 'model' ? s.name : '') : nickname,
   )
   const [mode,setMode]=useState<TableMode>('identity')
+  const [dualCommand,setDualCommand]=useState(false)
   const [size, setSize] = useState(room?.size ?? 5)
   const [agentVision,setAgentVision]=useState<'seat'|'omniscient'>('seat')
   const [ruleset, setRuleset] = useState<Ruleset>('standard')
   const [draftMode,setDraftMode] = useState<DraftMode>('random')
   const [code, setCode] = useState(data.initial || '')
-  const [provider, setProvider] = useState(s?.provider || 'deepseek')
-  const [model, setModel] = useState(s?.model || defaults.deepseek)
+  const [provider, setProvider] = useState(s?.provider || 'localrl')
+  const [model, setModel] = useState(s?.model || defaults[s?.provider || 'localrl'])
   const [key, setKey] = useState('')
-  const [endpoint, setEndpoint] = useState(s?.endpoint || '')
-  const [keepForRematch, setKeepForRematch] = useState(s?.keepForRematch ?? false)
-  const [limit, setLimit] = useState(String(s?.limit || 160))
+  const [endpoint, setEndpoint] = useState(s?.endpoint || (s?.provider === 'localrl' || !s?.provider ? 'http://127.0.0.1:8788/decide' : ''))
+  const [keepForRematch, setKeepForRematch] = useState(s?.keepForRematch ?? (!s?.provider || s.provider === 'localrl'))
+  const [limit, setLimit] = useState(String(s?.limit || (!s?.provider || s.provider === 'localrl' ? 2000 : 160)))
   const [effort, setEffort] = useState<Effort>(s?.effort ?? defaultEffort(provider))
   const [models, setModels] = useState<ModelChoice[]>([])
   const [manual, setManual] = useState(true)
@@ -112,7 +114,7 @@ export function Modal({
     if (busy) return
     let op: string = data.type,
       fields: ApiFields = {}
-    if (op === 'create') fields = { name, mode, size, ruleset:draftMode==='free'?'all':ruleset, draftMode, agentVision }
+    if (op === 'create') fields = { name, mode, size, ruleset:draftMode==='free'?'all':ruleset, draftMode, agentVision, dualCommand:mode==='team3v3'&&dualCommand }
     else if (op === 'join') fields = { name, code: code.trim().toUpperCase() }
     else if (op === 'model') {
       op = 'seat'
@@ -124,8 +126,8 @@ export function Modal({
         model,
         keepForRematch,
         effort:selectedEffort,
-        endpoint: provider === 'custom' ? endpoint : undefined,
-        key,
+        endpoint: provider === 'custom' || provider === 'localrl' ? endpoint : undefined,
+        key: provider === 'localrl' ? 'local-rl' : key,
         limit: Number(limit),
       }
     } else if (op === 'confirm') {
@@ -214,11 +216,12 @@ export function Modal({
                 setMode(next)
                 if(next==='military8')setSize(8)
                 else if(next!=='kingdoms'&&size<5)setSize(5)
-                if(next==='kingdoms'){setDraftMode('random');setAgentVision('seat')}
+                if(isCompetitive(next)){setSize(competitiveSizes[next]);setDraftMode('random')}
+                if(next==='kingdoms'){if(size<4)setSize(4);setDraftMode('random');setAgentVision('seat')}
               }}>{Object.entries(tableModes).map(([id,label])=><option key={id} value={id}>{label} · {modeDeckSize(id as TableMode)} 张</option>)}</select>
-              <small>{mode==='kingdoms'?'四势力基础版独立牌堆，60 将、108 张牌。每席私选同势力双将。':mode==='standard'?'5–8 人，使用标准版与 EX 的 108 张游戏牌。':(mode==='military8'?'固定 8 人':'5–8 人')+'，标准含 EX 的 108 张加军争篇 52 张，共 160 张。'}</small>
+              <small>{isCompetitive(mode)?competitiveSummary[mode]:mode==='kingdoms'?'四势力基础版独立牌堆，60 将、108 张牌。每席私选同势力双将。':mode==='standard'?'5–8 人，使用标准版与 EX 的 108 张游戏牌。':(mode==='military8'?'固定 8 人':'5–8 人')+'，标准含 EX 的 108 张加军争篇 52 张，共 160 张。'}</small>
             </label>}
-            {data.type === 'create' && mode!=='kingdoms' && (
+            {data.type === 'create' && mode!=='kingdoms' && !isCompetitive(mode) && (
               <label className="field">选将方式
                 <select aria-label="选将方式" value={draftMode} onChange={e=>setDraftMode(e.target.value as DraftMode)}>
                   <option value="random">标准抽选</option><option value="free">全武将自由选将</option>
@@ -228,7 +231,8 @@ export function Modal({
                   : '从下方武将包抽取候选。主公先选，其余角色各从三名候选中选一位。'}</small>
               </label>
             )}
-            {data.type === 'create' && mode!=='kingdoms' && draftMode==='random' && (
+            {data.type==='create'&&mode==='team3v3'&&<label className="field">操控席位<select value={dualCommand?'dual':'six'} onChange={e=>setDualCommand(e.target.value==='dual')}><option value="six">六人协同，每人一席</option><option value="dual">双人统率，每人三席</option></select></label>}
+            {data.type === 'create' && mode!=='kingdoms' && mode!=='duel1v1' && draftMode==='random' && (
               <fieldset className="edition-select">
                 <legend>武将版本</legend>
                 {(['standard', 'expansion'] as const).map((edition) => (
@@ -258,7 +262,7 @@ export function Modal({
             {data.type === 'create' && (
               <fieldset className="size-select">
                 <legend>参战人数</legend>
-                {(mode==='military8'?[8]:mode==='kingdoms'?[4,5,6,7,8]:[5,6,7,8]).map((i) => (
+                {(isCompetitive(mode)?[competitiveSizes[mode]]:mode==='military8'?[8]:mode==='kingdoms'?[4,5,6,7,8]:[5,6,7,8]).map((i) => (
                   <button
                     key={i}
                     type="button"
@@ -271,7 +275,7 @@ export function Modal({
                 ))}
               </fieldset>
             )}
-            {data.type==='create'&&mode!=='kingdoms'&&<IdentityComposition size={size}/>}
+            {data.type==='create'&&mode!=='kingdoms'&&!isCompetitive(mode)&&<IdentityComposition size={size}/>}
             {data.type === 'model' && (
               <>
                 <label className="field">
@@ -279,12 +283,17 @@ export function Modal({
                   <select
                     value={provider}
                     onChange={(e) => {
-                      setProvider(e.target.value)
+                      const next = e.target.value
+                      setProvider(next)
                       clearModels()
-                      setEffort(defaultEffort(e.target.value))
-                      setModel(defaults[e.target.value])
+                      setEffort(defaultEffort(next))
+                      setModel(defaults[next])
                       setKey('')
-                      setEndpoint('')
+                      setEndpoint(next === 'localrl' ? 'http://127.0.0.1:8788/decide' : '')
+                      if (next === 'localrl') {
+                        setLimit('2000')
+                        setKeepForRematch(true)
+                      }
                     }}
                   >
                     {Object.entries(providers).map(([value, label]) => (
@@ -294,6 +303,19 @@ export function Modal({
                     ))}
                   </select>
                 </label>
+                {provider === 'localrl' && (
+                  <label className="field">
+                    本地推理地址
+                    <input
+                      required
+                      type="url"
+                      placeholder="http://127.0.0.1:8788/decide"
+                      value={endpoint}
+                      onChange={(e) => setEndpoint(e.target.value)}
+                    />
+                    <small>免 API Key、毫秒级本地出牌。使用前请先启动 ink-sanguosha-ai 推理服务。</small>
+                  </label>
+                )}
                 {provider === 'custom' && (
                   <label className="field">
                     API 地址
@@ -306,11 +328,13 @@ export function Modal({
                     />
                   </label>
                 )}
-                <label className="field">API Key
-                  <input type="password" required autoComplete="off" value={key} maxLength={4096}
-                    onChange={e=>{setKey(e.target.value);clearModels()}} placeholder="输入此平台的 API Key"/>
-                </label>
-                {provider!=='custom' && <div className="model-lookup">
+                {provider !== 'localrl' && (
+                  <label className="field">API Key
+                    <input type="password" required autoComplete="off" value={key} maxLength={4096}
+                      onChange={e=>{setKey(e.target.value);clearModels()}} placeholder="输入此平台的 API Key"/>
+                  </label>
+                )}
+                {provider!=='custom' && provider!=='localrl' && <div className="model-lookup">
                   <button type="button" disabled={!key.trim()||loading} onClick={fetchModels}>{loading?'获取中…':'获取可用模型'}</button>
                   {models.length>0 && <button type="button" onClick={()=>{if(manual&&!models.some(m=>m.id===model))setModel(models[0].id);setManual(!manual)}}>{manual?'从列表选择':'手动输入 ID'}</button>}
                   <span role="status">{feedback}</span>
@@ -340,12 +364,14 @@ export function Modal({
                     />
                   </label>
                 </div>
-                <label className="field">思考强度
-                  <select aria-label="思考强度" value={selectedEffort} disabled={levels.length<2} onChange={e=>setEffort(e.target.value as Effort)}>
-                    {levels.map(level=><option key={level} value={level}>{effortLabels[level]}</option>)}
-                  </select>
-                  {levels.length<2&&<small>此模型使用平台默认设置。</small>}
-                </label>
+                {provider !== 'localrl' && (
+                  <label className="field">思考强度
+                    <select aria-label="思考强度" value={selectedEffort} disabled={levels.length<2} onChange={e=>setEffort(e.target.value as Effort)}>
+                      {levels.map(level=><option key={level} value={level}>{effortLabels[level]}</option>)}
+                    </select>
+                    {levels.length<2&&<small>此模型使用平台默认设置。</small>}
+                  </label>
+                )}
                 <label className="field">
                   席位名称 <small>可选</small>
                   <input
@@ -353,17 +379,25 @@ export function Modal({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     disabled={room?.phase === 'playing'}
-                    placeholder={model || '模型昵称'}
+                    placeholder={provider === 'localrl' ? '墨阵AI' : (model || '模型昵称')}
                   />
                 </label>
                 <label className="rematch-consent">
                   <input type="checkbox" checked={keepForRematch} onChange={e=>setKeepForRematch(e.target.checked)} />
-                  同意此席在本房续局时沿用 API Key
+                  {provider === 'localrl' ? '续局时保留此自研 AI 席位' : '同意此席在本房续局时沿用 API Key'}
                 </label>
-                <p className="form-hint">默认每局结束清除密钥。勾选后，密钥保留到撤销席位或房间关闭。续局沿用该席剩余的调用次数。</p>
-                <p className="form-hint">
-                  出牌请求包含该席可见的身份、手牌和合法动作。桌聊回复单独请求，只提供公开信息。两者都计入调用上限，由你的 API 账户计费。
-                </p>
+                {provider === 'localrl' ? (
+                  <p className="form-hint">
+                    本地 ONNX 三模式自动路由（5 人标准 / 8 人军争 / 经典国战），免 API Key、无外部计费，并在对局调用中自动进行 KL 锚定在线学习。
+                  </p>
+                ) : (
+                  <>
+                    <p className="form-hint">默认每局结束清除密钥。勾选后，密钥保留到撤销席位或房间关闭。续局沿用该席剩余的调用次数。</p>
+                    <p className="form-hint">
+                      出牌请求包含该席可见的身份、手牌和合法动作。桌聊回复单独请求，只提供公开信息。两者都计入调用上限，由你的 API 账户计费。
+                    </p>
+                  </>
+                )}
               </>
             )}
             {data.type === 'confirm' && (

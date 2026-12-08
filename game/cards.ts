@@ -97,6 +97,15 @@ export function playable(g: Game, seat:number, name:string, costs:number[]) {
   if (name==='杀' && (g.turn.tianyi==='lost'||(g.turn.mobileDuelTarget==null&&!shadowUnlimited(g,seat,costs)&&g.turn.slashes>=1+(g.turn.moreSlashes??0)+(g.players[seat].flags.campOwner!=null?1:0) && g.turn.xiongluanTo===undefined && dragonNature(g,seat,costs)!=='thunder' && !(g.turn.tianyi==='won'&&!g.turn.tianyiBonusUsed) && !skill(g,seat,'咆哮') && weapon(g,seat,costs)!=='诸葛连弩'))) return false;
   return !targeted.includes(name) || targets(g,seat,name,costs).length>0;
 }
+
+function chainRecast(g:Game, seat:number, id:number, viaSkill:boolean) {
+  // A club 知己知彼 already has its own native recast. Keep both declarations addressable.
+  const key='recast:'+id+(viaSkill&&g.cards[id].name==='知己知彼'?':lianhuan':'');
+  return opt(key,(viaSkill?'连环 · ':'')+'重铸 '+label(g,id),{
+    k:'militaryRecast',seat,card:id,skill:viaSkill?'连环':undefined,
+  });
+}
+
 export function cardOptions(g: Game, seat:number):Option[] {
   const p=g.players[seat], result:Option[]=[];
   function add(id:string, name:string, costs:number[], text:string, conversion?:string) {
@@ -120,8 +129,8 @@ export function cardOptions(g: Game, seat:number):Option[] {
     if(chainSkill){
       add('lianhuan:'+id,'铁索连环',[id],'连环 · '+label(g,id)+' 作铁索连环','连环');
     }
-    if(chainSkill||g.cards[id].name==='铁索连环')
-      result.push(opt('recast:'+id,'重铸 '+label(g,id),{k:'militaryRecast',seat,card:id,skill:g.cards[id].name==='铁索连环'?undefined:'连环'}));
+    if(chainSkill || g.cards[id].name==='铁索连环')
+      result.push(chainRecast(g,seat,id,g.cards[id].name!=='铁索连环'));
     if(skill(g,seat,'酒池')&&g.cards[id].suit==='黑桃')add('jiuchi:'+id,'酒',[id],'酒池 · '+label(g,id)+' 作酒','酒池');
   }
   if(skill(g,seat,'双雄')&&typeof g.turn.doubleRed==='boolean')for(const id of p.hand)
@@ -174,12 +183,20 @@ function cardSelect(g:Game,t:Task) {
     push(g,{...t,k:'cardCommit'});return;
   }
   const options=[...seats(g,valid,i=>({...t,chosen:[...chosen,i]})),...rangeOptions];
+  if(name==='铁索连环' && !chosen.length && !t.windBluff && costs.length===1 && g.players[from].hand.includes(costs[0])) {
+    const id=costs[0];
+    if(!t.conversion && g.cards[id].name==='铁索连环')options.push(chainRecast(g,from,id,false));
+    else if(t.conversion==='连环' && skill(g,from,'连环') && g.cards[id].suit==='梅花')options.push(chainRecast(g,from,id,true));
+  }
   if(chosen.length) options.push(opt('confirm','确认这 '+chosen.length+' 个目标',{...t,k:'cardCommit'}));
   ask(g,from,name+'：选择'+(chosen.length?'额外':'')+'目标',[...options,shieldPass()],
     t.conversion?{skill:t.conversion,selectedCards:costs,selectedSeats:chosen}:undefined);
 }
 function cardCommit(g:Game,t:Task) {
   if(t.windBluff){bluff(g,t.from,t.costs[0],t.declared??t.name,{...t,windBluff:false});return;}
+  if(g.mode==='team3v3'&&['南蛮入侵','万箭齐发','桃园结义','五谷丰登'].includes(t.name)&&!t.aoeDirection){
+    ask(g,t.from,t.name+' · 选择结算方向',['顺时针','逆时针'].map((direction,i)=>opt('direction:'+i,direction,{...t,aoeDirection:direction})));return;
+  }
   if(t.name==='杀'&&!t.conversion&&fanChoice(g,t))return;
   const {from,name,costs,chosen}=t, type=ruleFor(name).type;
   if(t.conversion==='度势')g.turn.dushi=(g.turn.dushi??0)+1;
@@ -203,6 +220,10 @@ function cardCommit(g:Game,t:Task) {
   if(name==='以逸待劳')shownTargets=order(g,from).filter(i=>(i===from||kingdomAlly(g,from,i))&&trickEligible(g,i,name,costs));
   if(['南蛮入侵','万箭齐发','桃园结义','五谷丰登'].includes(name))
     shownTargets=order(g,from).filter(i=>(i!==from || name==='桃园结义' || name==='五谷丰登')&&trickEligible(g,i,name,costs)&&shadowTarget(g,from,i));
+  if(t.aoeDirection==='逆时针'){
+    const includingSource=shownTargets[0]===from;
+    shownTargets=includingSource?[from,...shownTargets.slice(1).reverse()]:shownTargets.reverse();
+  }
   if(name==='杀'||name==='铁索连环')shownTargets=order(g,g.active).filter(i=>chosen.includes(i));
   const nature=t.nature??(name==='杀'?dragonNature(g,from,costs):undefined);
   const title=nature==='fire'&&name==='杀'?'火杀':nature==='thunder'&&name==='杀'?'雷杀':name;

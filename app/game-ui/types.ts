@@ -28,6 +28,7 @@ export type Player = {
   judge: Card[]
 }
 export type Seat = {
+  trustee?:boolean
   index: number
   kind: 'human' | 'model' | 'empty'
   name: string
@@ -57,6 +58,7 @@ export type Decision = {
   }[]
 }
 export type Game = {
+  competition?:ReturnType<typeof import('../../game/competition').competitionView>
   godZhaoyunEdition?: import('../../game/god-zhaoyun-version').GodZhaoyunEdition
   kingdomCandidates?: string[]
   mode?: import('../../game/room-rules').TableMode
@@ -82,10 +84,16 @@ export type Game = {
   } | null
 }
 export type Room = {
+  hasRuleJournal?:boolean
+  platformMatchId?:string
+  dualCommand?:boolean
+  controlledSeat?:number
   matchNumber?: number
+  deathWatch?: import('../../lib/death-watch').DeathWatchView
   mode?: import('../../game/room-rules').TableMode
   emotes?: import('../../lib/table-emotes').TableEmote[]
   chat?: ChatMessage[]
+  teamChat?:ChatMessage[]
   chatMembers?: ChatMember[]
   chatReplyPending?: boolean
   chatReplies?: { seq: number; seat: number; state: 'queued' | 'thinking' | 'failed'; reason?: string }[]

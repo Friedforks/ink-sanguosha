@@ -186,7 +186,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background-image: url('./river-scene.svg');
+  background-image: url('/assets/landscape.webp');
   background-size: cover;
   background-position: center 65%;
   mix-blend-mode: luminosity;
@@ -570,60 +570,6 @@
   border-radius: 12px;
   background: #76603d;
 }
-.fx-flight {
-  z-index: 5;
-  position: absolute;
-  pointer-events: none;
-  display: grid;
-  place-items: center;
-  width: 31px;
-  min-height: 39px;
-  border: 1px solid #b49a61;
-  border-radius: 3px;
-  background: #f0e1bd;
-  color: #5d4633;
-  font: 700 12px/1.15 var(--serif);
-  text-align: center;
-  box-shadow: 0 2px 5px #20291b55;
-  animation: ink-travel 0.54s cubic-bezier(0.24, 0.62, 0.3, 1) both;
-  will-change: transform, opacity;
-}
-.fx-draw {
-  color: #e8dab7;
-  background: repeating-linear-gradient(45deg, #705044 0 2px, #624538 2px 4px);
-}
-.fx-damage {
-  color: #ffddc5;
-  background: #944b38;
-  border-radius: 50%;
-  width: 24px;
-  min-height: 24px;
-}
-.fx-equip {
-  background: #d6d5b4;
-  border-color: #8a9475;
-}
-.fx-judge {
-  background: #e2d5e2;
-  border-color: #a68da5;
-}
-@keyframes ink-travel {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, -50%) rotate(-8deg) scale(0.75);
-  }
-  15% {
-    opacity: 1;
-  }
-  82% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy)))
-      rotate(6deg) scale(0.8);
-  }
-}
 @keyframes ink-event-in {
   from {
     opacity: 0.3;
@@ -948,9 +894,6 @@
   .battle-console .card-rank {
     font-size: 9px;
   }
-}
-:root[data-ink-motion="reduce"] .round-board .fx-flight {
-  display: none;
 }
 :root[data-ink-motion="reduce"] .round-board .seat-effect,
 :root[data-ink-motion="reduce"] .felt-event.playing {

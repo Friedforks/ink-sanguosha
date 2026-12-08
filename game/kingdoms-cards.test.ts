@@ -8,7 +8,8 @@ import { describeCard, journal } from './match-memory'
 import { kingdomActiveOptions, kingdomPhaseSkills } from './kingdoms-generals'
 import { kingdomCanShow, showKingdom } from './kingdoms'
 import { discard, skill } from './shared'
-import { applyCardBatch } from './engine'
+import { applyCardBatch, getDecision } from './engine'
+import { humanDecision } from './skill-ui'
 import { generalOptions } from './generals'
 import { cardBatch } from './multi-cards'
 
@@ -76,6 +77,30 @@ test('survey privately reads exactly one general or all hand cards and may be re
   play(h,give(h,0,'知己知彼'));pick(h,'seat:4');pick(h,'hand')
   assert.deepEqual(journal(h).rows.findLast(row=>row[1]==='look'),
     [0,'look',[describeCard(h,secret)],'知己知彼 · '+h.players[4].name])
+})
+
+test('国战暗置庞统可重铸实体铁索保持暗置，也可明确亮将发动连环重铸一张梅花手牌',()=>{
+  for(const slot of ['head','deputy'] as const){
+    const g=nationalTable(),p=g.players[0]
+    p.kingdom={head:slot==='head'?'庞统':'刘备',deputy:slot==='deputy'?'庞统':'刘备',headShown:false,deputyShown:false}
+    p.role='';g.kingdomFirstReveal=true
+    const club=give(g,0,'杀','hand','梅花'),chain=give(g,0,'铁索连环','hand','黑桃'),survey=give(g,0,'知己知彼')
+    run(g,{k:'play',seat:0})
+    const options=()=>humanDecision(g,getDecision(g)!).options
+    const reveal='kg:'+slot+':'
+    const recast=options().find(o=>o.id===reveal+'recast:'+club)
+    assert.equal(recast?.skillName,'连环');assert.equal(recast?.cardId,club)
+    assert.match(recast!.label,slot==='head'?/明置主将/:/明置副将/)
+    assert.equal(options().find(o=>o.id===reveal+'lianhuan:'+club)?.cardId,club)
+    assert.equal(options().find(o=>o.id==='recast:'+chain)?.skillName,undefined)
+    assert.ok(options().some(o=>o.id==='recast:'+survey&&!o.skillName))
+    assert.ok(options().some(o=>o.id===reveal+'recast:'+survey+':lianhuan'&&o.cardId===survey&&o.skillName==='连环'))
+    pick(g,'recast:'+chain);assert.ok(!p.kingdom.headShown&&!p.kingdom.deputyShown)
+    const before=p.hand.length
+    pick(g,recast!.id);assert.equal(p.kingdom[slot==='head'?'headShown':'deputyShown'],true)
+    assert.equal(p.hand.length,before);assert.ok(g.discard.includes(club))
+    assert.ok(g.events?.some(e=>e.label==='连环'&&e.type==='skill'&&e.from===0))
+  }
 })
 
 test('rest draws for every ally before anyone chooses two discards and accepts equipment as cost', () => {

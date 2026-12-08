@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { AtSign, ChevronDown, MessageCircle, Send, X } from 'lucide-react'
 import {
   chatLimit as limit,
@@ -147,8 +147,11 @@ export default function TableChat({
   chatNetwork: string
 }) {
   const id = useId()
-  const key = 'ink-chat/' + room.code + '/' + room.me + ((room.matchNumber ?? 1) > 1 ? '/match-' + room.matchNumber : '')
-  const history = room.chat || []
+  const channelKey = 'ink-chat/' + room.code + '/' + room.me + ((room.matchNumber ?? 1) > 1 ? '/match-' + room.matchNumber : '')
+  const [privateChannel,setPrivateChannel]=useState(false)
+  const team=privateChannel
+  const key=channelKey+(team?'/team':'')
+  const history = (team?room.teamChat:room.chat) || []
   const last = history.at(-1)?.seq || 0
   const [read, setRead] = useState(() =>
     Math.max(0, Number(readStored(key + '/seen')) || 0),
@@ -172,7 +175,7 @@ export default function TableChat({
   const pending = useRef(false)
   const retry = useRef<{ text: string; id: string } | null>(null)
   const members = targets(room)
-  const replies = room.chatReplies || []
+  const replies = (team?[]:room.chatReplies) || []
   const replySignature = replies
     .map((r) => [r.seq, r.seat, r.state, r.reason].join(':'))
     .join('|')
@@ -194,24 +197,24 @@ export default function TableChat({
       : m.mentionNames?.includes(room.me) && namesSpectator(m.text, room.me),
   )
 
-  function markRead(seq: number) {
+  const markRead = useCallback((seq: number) => {
     setRead((previous) => {
       if (seq <= previous) return previous
       writeStored(key + '/seen', String(seq))
       return seq
     })
-  }
-  function latest() {
+  }, [key])
+  const latest = useCallback(() => {
     const feed = historyBox.current
     if (feed) feed.scrollTop = feed.scrollHeight
     stick.current = true
     setAtEnd(true)
     if (!document.hidden) markRead(last)
-  }
+  }, [last, markRead])
   // Preserve the reader's position when polling while they review an older message.
   useLayoutEffect(() => {
     if (open && stick.current) latest()
-  }, [last, open, replySignature, chatNetwork])
+  }, [last, open, replySignature, chatNetwork, latest])
   useEffect(() => {
     const viewport = window.visualViewport,
       chat = group.current
@@ -253,7 +256,7 @@ export default function TableChat({
       document.removeEventListener('visibilitychange', visible)
       document.removeEventListener('pointerdown', outside)
     }
-  }, [open, last])
+  }, [open, last, markRead])
   useEffect(() => {
     if (filter)
       document
@@ -325,7 +328,7 @@ export default function TableChat({
     setFilter(null)
     setSendError('')
     try {
-      const ok = await send('chat', { text, clientId: retry.current.id })
+      const ok = await send(team?'teamChat':'chat', { text, clientId: retry.current.id })
       if (ok) {
         retry.current = null
         setDraft((value) => {
@@ -397,7 +400,8 @@ export default function TableChat({
           <header className="table-chat-head">
             <div>
               <small>房间 {room.code}</small>
-              <h2>房间聊天</h2>
+              <h2>{team?'队伍聊天':'房间聊天'}</h2>
+              {(team||room.teamChat!==undefined)&&<select aria-label="聊天频道" disabled={delivering} value={team?'team':'public'} onChange={e=>{const selected=e.target.value==='team',prefix=channelKey+(selected?'/team':'');setPrivateChannel(selected);setDraft(readStored(prefix+'/draft'));setFilter(null);retry.current=null;setRead(Number(readStored(prefix+'/seen'))||0)}}><option value="public">公开聊天</option><option value="team">队伍聊天</option></select>}
             </div>
             <button
               type="button"

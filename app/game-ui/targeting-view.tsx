@@ -506,24 +506,8 @@ function pathFor(l: Link, stage: TableGeometry) {
     q = boundary(b, c, 6)
   return 'M' + p.x + ',' + p.y + ' Q' + c.x + ',' + c.y + ' ' + q.x + ',' + q.y
 }
-export function TargetArrows({
-  v,
-  source,
-  preview,
-  pulse,
-  stage,
-  impact,
-  skillEvent,
-}: {
-  v: ResolutionView | null
-  source: number | null
-  preview: number | null
-  pulse: boolean
-  stage: TableGeometry | null
-  skillEvent?: PublicEvent | null
-  impact?: ElementalImpact | null
-}) {
-  const uuid = useId().replace(/[^a-zA-Z0-9_-]/g, '')
+export function tableLinks(v: ResolutionView | null, source: number | null, preview: number | null,
+  skillEvent?: PublicEvent | null, impact?: ElementalImpact | null): Link[] {
   const skillLinks: Link[] = []
   if (skillEvent?.type === 'skill' && skillEvent.from !== undefined) {
     const kind = signatureFor(skillEvent.label)
@@ -538,14 +522,23 @@ export function TargetArrows({
         ink:kind==='lightning'?'thunder':kind==='rejudge'?'shift':'source',description:skillEvent.label+'的目标'})
     }
   }
-  const drawStage = stage && skillLinks.some(link=>link.from===-1) ?
-    {...stage,seats:{...stage.seats,[-1]:{...stage.deck,w:12,h:12}}} : stage
-  const links: Link[] = impact
+  return impact
     ? impact.from !== null && impact.from !== impact.to ? [{
       from: impact.from, to: impact.to, key: 'impact-' + impact.nature + '-' + impact.to,
       ink: impact.nature, description: impact.title + ' · ' + impact.route,
     }] : []
     : skillEvent ? skillLinks : linksFor(v, source, preview)
+}
+
+export function TargetArrows({links, pulse, stage, impact}: {
+  links: Link[]
+  pulse: boolean
+  stage: TableGeometry | null
+  impact?: ElementalImpact | null
+}) {
+  const uuid = useId().replace(/[^a-zA-Z0-9_-]/g, '')
+  const drawStage = stage && links.some(link=>link.from===-1) ?
+    {...stage,seats:{...stage.seats,[-1]:{...stage.deck,w:12,h:12}}} : stage
   return (
     <svg
       viewBox={stage ? '0 0 ' + stage.w + ' ' + stage.h : undefined}

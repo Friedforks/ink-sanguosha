@@ -9,24 +9,41 @@
 .motion-source { font-size: .79rem; line-height: 1.35; }
 .sidebar .side-bottom { container: sidebar-settings / inline-size; }
 .motion-preference--sidebar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
   color: #e0ddcb;
   margin-block-end: 12px;
   font: 500 .82rem/1.25 var(--sans);
 }
-.motion-preference--sidebar label { flex: 1; min-width: 0; }
+.motion-preference--sidebar label {
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  justify-content: space-between;
+  white-space: nowrap;
+}
 .motion-preference--sidebar select,
 .motion-preference--preview select {
-  min-height: 32px;
-  padding: 3px 5px;
+  min-height: 30px;
+  padding: 3px 6px;
   border: 1px solid #899581;
   border-radius: 4px;
+  white-space: nowrap;
 }
 .motion-preference--sidebar select {
+  flex: 0 0 auto;
+  min-width: 88px;
   margin-inline-start: auto;
   background: #283c33;
   color: #fff6df;
 }
-.motion-preference--sidebar .motion-source { color: #c7ccb6; }
+.motion-preference--sidebar .motion-source {
+  display: block;
+  color: #c7ccb6;
+  font-size: 11px;
+  line-height: 1.35;
+}
 .motion-preference--preview {
   padding: 8px clamp(12px,3vw,21px);
   color: #485444;
