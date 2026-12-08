@@ -7,6 +7,7 @@ import { makeRoom, type Room } from '../server/room'
 import { d1Store, handleTable } from '../server/table'
 import { sqliteFixture } from './sqlite-fixture'
 import {reviewObservation} from '../backend/review-observation'
+import {synthesizeReviewObservation} from '../backend/browser/review-synth'
 
 function table(names:string[],mode='identity'){
   const r=makeRoom('REPLAY','member-0',{size:names.length,mode},10)
@@ -123,4 +124,63 @@ test('旧房间只标记可恢复部分，国战暗将与候选在公开回放�
     assert.ok(page.frames[0].players.every(p=>!p.hand&&!p.kingdom?.head&&!p.kingdom?.deputy))
   }finally{sqlite.close()}
 })
+
+test('八人身份局记录原生复盘采样，且缺失采样的完整牌谱可客户端还原观测',()=>{
+  const names8=['一','二','三','四','五','六','七','八']
+  const g=createGame(names8,77,'all','random','identity')
+  g.turns=1
+  const obs=reviewObservation(g)
+  assert.ok(obs)
+  assert.equal(obs.seat,g.decision!.seat)
+  assert.equal(obs.global.length,40)
+  assert.equal(obs.omni.length,96)
+
+  const synth=synthesizeReviewObservation([
+    {
+      rev:2,
+      at:1000,
+      round:2,
+      phase:'出牌阶段',
+      active:3,
+      winner:null,
+      deckCount:80,
+      discardCount:20,
+      pending:3,
+      players:names8.map((name,i)=>({
+        seat:i,
+        name,
+        hero:i===0?'曹操':'关羽',
+        faction:i===0?'魏':'蜀',
+        role:i===0?'主公':i<3?'忠臣':i<7?'反贼':'内奸',
+        hp:4,
+        maxHp:4,
+        alive:true,
+        handCount:4,
+        hand:i===3?[{id:1,name:'杀',suit:'黑桃',rank:7},{id:2,name:'闪',suit:'红桃',rank:2}]:undefined,
+        equip:[{id:10,name:'青龙偃月刀',suit:'黑桃',rank:5}],
+        judge:[],
+        skills:[],
+      })),
+      choice:{prompt:'出牌阶段 · 请出牌',options:['使用杀','结束出牌']},
+      zones:{deck:[],discard:[{id:20,name:'桃',suit:'红桃',rank:3}],table:[]},
+      last:null,
+      resolution:[],
+      lines:[{kind:'event',text:'一使用杀',seat:0,target:3,action:'杀',amount:1}],
+      shown:[],
+    },
+  ],0)
+  assert.ok(synth)
+  assert.equal(synth.seat,3)
+  assert.equal(synth.global.length,40)
+  assert.equal(synth.seatInts.length,72)
+  assert.equal(synth.seatFloats.length,128)
+  assert.equal(synth.hand.length,64)
+  assert.equal(synth.events.length,288)
+  assert.equal(synth.omni.length,96)
+  assert.ok(synth.global.every(Number.isFinite))
+  assert.ok(synth.omni.every(Number.isFinite))
+  // First relative seat in omni belongs to seat 3 (反贼 -> index 2).
+  assert.equal(synth.omni[2],1)
+})
+
 

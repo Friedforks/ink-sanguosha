@@ -7,7 +7,7 @@ import type {ReviewObservation} from '../lib/replay'
 // The centralised critic additionally sees true roles and aggregate hand compositions.
 // This encoder is used only by the full-frame writer in the self-hosted rules process.
 export function reviewObservation(g:Game):ReviewObservation|undefined{
-  if(g.players.length!==5||!['identity','standard'].includes(g.mode??'')||g.turns<1||g.winner||!g.decision)return
+  if(g.players.length<2||g.players.length>8||g.mode==='kingdoms'||g.turns<1||g.winner||!g.decision)return
   const seat=g.decision.seat,buf=allocBatchBuffers(1)
   encodeDecisionInto(g,buf,0)
   const omni=Array<number>(8*12).fill(0)

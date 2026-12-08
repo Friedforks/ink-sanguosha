@@ -15,10 +15,12 @@ const ReplayPlayer = lazy(() => import('./game-ui/replay-player'))
 const EffectsPreview = lazy(() => import('./game-ui/effects-preview'))
 import BackgroundMusic from './game-ui/background-music'
 import TableChat from './game-ui/table-chat'
+import { GameShell } from './game-ui/game-shell'
 import type { Action, ApiFields, Dialog, Room } from './game-ui/types'
 import { watchRoom } from '../lib/room-stream'
 import './game-ui/site.css'
 import './game-ui/ink-surface.css'
+import '../backend/browser/platform.css'
 
 type Page = 'home' | 'heroes' | 'rules' | 'table'
 const hasChatWork = (room: Room) => (room.phase === 'lobby' || room.phase === 'playing') &&
@@ -73,9 +75,9 @@ function sessionCode(value: string) {
   history.replaceState(null, '', url.pathname + url.search + url.hash)
 }
 export default function GameApp() {
-  return <MotionPreferenceProvider><GameShell/></MotionPreferenceProvider>
+  return <MotionPreferenceProvider><AppShell/></MotionPreferenceProvider>
 }
-function GameShell() {
+function AppShell() {
   const [page, setPage] = useState<Page>('home')
   const [room, setRoom] = useState<Room | null>(null)
   const [dialog, setDialog] = useState<Dialog | null>(null)
@@ -130,6 +132,12 @@ function GameShell() {
     setPage(to)
     setMenu(false)
     setError('')
+    if (typeof window !== 'undefined' && to !== 'table') {
+      const url = new URL(location.href)
+      if (to === 'home') url.searchParams.delete('tab')
+      else url.searchParams.set('tab', to)
+      history.replaceState(null, '', url.pathname + url.search + url.hash)
+    }
     window.scrollTo({ top: 0, behavior: 'instant' })
   }
   function open(d: Dialog) {
@@ -525,109 +533,64 @@ function GameShell() {
       : navigation.find((n) => n.page === page)?.label || '对战大厅'
   const match = page === 'table' && room?.game && room.phase !== 'lobby' && room.phase !== 'closed' ? room : null
   const props = room ? { room, run, open, busy, copy } : null
-  return (
-    <RoleNotesProvider room={room}><div
-      className={
-        'ink-app' +
-        (menu ? ' menu-open' : '') + (match ? ' in-match' : '') +
-        (reduced ? ' reduce-motion' : '')
-      }
-    >
-      {menu && <Suspense fallback={null}><InkSheet title="主导航" className="ink-nav-drawer sidebar" close={() => setMenu(false)}>
-        <button type="button" className="ink-menu-close icon-btn" aria-label="关闭菜单" data-initial-focus onClick={() => setMenu(false)}><Icon name="close"/></button>
-        {sidebar}
-      </InkSheet></Suspense>}
-      <aside className="sidebar">
-        {sidebar}
-      </aside>
-      <div className="main-col">
-        <header className={'topbar' + (match ? ' battle-hud' : '')}>
-          {match ? <Suspense fallback={<span>牌桌</span>}><TopBattleHud key={matchKey} room={match} home={() => go('home')} openReplay={() => setReplay(true)}
-            copy={copy} open={open} view={view} setView={changeView}/></Suspense> : <>
-          <button
-            className="mobile-menu icon-btn"
-            disabled={!interactive}
-            aria-label="打开导航菜单"
-            aria-expanded={menu}
-            aria-haspopup="dialog"
-            onClick={() => setMenu(true)}
-          >
-            <Icon name="menu" />
+  const stageBody = (
+    <>
+      {network && (
+        <div className="inline-error" role="status">
+          {network}
+        </div>
+      )}
+      {error && !dialog && (
+        <div className="inline-error" role="alert">
+          {error}
+          <button aria-label="关闭提示" onClick={() => setError('')}>
+            <Icon name="close" size={15} />
           </button>
-          <span className="crumb">
-            <Icon name="hall" size={16} />
-            <span>墨阵</span>
-            <i>/</i>
-            <b>{section}</b>
-          </span>
-          </>}
-          {room && room.phase !== 'closed' && <TableChat key={matchKey + ':' + room.me}
-            room={room} send={sendSocial} chatNetwork={chatNetwork}/>}
-          <div className="music-slot">
-            <BackgroundMusic scene={page === 'table' && room?.phase === 'playing' ? 'battle' : 'lobby'}
-              roomCode={page === 'table' && room?.game ? matchKey : undefined}
-              winner={room?.game?.winner}/>
-          </div>
-          <span className="top-edition">
-            <span />
-            {room && page === 'table' ? rulesetName(room.ruleset) : '身份场'}
-          </span>
-        </header>
-        <main className="main-content">
-          {network && (
-            <div className="inline-error" role="status">
-              {network}
-            </div>
+        </div>
+      )}
+      {page === 'home' && (
+        <Home
+          interactive={interactive}
+          open={open}
+          showHeroes={() => go('heroes')}
+          previewEffects={() => setPreview(true)} openReplay={() => setReplay(true)}
+          activeRoom={room?.code}
+          backRoom={() => go('table')}
+        />
+      )}
+      {page === 'heroes' && <Library open={open} />}
+      {page === 'rules' && <Rulebook open={open} />}
+      {page === 'table' && props && (
+        <Suspense fallback={<div className="table-loading" role="status">正在载入牌桌…</div>}>
+          {props.room.phase === 'lobby' ? (
+            <Lobby {...props} />
+          ) : props.room.game ? (
+            <Battle key={matchKey} {...props} viewAs={view} openReplay={() => setReplay(true)} />
+          ) : (
+            <p>房间已关闭</p>
           )}
-          {error && !dialog && (
-            <div className="inline-error" role="alert">
-              {error}
-              <button aria-label="关闭提示" onClick={() => setError('')}>
-                <Icon name="close" size={15} />
+          {!match && <div className="room-exit">
+            <button
+              className="text-action"
+              onClick={() => open({ type: 'confirm', op: 'leave' })}
+            >
+              离开房间
+            </button>
+            {props.room.host && (
+              <button
+                className="text-action danger"
+                onClick={() => open({ type: 'confirm', op: 'close' })}
+              >
+                解散房间
               </button>
-            </div>
-          )}
-          {page === 'home' && (
-            <Home
-              interactive={interactive}
-              open={open}
-              showHeroes={() => go('heroes')}
-              previewEffects={() => setPreview(true)} openReplay={() => setReplay(true)}
-              activeRoom={room?.code}
-              backRoom={() => go('table')}
-            />
-          )}
-          {page === 'heroes' && <Library open={open} />}{' '}
-          {page === 'rules' && <Rulebook open={open} />}
-          {page === 'table' && props && (
-            <Suspense fallback={<div className="table-loading" role="status">正在载入牌桌…</div>}>
-              {props.room.phase === 'lobby' ? (
-                <Lobby {...props} />
-              ) : props.room.game ? (
-                <Battle key={matchKey} {...props} viewAs={view} openReplay={() => setReplay(true)} />
-              ) : (
-                <p>房间已关闭</p>
-              )}
-              {!match && <div className="room-exit">
-                <button
-                  className="text-action"
-                  onClick={() => open({ type: 'confirm', op: 'leave' })}
-                >
-                  离开房间
-                </button>
-                {props.room.host && (
-                  <button
-                    className="text-action danger"
-                    onClick={() => open({ type: 'confirm', op: 'close' })}
-                  >
-                    解散房间
-                  </button>
-                )}
-              </div>}
-            </Suspense>
-          )}
-        </main>
-      </div>
+            )}
+          </div>}
+        </Suspense>
+      )}
+    </>
+  )
+  const overlays = (
+    <>
       {dialog && (
         <Suspense fallback={null}><Modal
           key={dialog.type + '-' + dialog.index + '-' + dialog.op}
@@ -651,6 +614,78 @@ function GameShell() {
           {toast}
         </div>
       )}
-    </div></RoleNotesProvider>
+    </>
+  )
+  return (
+    <RoleNotesProvider room={room}>
+      {match ? (
+        <div
+          className={
+            'ink-app' +
+            (menu ? ' menu-open' : '') + ' in-match' +
+            (reduced ? ' reduce-motion' : '')
+          }
+        >
+          {menu && <Suspense fallback={null}><InkSheet title="主导航" className="ink-nav-drawer sidebar" close={() => setMenu(false)}>
+            <button type="button" className="ink-menu-close icon-btn" aria-label="关闭菜单" data-initial-focus onClick={() => setMenu(false)}><Icon name="close"/></button>
+            {sidebar}
+          </InkSheet></Suspense>}
+          <aside className="sidebar">
+            {sidebar}
+          </aside>
+          <div className="main-col">
+            <header className="topbar battle-hud">
+              <Suspense fallback={<span>牌桌</span>}><TopBattleHud key={matchKey} room={match} home={() => go('home')} openReplay={() => setReplay(true)}
+                copy={copy} open={open} view={view} setView={changeView}/></Suspense>
+              {room && room.phase !== 'closed' && <TableChat key={matchKey + ':' + room.me}
+                room={room} send={sendSocial} chatNetwork={chatNetwork}/>}
+              <div className="music-slot">
+                <BackgroundMusic scene={room?.phase === 'playing' ? 'battle' : 'lobby'}
+                  roomCode={room?.game ? matchKey : undefined}
+                  winner={room?.game?.winner}/>
+              </div>
+              <span className="top-edition">
+                <span />
+                {rulesetName(match.ruleset)}
+              </span>
+            </header>
+            <main className="main-content">{stageBody}</main>
+          </div>
+          {overlays}
+        </div>
+      ) : (
+        <div className={reduced ? 'reduce-motion' : undefined}>
+          <GameShell
+            active={page}
+            section={section}
+            hideHeader
+            withMotionProvider={false}
+            wrapPlatformContent={false}
+            hasActiveRoom={!!room}
+            onSelectLocalTab={go}
+            edition={room && page === 'table' ? rulesetName(room.ruleset) : '墨阵正统'}
+            userName={room?.me || nickname || null}
+            userRole={room?.host ? '房主' : room ? '房间成员' : '未入席'}
+            topbarExtra={
+              <>
+                {room && room.phase !== 'closed' && (
+                  <TableChat key={matchKey + ':' + room.me} room={room} send={sendSocial} chatNetwork={chatNetwork} />
+                )}
+                <div className="music-slot">
+                  <BackgroundMusic
+                    scene={page === 'table' && room?.phase === 'playing' ? 'battle' : 'lobby'}
+                    roomCode={page === 'table' && room?.game ? matchKey : undefined}
+                    winner={room?.game?.winner}
+                  />
+                </div>
+              </>
+            }
+          >
+            {stageBody}
+          </GameShell>
+          {overlays}
+        </div>
+      )}
+    </RoleNotesProvider>
   )
 }

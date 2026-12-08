@@ -32,7 +32,7 @@
   },
   "app/page.tsx": {
     "react-hooks/purity": {
-      "count": 2
+      "count": 1
     },
     "react-hooks/refs": {
       "count": 5

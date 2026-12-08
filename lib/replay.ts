@@ -43,7 +43,7 @@ export function parseReplay(input:unknown):ReplayFile {
   const count=file.frames[0].players.length
   let last=-1
   for (const step of file.frames) {
-    if(step.review&&(file.meta.scope!=='full'||count!==5||step.review.seat>=count))
+    if(step.review&&(file.meta.scope!=='full'||count<2||count>8||step.review.seat>=count))
       throw new Error('复盘采样不符合录像视角或席位。')
     if (step.rev<=last || step.players.length!==count || step.active>=count ||
         step.players.some((p,index)=>p.seat!==index) || (step.pending!==null && step.pending>=count))

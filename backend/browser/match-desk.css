@@ -1,15 +1,62 @@
-.ink-platform .match-desk h3{font:700 1.15rem/1.4 var(--mo-serif,serif);margin:1.2rem 0 .5rem}
-.ink-platform .match-current h3{margin:.15rem 0 .7rem}
-.ink-platform .match-current{border-inline-start:3px solid #ac8550;padding-inline-start:1rem}
-.ink-platform .desk-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
-.ink-platform .desk-heading h2{margin:0}
-.ink-platform .match-desk details{margin:.5rem 0;border-bottom:1px solid #d5c7aa}
-.ink-platform .match-desk summary{cursor:pointer;padding:.45rem 0;color:#654d32}
-.ink-platform .desk-table{overflow-x:auto}
-.ink-platform .desk-table table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
-.ink-platform .desk-table td,.ink-platform .desk-table th{padding:.55em .4em;text-align:left;border-bottom:1px solid #e0d3bd}
-.ink-platform .desk-table thead{background:#e9e3d3}
-.ink-platform .desk-table tr[data-mine=true]{background:#e5ebdf}
-.ink-platform .match-desk .play{color:#fff7e8}
-@media(max-width:460px){.ink-platform .desk-table table{font-size:.86rem}.ink-platform .match-desk .row{align-items:stretch}}
-
+.ink-platform .match-desk h3 {
+  font: 700 1.15rem/1.4 var(--serif, serif);
+  margin: 1.2rem 0 0.5rem;
+  color: #f6efe0;
+}
+.ink-platform .match-current h3 {
+  margin: 0.15rem 0 0.7rem;
+}
+.ink-platform .match-current {
+  border-inline-start: 3px solid #d6b578;
+  padding-inline-start: 1rem;
+}
+.ink-platform .desk-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.ink-platform .desk-heading h2 {
+  margin: 0;
+}
+.ink-platform .match-desk details {
+  margin: 0.5rem 0;
+  border: 1px solid rgba(214, 181, 120, 0.22);
+}
+.ink-platform .match-desk summary {
+  cursor: pointer;
+  padding: 0.45rem 0;
+  color: #f4d898;
+}
+.ink-platform .desk-table {
+  overflow-x: auto;
+}
+.ink-platform .desk-table table {
+  border-collapse: collapse;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.ink-platform .desk-table td,
+.ink-platform .desk-table th {
+  padding: 0.55em 0.6em;
+  text-align: left;
+  border-bottom: 1px solid rgba(214, 181, 120, 0.16);
+}
+.ink-platform .desk-table thead {
+  background: rgba(13, 21, 18, 0.85);
+}
+.ink-platform .desk-table tr[data-mine='true'] {
+  background: rgba(61, 148, 114, 0.22);
+}
+.ink-platform .match-desk .play {
+  color: #fff7e8;
+}
+@media (max-width: 460px) {
+  .ink-platform .desk-table table {
+    font-size: 0.86rem;
+  }
+  .ink-platform .match-desk .row {
+    align-items: stretch;
+  }
+}

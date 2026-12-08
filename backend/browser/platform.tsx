@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { heroes } from '../../game/catalog'
+import { Icon, Portrait } from '../../app/game-ui/visuals'
 import { PlatformShell } from './platform-shell'
 import Community from './community'
 import Watch from './watch'
@@ -11,6 +13,7 @@ import { QueueDesk, CupDesk } from './match-desk'
 import { rememberLogin, forgetLogin } from './session'
 
 type Profile = { uid: string; handle: string; signature?: string }
+type LobbyState = { queued: number; playing: number; weekend: { title: string } | null }
 type RoomRow = {
   code: string
   mode: string
@@ -32,6 +35,7 @@ type Match = {
   hasRuleJournal?: boolean
 }
 type Message = { id: number; sender: string; text: string }
+
 const modes: Record<string, string> = {
   identity: '经典身份',
   identity5: '五人身份',
@@ -52,14 +56,19 @@ const pages = ['牌桌', '账号', '匹配', '好友', '战绩', '赛事', '观�
 type Page = (typeof pages)[number]
 type Do = (action: () => Promise<void>) => void
 
+const heroPortraitMap = new Map<string, number>()
+for (const h of heroes) {
+  if (!heroPortraitMap.has(h.name)) heroPortraitMap.set(h.name, h.portrait)
+}
+
 function fields(e: FormEvent<HTMLFormElement>) {
   e.preventDefault()
   return Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>
 }
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="stitch-card">
-      <div className="stitch-card-head">
+    <section className="game-panel">
+      <div className="game-panel-head">
         <h2>{title}</h2>
       </div>
       {children}
@@ -192,6 +201,7 @@ function Accounts({
         </form>
         <button
           className="plain"
+          style={{ marginTop: 10 }}
           onClick={() =>
             run(async () => {
               await api('auth/logout', {})
@@ -212,6 +222,7 @@ function Accounts({
         {['登录', '注册', '找回密码'].map((t) => (
           <button
             key={t}
+            type="button"
             aria-pressed={t === mode}
             onClick={() => {
               setMode(t)
@@ -222,7 +233,7 @@ function Accounts({
           </button>
         ))}
       </div>
-      <form onSubmit={submit}>
+      <form onSubmit={submit} style={{ marginTop: 14 }}>
         <label>
           邮箱
           <input type="email" name="email" autoComplete="email" required />
@@ -260,22 +271,28 @@ function Accounts({
     </Section>
   )
 }
-function Rooms({ run, profile, goMatch }: { run: Do; profile: Profile | null; goMatch: () => void }) {
+function Rooms({
+  run,
+  profile,
+  activity,
+  goMatch,
+  joinOpen,
+  setJoinOpen,
+}: {
+  run: Do
+  profile: Profile | null
+  activity: LobbyState | null
+  goMatch: () => void
+  joinOpen: boolean
+  setJoinOpen: (v: boolean) => void
+}) {
   const [list, setList] = useState<RoomRow[]>([]),
     [code, setCode] = useState(''),
     [filter, setFilter] = useState(''),
-    [feedback, setFeedback] = useState('')
+    [feedback, setFeedback] = useState(''),
+    [hostOpen, setHostOpen] = useState(false)
   const joinRef = useRef<HTMLInputElement>(null)
-  const [activity, setActivity] = useState<{
-    queued: number
-    playing: number
-    weekend: { title: string } | null
-  } | null>(null)
-  useEffect(() => {
-    void api<NonNullable<typeof activity>>('lobby/state')
-      .then(setActivity)
-      .catch(() => {})
-  }, [])
+
   const reload = useCallback(
     () =>
       api<{ rooms: RoomRow[] }>('lobby/rooms?mode=' + encodeURIComponent(filter)).then((v) =>
@@ -286,10 +303,23 @@ function Rooms({ run, profile, goMatch }: { run: Do; profile: Profile | null; go
   useEffect(() => {
     run(reload)
   }, [run, reload])
+
+  const showJoin = joinOpen || !!code
+  const filterOptions: [string, string][] = [
+    ['', '全部'],
+    ...Object.entries(modes).filter(([m]) => !['identity5', 'identity8'].includes(m)),
+  ]
+
   return (
     <>
       {activity?.weekend && (
-        <Section title={'周末活动 · ' + activity.weekend.title}>
+        <section className="game-panel weekend-banner">
+          <div className="game-panel-head">
+            <h2>
+              <span className="game-tag gold">周末乱斗</span>
+              {activity.weekend.title}
+            </h2>
+          </div>
           <form
             onSubmit={(e) => {
               const f = fields(e)
@@ -305,16 +335,26 @@ function Rooms({ run, profile, goMatch }: { run: Do; profile: Profile | null; go
             </label>
             <button>开活动桌</button>
           </form>
-        </Section>
+        </section>
       )}
-      <div className="stitch-bento">
-        <section className="stitch-card">
-          <div className="stitch-card-head">
+
+      {showJoin && (
+        <section className="game-panel seal-join-panel" aria-label="凭房号入桌">
+          <div className="game-panel-head">
             <h2>凭房号入桌</h2>
-            <span className="stitch-hint">支持六位字母数字房号</span>
+            <button
+              type="button"
+              className="plain"
+              onClick={() => {
+                setCode('')
+                setJoinOpen(false)
+              }}
+            >
+              收起
+            </button>
           </div>
           <form
-            className="stitch-join"
+            className="seal-join-form"
             onSubmit={(e) => {
               const f = fields(e)
               run(async () => {
@@ -335,6 +375,7 @@ function Rooms({ run, profile, goMatch }: { run: Do; profile: Profile | null; go
                 name="code"
                 required
                 maxLength={6}
+                placeholder="例如 A2B3C4"
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
               />
@@ -347,135 +388,147 @@ function Rooms({ run, profile, goMatch }: { run: Do; profile: Profile | null; go
               房间密码（可选）
               <input name="password" type="password" autoComplete="off" />
             </label>
-            <button>加入牌桌</button>
+            <button>立即落座</button>
           </form>
         </section>
-        <section className="stitch-card">
-          <div className="stitch-card-head">
-            <h2>快速匹配与大厅状态</h2>
-            <span className="stitch-badge gold">实时队列</span>
-          </div>
-          <div className="stitch-stats">
-            <div>
-              <b>{activity?.playing ?? '–'}</b>
-              <small>桌进行中</small>
-            </div>
-            <i />
-            <div>
-              <b>{activity?.queued ?? '–'}</b>
-              <small>人排队中</small>
-            </div>
-          </div>
-          <button type="button" className="stitch-dark" onClick={goMatch}>
-            排位匹配
+      )}
+
+      <div className="tavern-toolbar">
+        <div className="game-chip-row" role="group" aria-label="筛选玩法">
+          {filterOptions.map(([k, label]) => (
+            <button
+              key={k || 'all'}
+              type="button"
+              className={'game-chip' + (filter === k ? ' active' : '')}
+              aria-pressed={filter === k}
+              onClick={() => setFilter(k)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="tavern-toolbar-actions">
+          <button type="button" className="plain" onClick={() => run(reload)}>
+            刷新
           </button>
-        </section>
+          <button
+            type="button"
+            className="plain"
+            aria-expanded={hostOpen}
+            onClick={() => setHostOpen((v) => !v)}
+          >
+            {hostOpen ? '收起设桌' : '房主设桌'}
+          </button>
+        </div>
       </div>
-      <section className="stitch-card">
-        <div className="stitch-card-head">
-          <h2>
-            公开牌桌 <span className="stitch-badge">{list.length} 桌可加入</span>
-          </h2>
-          <div className="row">
-            <select aria-label="筛选玩法" value={filter} onChange={(e) => setFilter(e.target.value)}>
-              <option value="">全部玩法</option>
-              {Object.entries(modes)
-                .filter(([m]) => !['identity5', 'identity8'].includes(m))
-                .map(([k, v]) => (
+
+      {hostOpen && (
+        <section className="game-panel host-drawer">
+          <div className="game-panel-head">
+            <h2>房主公开房设置</h2>
+            <span className="game-muted">将已开好的房间挂载到酒馆大厅</span>
+          </div>
+          <form
+            className="host-drawer-form"
+            onSubmit={(e) => {
+              const f = fields(e)
+              run(async () => {
+                await api(
+                  'lobby/rooms/' + encodeURIComponent(f.code.trim().toUpperCase()),
+                  { listed: f.listed === 'on', access: f.access, password: f.password },
+                  'PUT',
+                )
+                setFeedback('已更新房间准入条件。')
+                await reload()
+              })
+            }}
+          >
+            <label>
+              我的房号
+              <input name="code" maxLength={6} required />
+            </label>
+            <label>
+              加入条件
+              <select name="access">
+                {Object.entries(accessNames).map(([k, v]) => (
                   <option key={k} value={k}>
                     {v}
                   </option>
                 ))}
-            </select>
-            <button className="plain" onClick={() => run(reload)}>
-              刷新
-            </button>
+              </select>
+            </label>
+            <label>
+              新房间密码
+              <input name="password" type="password" autoComplete="new-password" />
+            </label>
+            <label className="check">
+              <input type="checkbox" name="listed" />
+              列入公开牌桌
+            </label>
+            <button>保存设置</button>
+          </form>
+          {feedback && <p role="status">{feedback}</p>}
+        </section>
+      )}
+
+      {list.length === 0 ? (
+        <section className="game-panel tavern-empty">
+          <div className="tavern-empty-seal" aria-hidden="true">
+            弈
           </div>
-        </div>
-        {list.length === 0 ? (
-          <p className="stitch-empty">当前没有符合条件的公开牌桌，不妨自己开一桌。</p>
-        ) : (
-          list.map((r) => (
-            <article className="room-card" key={r.code}>
-              <span className="room-code-seal">{r.code}</span>
-              <div>
-                <div className="room-card-title">
-                  <strong>{modes[r.mode] || r.mode}</strong>
-                  <span className="room-access-tag">{accessNames[r.access]}</span>
-                </div>
-                <small>
-                  房主：{r.host}
-                </small>
+          <h3>此刻酒馆暂无公开空席</h3>
+          <p>可以发起排位速配，或回大厅亲自开一桌迎客。</p>
+          <div className="tavern-empty-actions">
+            <button type="button" className="primary" onClick={goMatch}>
+              <Icon name="swords" size={16} />
+              速配开战
+            </button>
+            <a className="play" href="?tab=home">
+              <Icon name="plus" size={16} />
+              开设新桌
+            </a>
+          </div>
+        </section>
+      ) : (
+        <div className="tavern-grid">
+          {list.map((r) => (
+            <article className="tavern-table-card" key={r.code}>
+              <div className="tavern-table-top">
+                <span className="room-code-seal">{r.code}</span>
+                <span className="game-tag gold">{modes[r.mode] || r.mode}</span>
+                <span className="game-tag">{accessNames[r.access]}</span>
               </div>
-              <div className="seat-pips" aria-label={r.occupied + ' / ' + r.size + ' 席'}>
-                <span>
-                  {Array.from({ length: r.size }, (_, i) => (
-                    <i key={i} className={i < r.occupied ? 'on' : ''} />
-                  ))}
-                </span>
-                <small>
-                  {r.occupied} / {r.size} 席
-                </small>
+              <div className="tavern-table-mid">
+                <strong>房主：{r.host}</strong>
+                <div className="seat-pips" aria-label={r.occupied + ' / ' + r.size + ' 席'}>
+                  <span>
+                    {Array.from({ length: r.size }, (_, i) => (
+                      <i key={i} className={i < r.occupied ? 'on' : ''} />
+                    ))}
+                  </span>
+                  <small>
+                    {r.occupied} / {r.size} 席
+                  </small>
+                </div>
               </div>
               <button
-                className="primary"
+                type="button"
+                className="primary tavern-sit-btn"
                 onClick={() => {
                   setCode(r.code)
-                  joinRef.current?.focus()
-                  joinRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                  setJoinOpen(true)
+                  requestAnimationFrame(() => {
+                    joinRef.current?.focus()
+                    joinRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                  })
                 }}
               >
-                入桌对弈
+                落座开战
               </button>
             </article>
-          ))
-        )}
-      </section>
-      <section className="stitch-card">
-        <div className="stitch-card-head">
-          <h2>房主公开房设置</h2>
+          ))}
         </div>
-        <form
-          className="stitch-host"
-          onSubmit={(e) => {
-            const f = fields(e)
-            run(async () => {
-              await api(
-                'lobby/rooms/' + encodeURIComponent(f.code.trim().toUpperCase()),
-                { listed: f.listed === 'on', access: f.access, password: f.password },
-                'PUT',
-              )
-              setFeedback('已更新房间准入条件。')
-              await reload()
-            })
-          }}
-        >
-          <label>
-            我的房号
-            <input name="code" maxLength={6} required />
-          </label>
-          <label>
-            加入条件
-            <select name="access">
-              {Object.entries(accessNames).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            新房间密码
-            <input name="password" type="password" autoComplete="new-password" />
-          </label>
-          <label className="check">
-            <input type="checkbox" name="listed" />
-            列入公开牌桌
-          </label>
-          <button>保存设置</button>
-        </form>
-        <p role="status">{feedback}</p>
-      </section>
+      )}
     </>
   )
 }
@@ -562,7 +615,7 @@ function Friends({ run, profile }: { run: Do; profile: Profile }) {
             {c.kind === 'invite' && <a href={tableURL(c.code || '')}>查看房间</a>}
           </article>
         ))}
-        <button className="plain" onClick={() => run(reload)}>
+        <button className="plain" style={{ marginTop: 10 }} onClick={() => run(reload)}>
           刷新好友列表
         </button>
       </Section>
@@ -595,7 +648,7 @@ function Friends({ run, profile }: { run: Do; profile: Profile }) {
             </label>
             <button>发送</button>
           </form>
-          <button className="plain" onClick={() => read(selected)}>
+          <button className="plain" style={{ marginTop: 10 }} onClick={() => read(selected)}>
             刷新消息
           </button>
         </Section>
@@ -618,59 +671,82 @@ function Career({ run }: { run: Do }) {
       <CareerStats />
       <Section title="最近战绩">
         {matches.length === 0 && <p>完成一局真人对局后，战报和牌谱会显示在这里。</p>}
-        {matches.map((m) => (
-          <article key={m.id}>
-            <div>
-              <strong>
-                {m.hero} · {m.winner}
-              </strong>
-              <small>
-                {m.mode} · {m.code} 第 {m.match} 局
-              </small>
-            </div>
-            <a href={'/api/career/replay/' + m.id}>下载牌谱</a>
-            {m.hasRuleJournal && <a href={'/api/career/journal/' + m.id}>下载规则日志</a>}
-            <a href={'/?review=' + encodeURIComponent(m.id)}>AI 复盘</a>
-            <button
-              className="plain"
-              onClick={() =>
-                run(async () => {
-                  await api('career/replay/' + m.id, {
-                    action: m.favorite ? 'unfavorite' : 'favorite',
-                  })
-                  await reload()
-                })
-              }
-            >
-              {m.favorite ? '移出收藏' : '收藏'}
-            </button>
-            <button
-              onClick={() =>
-                run(async () => {
-                  const v = await api<{ token: string }>('career/replay/' + m.id, {
-                    action: 'share',
-                  })
-                  setShare(location.origin + '/api/shared/' + v.token)
-                })
-              }
-            >
-              分享
-            </button>
-            <button
-              className="plain"
-              onClick={() =>
-                run(async () => {
-                  await api('career/replay/' + m.id, { action: 'unshare' })
-                  setShare('')
-                })
-              }
-            >
-              撤销分享
-            </button>
-          </article>
-        ))}
+        <div className="career-list">
+          {matches.map((m) => {
+            const pIdx = heroPortraitMap.get(m.hero)
+            return (
+              <article className="career-card" key={m.id}>
+                {pIdx !== undefined ? (
+                  <Portrait index={pIdx} className="career-portrait" />
+                ) : (
+                  <span className="career-portrait fallback" aria-hidden="true">
+                    {(m.hero || '将').slice(0, 1)}
+                  </span>
+                )}
+                <div className="career-info">
+                  <div className="career-title-row">
+                    <strong>{m.hero || '未知武将'}</strong>
+                    <span className="game-tag gold">{m.winner}</span>
+                  </div>
+                  <small>
+                    {m.mode} · 房号 {m.code} 第 {m.match} 局
+                  </small>
+                </div>
+                <div className="career-actions">
+                  <a className="play" href={'/?review=' + encodeURIComponent(m.id)}>
+                    AI 复盘
+                  </a>
+                  <a className="game-link-btn" href={'/api/career/replay/' + m.id}>
+                    下载牌谱
+                  </a>
+                  {m.hasRuleJournal && (
+                    <a className="game-link-btn" href={'/api/career/journal/' + m.id}>
+                      规则日志
+                    </a>
+                  )}
+                  <button
+                    className="plain"
+                    onClick={() =>
+                      run(async () => {
+                        await api('career/replay/' + m.id, {
+                          action: m.favorite ? 'unfavorite' : 'favorite',
+                        })
+                        await reload()
+                      })
+                    }
+                  >
+                    {m.favorite ? '移出收藏' : '收藏'}
+                  </button>
+                  <button
+                    onClick={() =>
+                      run(async () => {
+                        const v = await api<{ token: string }>('career/replay/' + m.id, {
+                          action: 'share',
+                        })
+                        setShare(location.origin + '/api/shared/' + v.token)
+                      })
+                    }
+                  >
+                    分享
+                  </button>
+                  <button
+                    className="plain"
+                    onClick={() =>
+                      run(async () => {
+                        await api('career/replay/' + m.id, { action: 'unshare' })
+                        setShare('')
+                      })
+                    }
+                  >
+                    撤销分享
+                  </button>
+                </div>
+              </article>
+            )
+          })}
+        </div>
         {share && (
-          <label>
+          <label style={{ marginTop: 12 }}>
             终局完整牌谱链接
             <input readOnly value={share} onFocus={(e) => e.target.select()} />
           </label>
@@ -695,6 +771,8 @@ export default function Platform() {
         )[new URLSearchParams(location.search).get('desk') || ''] || '牌桌',
     ),
     [profile, setProfile] = useState<Profile | null>(null),
+    [activity, setActivity] = useState<LobbyState | null>(null),
+    [joinOpen, setJoinOpen] = useState(false),
     [error, setError] = useState(''),
     [mail, setMail] = useState('')
   const run = useCallback<Do>((action) => {
@@ -705,6 +783,9 @@ export default function Platform() {
     void api<{ profile: Profile }>('profile')
       .then((v) => setProfile(v.profile))
       .catch(() => {})
+    void api<LobbyState>('lobby/state')
+      .then(setActivity)
+      .catch(() => {})
     void api<{ body: string }[]>('notices')
       .then((v) => setMail(v[0]?.body || ''))
       .catch(() => {})
@@ -712,14 +793,58 @@ export default function Platform() {
   return (
     <PlatformShell
       active="platform"
-      section="联机大厅"
-      eyebrow="联机平台 · 公开房、排位与社群"
-      title="联机大厅"
-      edition="联机平台 · 实时对弈"
+      section="联机酒馆"
+      eyebrow="联机对弈"
+      title="联机酒馆"
+      edition="联机对弈"
       userName={profile?.handle}
+      hideHeader
     >
+      <section className="tavern-hero">
+        <div className="tavern-hero-left">
+          <div className="tavern-hero-kicker">
+            <span className="tavern-seal">戰</span>
+            <span>群雄聚义 · 实时牌局</span>
+          </div>
+          <h1>联机酒馆</h1>
+          <div className="tavern-hero-status">
+            <i aria-hidden="true" />
+            <span>
+              {activity
+                ? `${activity.playing} 桌激战中 · ${activity.queued} 侠客候战`
+                : '公开桌 · 排位匹配 · 锦标擂台'}
+            </span>
+          </div>
+        </div>
+        <div className="tavern-hero-ctas">
+          <button
+            type="button"
+            className="primary tavern-cta-main"
+            onClick={() => setPage('匹配')}
+          >
+            <Icon name="swords" size={16} />
+            速配开战
+          </button>
+          <a className="tavern-cta-gold" href="?tab=home">
+            <Icon name="plus" size={16} />
+            开设新桌
+          </a>
+          <button
+            type="button"
+            className="tavern-cta-glass"
+            onClick={() => {
+              setPage('牌桌')
+              setJoinOpen((v) => !v)
+            }}
+          >
+            <Icon name="enter" size={16} />
+            房号入桌
+          </button>
+        </div>
+      </section>
+
       {mail && <p className="notice">{mail}</p>}
-      <nav aria-label="联机平台">
+      <nav className="tavern-tabs" aria-label="联机平台">
         {pages.map((t) => (
           <button
             key={t}
@@ -739,10 +864,21 @@ export default function Platform() {
         </p>
       )}
       {page === '牌桌' ? (
-        <Rooms run={run} profile={profile} goMatch={() => setPage('匹配')} />
+        <Rooms
+          run={run}
+          profile={profile}
+          activity={activity}
+          goMatch={() => setPage('匹配')}
+          joinOpen={joinOpen}
+          setJoinOpen={setJoinOpen}
+        />
       ) : page === '账号' || !profile ? (
         <>
-          {page !== '账号' && <p>登录后可使用{page}。</p>}
+          {page !== '账号' && (
+            <div className="game-panel login-hint">
+              <p>入籍登录后即可开启「{page}」席位与战绩记录。</p>
+            </div>
+          )}
           <Accounts profile={profile} setProfile={setProfile} run={run} />
           {profile && <AccountSettings />}
         </>
