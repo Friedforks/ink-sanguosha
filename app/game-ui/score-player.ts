@@ -1,5 +1,3 @@
-import type { HandheldAudio } from './handheld-audio'
-
 export type Scene = 'lobby' | 'battle'
 export type MusicState = 'empty' | 'waiting' | 'loading' | 'playing' | 'muted' | 'error'
 export const score = {
@@ -7,7 +5,7 @@ export const score = {
   battle: { name: '对局' },
 } as const
 const settingsKey = 'ink-score-settings-v1'
-const defaults = { enabled: true, volume: 0.34, effectsEnabled: true, effectsVolume: .55, official: false, masterMuted: false }
+const defaults = { enabled: true, volume: 0.34, effectsEnabled: true, effectsVolume: .55, masterMuted: false }
 export type Settings = typeof defaults
 type Track = { scene: Scene; file: Blob; name: string }
 type TrackNames = Partial<Record<Scene, string>>
@@ -30,7 +28,6 @@ function readSettings(): Settings {
       effectsEnabled: typeof data?.effectsEnabled === 'boolean' ? data.effectsEnabled : defaults.effectsEnabled,
       effectsVolume: typeof data?.effectsVolume === 'number' && Number.isFinite(data.effectsVolume)
         ? Math.max(0, Math.min(1, data.effectsVolume)) : defaults.effectsVolume,
-      official: data?.official === true,
       masterMuted: data?.masterMuted === true,
     }
   } catch {
@@ -47,7 +44,7 @@ export function localPlaybackSettings() {
   const settings = currentSettings()
   return {
     ...settings,
-    enabled: settings.enabled && !settings.official && !settings.masterMuted,
+    enabled: settings.enabled && !settings.masterMuted,
     effectsEnabled: settings.effectsEnabled && !settings.masterMuted,
   }
 }
@@ -55,7 +52,6 @@ export function localPlaybackSettings() {
 function publishSettings(next: Settings) {
   if (
     next.volume === settingsSnapshot.volume &&
-    next.official === settingsSnapshot.official &&
     next.masterMuted === settingsSnapshot.masterMuted &&
     next.enabled === settingsSnapshot.enabled && next.effectsEnabled === settingsSnapshot.effectsEnabled && next.effectsVolume === settingsSnapshot.effectsVolume
   )
@@ -129,7 +125,6 @@ export class ScorePlayer {
   private wanted?: string
   private version = 0
   private closed = false
-  private pack?: HandheldAudio
   private files: Partial<Record<Scene, Track>> = {}
   private revision: Record<Scene, number> = { lobby: 0, battle: 0 }
   private buffers: Partial<Record<Scene, Promise<AudioBuffer>>> = {}
@@ -163,20 +158,11 @@ export class ScorePlayer {
     }
   }
 
-  setPackage(pack?: HandheldAudio) {
-    this.pack = pack
-    this.buffers = {}
-    this.revision.lobby++
-    this.revision.battle++
-    this.publishNames()
-    void this.play()
-  }
-
   private publishNames() {
     if (!this.closed)
       this.hooks.names({
-        lobby: this.pack?.title('lobby') ? '手杀 · '+this.pack.title('lobby') : this.files.lobby?.name,
-        battle: this.pack?.title('battle') ? '手杀 · '+this.pack.title('battle') : this.files.battle?.name,
+        lobby: this.files.lobby?.name,
+        battle: this.files.battle?.name,
       })
   }
 
@@ -254,9 +240,7 @@ export class ScorePlayer {
 
   private load(scene: Scene): Promise<AudioBuffer> {
     if (this.buffers[scene]) return this.buffers[scene]!
-    const bytes = this.pack?.title(scene)
-      ? this.pack.read(scene)
-      : this.files[scene]?.file.arrayBuffer()
+    const bytes = this.files[scene]?.file.arrayBuffer()
     if (!bytes) throw new Error('此场景尚未选择曲目。')
     const context = this.audio()
     return (this.buffers[scene] = bytes.then((data) =>
@@ -279,7 +263,7 @@ export class ScorePlayer {
     if (this.wanted === key) return
     this.wanted = key
     const version = ++this.version
-    if (!this.pack?.title(scene) && !this.files[scene]) {
+    if (!this.files[scene]) {
       this.fadeOut(0.18)
       this.hooks.state('empty')
       return
@@ -311,11 +295,7 @@ export class ScorePlayer {
       if (version !== this.version || this.closed) return
       this.wanted = undefined
       delete this.buffers[scene]
-      if (this.pack) {
-        this.fadeOut(0.25)
-        this.hooks.state('error')
-        this.hooks.notice('安装包中的曲目读取失败，请重新选择完整的 APK。')
-      } else if (this.files[scene]) {
+      if (this.files[scene]) {
         this.hooks.notice(score[scene].name + '曲目无法播放，请重新选择音频。')
         await this.removeTrack(scene)
       } else {

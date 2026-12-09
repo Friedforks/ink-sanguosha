@@ -189,13 +189,10 @@ def main():
         expect(music.get_by_text("local-skill.wav")).to_be_visible()
         expect(music.get_by_role("button",name="恢复",exact=True)).to_be_enabled()
         music.get_by_role("button",name="恢复",exact=True).click()
-        go("手杀原声")
-        assert page.locator(".ink-music iframe").count()==0
-        go("打开音乐会播放器")
-        expect(music.locator("iframe")).to_have_attribute("src","https://www.youtube-nocookie.com/embed/HhHaQhfaAe0")
-        expect(music.get_by_role("link",name="在发行平台收听")).to_be_visible()
+        # 公开版已移除官方原声/音乐会入口：面板内不允许出现外部 iframe 或外链。
         go("背景音乐")
         assert music.locator("iframe").count()==0
+        assert music.get_by_role("link").count()==0
         page.set_viewport_size({"width": 320, "height": 680})
         panel()
         box = page.get_by_role("region", name="背景音乐").bounding_box()

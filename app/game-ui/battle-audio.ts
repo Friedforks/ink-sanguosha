@@ -1,4 +1,3 @@
-import type { HandheldAudio } from './handheld-audio'
 import type { PublicEvent } from '../../game/types'
 import { accessLibrary, type Settings } from './score-player'
 
@@ -70,8 +69,6 @@ export class BattleSounds {
   private ctx?: AudioContext
   private gain?: GainNode
   private synth = new Map<Effect, AudioBuffer>()
-  private pack?: HandheldAudio
-  private packageClips = new Map<string, Promise<AudioBuffer>>()
   private files = new Map<string, Recording>()
   private decoded = new Map<string, Promise<AudioBuffer>>()
   private sources = new Set<AudioBufferSourceNode>()
@@ -106,30 +103,7 @@ export class BattleSounds {
     for(const source of this.sources) { try { source.stop() } catch {} }
     this.sources.clear()
   }
-  setPackage(pack?: HandheldAudio) {
-    this.stop()
-    this.pack = pack
-    this.packageClips.clear()
-  }
   private async buffer(cue:Cue,ctx:AudioContext) {
-    const pack = this.pack
-    if (pack) {
-      const slot = cue.override && pack.title('fx:'+cue.override) ? 'fx:'+cue.override : 'fx:'+cue.kind
-      if (pack.title(slot)) {
-        try {
-          let decoded = this.packageClips.get(slot)
-          if (!decoded) {
-            decoded = pack.read(slot).then(data=>ctx.decodeAudioData(data))
-            if(this.packageClips.size>=24) this.packageClips.delete(this.packageClips.keys().next().value!)
-            this.packageClips.set(slot,decoded)
-          }
-          return {buffer:await decoded,offset:0}
-        } catch {
-          this.packageClips.delete(slot)
-          this.notice('手杀音效无法读取，已使用备用音效。')
-        }
-      }
-    }
     const key=cue.override && this.files.has(cue.override) ? cue.override : cue.kind
     const file=this.files.get(key)
     if(file) {
