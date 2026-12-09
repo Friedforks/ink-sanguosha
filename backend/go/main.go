@@ -270,6 +270,7 @@ func run() error {
 		_, _ = io.WriteString(w, `{"ok":true,"backend":"go","transport":"websocket"}`)
 	})
 	mux.Handle("POST /internal/db", privateDB(token, db))
+	mux.Handle("POST /internal/fetch", privateDB(token, http.HandlerFunc(egressHandler)))
 	mux.HandleFunc("/internal/", http.NotFound)
 	mux.HandleFunc("/api/", http.NotFound)
 	ui := os.Getenv("INK_UI_URL")

@@ -8,6 +8,7 @@ import {handleTable, type Store} from './table'
 export async function tableCommand(
   database: D1Database, store: Store, uid: string, data: Data, master: string,
   background: (job: Promise<unknown>) => void, localRLRequest?: typeof fetch,
+  customRequest?: typeof fetch,
 ) {
   if (data.op === 'replay') return readReplayPage(database, store, uid, data)
   if (data.op === 'models') {
@@ -15,7 +16,7 @@ export async function tableCommand(
     if (!entry?.room.members[uid] || entry.room.phase === 'closed') throw new TableError('请先加入房间。', 403)
     return {models: await listModels(data.provider, data.key)}
   }
-  const options = {master, localRLRequest}
+  const options = {master, localRLRequest, customRequest}
   const room = await handleTable(store, uid, data, options)
   if (data.op === 'chat' && room.chatReplyPending) {
     // An already-connected client competes for the same saved job lease.

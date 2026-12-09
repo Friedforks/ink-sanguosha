@@ -15,6 +15,7 @@ import {ambientAfterDeal,chatStatuses,invalidateChat,type ChatJob} from './chat-
 import {chatMembers,sendChat,sendTeamChat,type ChatReceipt} from './chat';
 import { fillModelSeats } from './fill-model-seats';
 import { changeDeathWatch, deathWatchView, expireDeathWatches, type StoredDeathWatch } from './death-watch'
+import { vaultDrop, vaultDropRoom, vaultGet, vaultPut } from './credential-vault'
 
 export interface Seat { chatGeneration?:string; kind:"empty"|"human"|"model"; name:string; owner:string; ai?:ModelSeat; trustee?:boolean; missedDecisions?:number; timeoutCount?:number; }
 export interface Room {
@@ -49,6 +50,12 @@ export function integer(value:unknown,min:number,max:number,msg:string) {
  return value;
 }
 function blank():Seat{return {kind:"empty",name:"",owner:""};}
+/** Cipher for a seat, resolved from the persisted copy or the process vault. */
+export function effectiveCipher(r:Room,i:number):string {
+  const seat=r.seats[i]
+  if(!seat?.ai||!seat.owner)return ""
+  return seat.ai.cipher||vaultGet(seatKeyScope(r.code,i,seat.owner));
+}
 export const pure=(r:Room)=>r.seats.every(s=>s.kind==="model");
 export function roomMode(r:Room):TableMode {
  if(r.game)return savedGameMode(r.game);
@@ -119,7 +126,7 @@ export function project(r:Room,uid:string,as:unknown,now=Date.now()) {
    decisionDeadline:r.paused||hiddenResponse?null:(rawDecision?.seat===owned?r.draftDeadline:undefined)??r.timer?.expires??null,serverNow:now,
    seats:r.seats.map((s,index)=>({index,kind:s.kind,name:s.name,ownerName:r.members[s.owner]??"",mine:s.owner===uid,provider:s.ai?.provider,model:s.ai?.model,effort:s.ai?(s.ai.effort??defaultEffort(s.ai.provider)):undefined,limit:s.ai?.limit,
      ...(s.trustee?{trustee:true}:{}),
-     ...(s.ai?{keepForRematch:s.ai.keepForRematch===true,needsKey:r.phase==='lobby'&&!s.ai.cipher}:{}),
+     ...(s.ai?{keepForRematch:s.ai.keepForRematch===true,needsKey:r.phase==='lobby'&&!effectiveCipher(r,index)}:{}),
      ...(s.ai?.provider==='custom'&&s.owner===uid?{endpoint:s.ai.endpoint}:{}),
      ...(s.ai?.provider==='localrl'&&s.owner===uid?{endpoint:s.ai.endpoint}:{}),
      ...(s.ai&&(r.phase!=='playing'||s.owner===uid||seeAll||spectatorView===index)?{calls:s.ai.calls}:{})})),
@@ -145,7 +152,10 @@ export function endIfWon(r:Room){
  expireDeathWatches(r);
  if(r.game?.winner){
    invalidateChat(r,'牌局已结束。');r.phase="ended";r.paused=null;r.blocked=null;r.lease=null;r.retry=null;
-   for(const seat of r.seats)if(seat.ai&&!seat.ai.keepForRematch)seat.ai.cipher="";
+   for(let i=0;i<r.seats.length;i++){
+     const seat=r.seats[i];
+     if(seat.ai&&!seat.ai.keepForRematch){seat.ai.cipher="";vaultDrop(seatKeyScope(r.code,i,seat.owner));}
+   }
  }
 }
 export function defaultOption(d:NonNullable<ReturnType<typeof getDecision>>){
@@ -212,13 +222,15 @@ export async function change(r:Room,uid:string,b:Data,master:string,now:number){
  if(op==="close"){
    if(!host)fail("仅房主可关闭房间。",403);
    for(const s of r.seats)if(s.ai)s.ai.cipher="";
+   vaultDropRoom(r.code);
    invalidateChat(r,'房间已关闭。');r.phase="closed";r.game=null;r.lease=null;return;
  }
  if(op==="leave"){
    if(r.phase==="lobby"){
-     for(let i=0;i<r.size;i++)if(r.seats[i].owner===uid){invalidateChat(r,'提供者已离席。',i);r.seats[i]=blank();}
+     for(let i=0;i<r.size;i++)if(r.seats[i].owner===uid){invalidateChat(r,'提供者已离席。',i);vaultDrop(seatKeyScope(r.code,i,uid));r.seats[i]=blank();}
      delete r.members[uid];if(r.chatReceipts)delete r.chatReceipts[uid];
      if(host){r.host=Object.keys(r.members)[0]??"";if(!r.host)r.phase="closed";}
+     if(r.phase==="closed")vaultDropRoom(r.code);
    }
    return;
  }
@@ -227,6 +239,7 @@ export async function change(r:Room,uid:string,b:Data,master:string,now:number){
    if(op==="revoke"){
      if(seat.owner!==uid||!seat.ai)fail("只能撤销自己提供的模型。",403);
      invalidateChat(r,'模型凭据已撤销。',i);
+     vaultDrop(seatKeyScope(r.code,i,seat.owner));
      if(r.phase==="lobby")r.seats[i]=blank();
      else{
        seat.ai.cipher="";delete seat.ai.keepForRematch;
@@ -264,8 +277,10 @@ export async function change(r:Room,uid:string,b:Data,master:string,now:number){
    const calls=seat.ai?.calls??0;
    const limit=integer(b.limit??(provider==="localrl"?2000:160),1,10000,"调用上限须为 1 至 10000 的整数。");
    if(limit<=calls)fail("调用上限须高于已使用次数。");
-   const cipher=await seal(master,seatKeyScope(r.code,i,uid),key);
+   const scope=seatKeyScope(r.code,i,uid);
    const keepRematch=provider==="localrl"?b.keepForRematch!==false:b.keepForRematch===true;
+   // Memory mode by default: only opted-in seats persist their ciphertext.
+   const cipher=vaultPut(scope,await seal(master,scope,key),keepRematch);
    invalidateChat(r,"模型席位已重新配置。",i);r.seats[i]={kind:"model",owner:uid,name:replace?seat.name:str(b.name,24)||(provider==="localrl"?`墨阵AI-${i+1}`:model.slice(0,24)),ai:{provider,endpoint,model,effort,cipher,calls,limit,...(keepRematch?{keepForRematch:true}:{})}};
    if(replace){r.paused=null;r.blocked=null;r.watch=now;resetLease(r);}
    return;
@@ -274,7 +289,7 @@ export async function change(r:Room,uid:string,b:Data,master:string,now:number){
    if(!host)fail("仅房主可开局。",403);
    if((b.matchNumber??1)!==(r.matchNumber??1))fail('牌局已更新，请刷新牌桌。',409);
    if(r.phase!=="lobby"||r.seats.some(s=>s.kind==="empty"))fail("请先坐满所选人数。",409);
-   const blocked=r.seats.findIndex(s=>s.ai&&(!s.ai.cipher||s.ai.calls>=s.ai.limit));
+   const blocked=r.seats.findIndex((s,i)=>s.ai&&(!effectiveCipher(r,i)||s.ai.calls>=s.ai.limit));
    if(blocked>=0)fail((blocked+1)+'号模型席需要提供者补充凭据或提高调用上限。',409);
    r.game=ruleTransition(r,{op:'start',names:r.seats.map(s=>s.name),ruleset:r.ruleset??'standard',draft:r.draftMode??'random',mode:roomMode(r),counter:r.decisionBase??0,pool:r.seasonPool},'automatic')!;if(r.lobbyHistory&&r.game.memory){
      r.game.memory.archived=r.lobbyHistory.archived;
@@ -287,7 +302,7 @@ export async function change(r:Room,uid:string,b:Data,master:string,now:number){
    if(r.phase!=="playing")fail("当前没有进行中的对局。");
    if(r.blocked!==null){
       const s=r.seats[r.blocked];if(s.owner!==uid)fail("请模型提供者恢复自己的席位。",403);
-      if(!s.ai?.cipher||s.ai.calls>=s.ai.limit)fail("请先为该座位重新配置凭据或提高上限。");
+      if(!effectiveCipher(r,r.blocked)||(s.ai?.calls??0)>=(s.ai?.limit??0))fail("请先为该座位重新配置凭据或提高上限。");
    }
    r.paused=null;r.blocked=null;r.watch=now;return;
  }

@@ -1,5 +1,6 @@
 import { fail, seal, seatKeyScope, unseal } from './models'
-import type { Room, Seat } from './room'
+import { effectiveCipher, type Room, type Seat } from './room'
+import { vaultPut } from './credential-vault'
 
 function namesForSeats(
   source: string,
@@ -38,7 +39,7 @@ export async function fillModelSeats(
   if (room.phase !== 'lobby') fail('开局后已锁定座位。', 409)
   const source = room.seats[index]
   const config = source.ai
-  if (source.kind !== 'model' || source.owner !== owner || !config?.cipher)
+  if (source.kind !== 'model' || source.owner !== owner || !effectiveCipher(room, index))
     fail('请选择自己已连接的模型席位。', 403)
 
   const empty = room.seats.flatMap((s, i) => (s.kind === 'empty' ? [i] : []))
@@ -51,21 +52,26 @@ export async function fillModelSeats(
   const key = await unseal(
     master,
     seatKeyScope(room.code, index, owner),
-    config.cipher,
+    effectiveCipher(room, index),
   )
   // Bind every copy to its own seat; no credential crosses the client boundary.
   const copies = await Promise.all(
     empty.map(
-      async (seat, i): Promise<Seat> => ({
-        kind: 'model',
-        owner,
-        name: names[i],
-        ai: {
-          ...config,
-          calls: 0,
-          cipher: await seal(master, seatKeyScope(room.code, seat, owner), key),
-        },
-      }),
+      async (seat, i): Promise<Seat> => {
+        const scope = seatKeyScope(room.code, seat, owner)
+        return {
+          kind: 'model',
+          owner,
+          name: names[i],
+          ai: {
+            ...config!,
+            calls: 0,
+            // Copies follow the same rule as the source seat: memory-only
+            // unless the provider opted into cross-restart persistence.
+            cipher: vaultPut(scope, await seal(master, scope, key), config!.keepForRematch === true),
+          },
+        }
+      },
     ),
   )
   empty.forEach((seat, i) => {

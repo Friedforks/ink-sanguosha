@@ -1,5 +1,5 @@
 import type { ChatMessage } from '../lib/table-chat'
-import type { Room } from './room'
+import { effectiveCipher, type Room } from './room'
 
 type State = 'queued' | 'thinking' | 'failed'
 export interface ReplyStatus {
@@ -20,7 +20,7 @@ const maxActive = 100
 const accepting = (r: Room) => r.phase === 'lobby' || r.phase === 'playing'
 const usable = (r: Room, i: number) => {
   const ai = r.seats[i]?.ai
-  return !!ai?.cipher && ai.calls < ai.limit && ai.provider !== 'localrl' && ai.provider !== 'matchbot'
+  return ai !== undefined && !!effectiveCipher(r, i) && ai.calls < ai.limit && ai.provider !== 'localrl' && ai.provider !== 'matchbot'
 }
 
 function rotating(r: Room, ids: number[]) {
@@ -103,7 +103,7 @@ export function queueReplies(r: Room, trigger: ChatMessage | null) {
       generation: (s.chatGeneration ??= crypto.randomUUID()),
     }
     if (!usable(r, seat))
-      failJob(job, s.ai?.cipher ? '此模型已到调用上限。' : '此席未连接模型。')
+      failJob(job, effectiveCipher(r, seat) ? '此模型已到调用上限。' : '此席未连接模型。')
     jobs.push(job)
   }
 }
@@ -155,14 +155,14 @@ export function claimChat(r: Room, now: number) {
     if (
       s.kind !== 'model' ||
       s.chatGeneration !== j.generation ||
-      !s.ai?.cipher
+      !effectiveCipher(r, j.seat)
     ) {
       failJob(j, '模型席位已更换或撤销。')
       changed = true
     } else if (j.state === 'thinking' && now >= (j.expires ?? 0)) {
       failJob(j, '回复超时，可重新提及。')
       changed = true
-    } else if (j.state === 'queued' && s.ai.calls >= s.ai.limit) {
+    } else if (j.state === 'queued' && (s.ai?.calls ?? 0) >= (s.ai?.limit ?? 0)) {
       failJob(j, '此模型已到调用上限。')
       changed = true
     }
@@ -203,7 +203,7 @@ export function finishChat(
     !accepting(r) ||
     s.chatGeneration !== j.generation ||
     s.kind !== 'model' ||
-    !s.ai?.cipher
+    !effectiveCipher(r, j.seat)
   ) {
     failJob(j, '模型席位或房间状态已更改。')
     return true

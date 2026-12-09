@@ -415,7 +415,7 @@ export function Modal({
                 </label>
                 <label className="rematch-consent">
                   <input type="checkbox" checked={keepForRematch} onChange={e=>setKeepForRematch(e.target.checked)} />
-                  {provider === 'localrl' ? '续局时保留此自研 AI 席位' : '同意此席在本房续局时沿用 API Key'}
+                  {provider === 'localrl' ? '续局时保留此自研 AI 席位' : '跨重启保留凭据（加密落盘）'}
                 </label>
                 {provider === 'localrl' ? (
                   <p className="form-hint">
@@ -423,7 +423,7 @@ export function Modal({
                   </p>
                 ) : (
                   <>
-                    <p className="form-hint">默认每局结束清除密钥。勾选后，密钥保留到撤销席位或房间关闭。续局沿用该席剩余的调用次数。</p>
+                    <p className="form-hint">默认密钥仅存于服务器进程内存，重启或房间关闭即清除。勾选后加密落盘，续局沿用该席剩余的调用次数。</p>
                     <p className="form-hint">
                       出牌请求包含该席可见的身份、手牌和合法动作。桌聊回复单独请求，只提供公开信息。两者都计入调用上限，由你的 API 账户计费。
                     </p>

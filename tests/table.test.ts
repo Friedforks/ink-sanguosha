@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {handleTable,type Store} from "../server/table";
-import {endIfWon,makeRoom,project,type Room,type Data} from "../server/room";
+import {endIfWon,makeRoom,project,effectiveCipher,type Room,type Data} from "../server/room";
 import {give,play,run as runRules,table as deal} from "../game/card-test-support";
 import {ask,opt} from "../game/shared";
 import {endpointURL,callModel,seal,seatKeyScope,unseal} from "../server/models";
@@ -190,15 +190,19 @@ test('模型填座只复制空席、保留配置与补零编号，重复或并�
   const result = await op('guest', 'fillModels', {index:3})
   assert.deepEqual(result.seats.map(s=>s.name), ['谋士010','谋士011','房主','谋士009','谋士012','谋士013'])
   assert.doesNotMatch(JSON.stringify(result), /fill-test-secret|cipher/)
-  const seats = (await db.load(code))!.room.seats
+  const loaded = (await db.load(code))!.room
+  const seats = loaded.seats
   const ciphers = new Set<string>()
   for (const [i, s] of seats.entries()) {
     if (!s.ai) continue
-    const {cipher, calls, ...config} = s.ai
+    const {cipher: stored, calls, ...config} = s.ai
     assert.equal(s.owner, 'guest')
     assert.deepEqual(config, {provider:'deepseek', endpoint:'https://api.deepseek.com/chat/completions',
       model:'deepseek-flash', effort:'low', limit:14})
     assert.equal(calls, i === 3 ? 3 : 0)
+    // 内存托管默认：快照不携带密文，同进程凭据由保险库解析。
+    assert.equal(stored, '')
+    const cipher = effectiveCipher(loaded, i)
     assert.equal(await unseal(master,seatKeyScope(code,i,'guest'),cipher), 'fill-test-secret')
     await assert.rejects(unseal(master,seatKeyScope(code,(i+1)%6,'guest'),cipher))
     ciphers.add(cipher)

@@ -3,6 +3,10 @@ import {d1Store} from "../../../server/table";
 import {TableError} from "../../../server/models";
 import {tableCommand} from "../../../server/table-command";
 
+// LEGACY (frozen): the Worker path has no process-local credential vault
+// (isolates come and go), so it keeps the pre-vault persistence behavior.
+process.env.INK_CREDENTIAL_MODE = "persisted";
+
 export const dynamic="force-dynamic";
 const cookie="ink_player";
 function reply(body:unknown,status:number,headers:Headers) {

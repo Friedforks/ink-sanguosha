@@ -12,6 +12,7 @@ import {verifyWeekly} from '../game/practice/challenges'
 import {reviewObservation} from './review-observation'
 import {checkedBans} from '../game/ranked-pool'
 import {tableModes,type TableMode} from '../game/room-rules'
+import {goEgress} from '../server/go-egress'
 
 function required(name: string) {
   const value = process.env[name]
@@ -32,6 +33,9 @@ const expectedAuth = digest('Bearer ' + token)
 const database = backendDatabase(origin, token)
 const store = d1Store(database,reviewObservation,goRuleJournal())
 const local = localModel(process.env.INK_LOCAL_RL_URL)
+// Custom model endpoints go through the Go gateway's dial-time guard.
+// INK_MODEL_EGRESS=direct restores the pre-proxy behavior (rollback switch).
+const customRequest = process.env.INK_MODEL_EGRESS === 'direct' ? undefined : goEgress(origin.origin, token)
 
 function object(value: unknown): value is Data {
   return !!value && typeof value === 'object' && !Array.isArray(value)
@@ -84,7 +88,7 @@ const server = createServer(async (req, res) => {
       result = await matchedLobby(data)
     } else if (req.url === '/command') {
       if (!object(data.data)) throw new TableError('请求格式错误。')
-      result = await tableCommand(database, store, uid, local.seat(data.data), master, job => { void job }, local.request)
+      result = await tableCommand(database, store, uid, local.seat(data.data), master, job => { void job }, local.request, customRequest)
     } else {
       result = await view(uid, data)
     }

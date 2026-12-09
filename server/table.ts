@@ -5,7 +5,7 @@ import {chooseHeuristicOption} from '../game/practice/bot';
 import {modelDecision} from './model-decision';
 import {pendingJudgment} from '../game/reveals';
 import {replayCursor,replayWrite} from './replay';
-import {historyWrite,readHistory} from './history-store';
+import {historyWrite,readHistory,redactRoom} from './history-store';
 import {publishPublicSpeech} from './chat';
 import {claimChat,finishChat} from './chat-queue';
 import {sendTableEmote} from './emotes';
@@ -14,7 +14,7 @@ import {getDecision} from "../game/engine";
 import {cardBatch} from '../game/multi-cards';
 import {callModel,fail,type ModelResult} from "./models";
 import {callLocalRL} from "./local-rl";
-import {type Room,type Data,makeRoom,project,change,pure,str,advance,advanceBatch,defaultOption,modelScope,syncTimer} from "./room";
+import {type Room,type Data,makeRoom,project,change,pure,str,advance,advanceBatch,defaultOption,modelScope,syncTimer,effectiveCipher} from "./room";
 import {modelWaitMs} from "../lib/model-config";
 
 export interface ChatRequest {member:string;id:string}
@@ -48,7 +48,7 @@ export function d1Store(db:D1Database,observe?:Parameters<typeof replayWrite>[5]
  },
  async insert(room,now){
    await db.prepare("DELETE FROM rooms WHERE expires<=?").bind(now).run();
-   const r=await db.prepare("INSERT OR IGNORE INTO rooms(code,rev,payload,expires) VALUES(?,0,?,?)").bind(room.code,JSON.stringify(room),expires(now)).run();
+   const r=await db.prepare("INSERT OR IGNORE INTO rooms(code,rev,payload,expires) VALUES(?,0,?,?)").bind(room.code,JSON.stringify(redactRoom(room)),expires(now)).run();
    return r.meta.changes===1;
  },
  async save(room,rev,now,request){
@@ -64,7 +64,7 @@ export function d1Store(db:D1Database,observe?:Parameters<typeof replayWrite>[5]
 }
 const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 function code(){return Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>alphabet[n%32]).join("");}
-type Options={master:string;clock?:()=>number;request?:typeof fetch;localRLRequest?:typeof fetch};
+type Options={master:string;clock?:()=>number;request?:typeof fetch;localRLRequest?:typeof fetch;customRequest?:typeof fetch};
 const QUIET=22000;
 function applyModelResult(r:Room,d:NonNullable<ReturnType<typeof getDecision>>,result:ModelResult){
  const name=r.seats[d.seat].name;
@@ -122,7 +122,10 @@ export async function handleTable(db:Store,uid:string,b:Data,opts:Options) {
        const archived=r.game?.memory?.archived??r.lobbyHistory?.archived??0;
        const archive=await db.history?.(r.code,archived,r.historyBase)??[];
        const input=publicChatInput(r,job.seat,job.trigger,archive.filter(row=>row[0]===-1));
-       reply=await callPublicChat(seat.ai!,opts.master,modelScope(r,job.seat),input,opts.request);
+       // Custom endpoints always egress through the Go dial-time guard; preset
+       // hosts are hardcoded and keep their direct transport.
+       const chatTransport=seat.ai!.provider==='custom'?(opts.customRequest??opts.request):opts.request;
+       reply=await callPublicChat({...seat.ai!,cipher:effectiveCipher(r,job.seat)},opts.master,modelScope(r,job.seat),input,chatTransport);
      }catch{reply={type:'error',reason:'暂时无法取得桌聊回复，请稍后重试。'};}
      for(let n=0;n<15;n++){
        const at=time(),fresh=await db.load(roomCode,at);if(!fresh)fail('房间已过期。',410);
@@ -208,8 +211,8 @@ export async function handleTable(db:Store,uid:string,b:Data,opts:Options) {
      advance(r,d.seat,d.id,d.options[0].id,'automatic');r.notice='';r.watch=current;
      if(!await commit(r,rev,current))continue;return resultFor(r);
    }
-   if(!ai.cipher||ai.calls>=ai.limit){
-     r.paused=!ai.cipher?"请提供者重新连接模型。":"该模型席已达到调用上限。";r.blocked=d.seat;
+   if(!effectiveCipher(r,d.seat)||ai.calls>=ai.limit){
+     r.paused=!effectiveCipher(r,d.seat)?"请提供者重新连接模型。":"该模型席已达到调用上限。";r.blocked=d.seat;
      if(!await commit(r,rev,current))continue;return resultFor(r);
    }
    const lease=crypto.randomUUID(),deadline=current+modelWaitMs(ai.effort,ai.provider);
@@ -222,7 +225,9 @@ export async function handleTable(db:Store,uid:string,b:Data,opts:Options) {
      const archive=await db.history?.(r.code,r.game.memory?.archived??0,r.historyBase)??[];
      const context=modelTable(r.game,d.seat,r.agentVision==='omniscient'&&pure(r),archive);
      const multiCards=cardBatch(r.game)?.ui;
-     result=await callModel(ai,opts.master,modelScope(r,d.seat),context,modelDecision(d,context,multiCards,pendingJudgment(r.game,d.seat)),r.retry===d.id,opts.request);
+     const modelRequest=ai.provider==='custom'?(opts.customRequest??opts.request):opts.request;
+     const resolved={...ai,cipher:effectiveCipher(r,d.seat)};
+     result=await callModel(resolved,opts.master,modelScope(r,d.seat),context,modelDecision(d,context,multiCards,pendingJudgment(r.game,d.seat)),r.retry===d.id,modelRequest);
    }
    for(let tries=0;tries<15;tries++){
      const fresh=await db.load(roomCode,time());if(!fresh)fail("房间已过期。",410);

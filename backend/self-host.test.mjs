@@ -125,11 +125,12 @@ test('five human sessions deal, keep seat views private and resume the same game
   await op(spectator, {...replay, scope: 'full'}, 403)
 
   // Never start this separate model table. Filling empty seats after the
-  // restart requires decrypting and resealing a credential without a network call.
+  // restart requires decrypting and resealing a credential without a network call,
+  // so this seat explicitly opts into cross-restart persistence.
   const modelHost = {}
   const {room: modelLobby} = await op(modelHost, {op: 'create', size: 5, name: '模型提供者'})
   await op(modelHost, {op: 'seat', kind: 'model', provider: 'deepseek', code: modelLobby.code,
-    index: 0, key: 'offline-test-credential', name: '测试模型1'})
+    index: 0, key: 'offline-test-credential', name: '测试模型1', keepForRematch: true})
   await service.stop()
   service = await launch(data)
   const {room: filled} = await op(modelHost, {op: 'fillModels', index: 0, code: modelLobby.code})
@@ -144,6 +145,44 @@ test('five human sessions deal, keep seat views private and resume the same game
   assert.equal(denied.status, 403)
 })
 
+
+test('default model credentials stay out of the database and vanish on restart', {timeout:120000}, async t => {
+  const data = await mkdtemp(path.join(tmpdir(), 'ink-credential-test-'))
+  t.after(() => rm(data, {recursive: true, force: true}))
+  const member = {}
+  const op = (body) => command(service.origin, member, body)
+  let service = await launch(data)
+  const {room: lobby} = await op({op: 'create', size: 5, name: '模型提供者'})
+  await op({op: 'seat', kind: 'model', provider: 'deepseek', code: lobby.code,
+    index: 0, key: 'offline-test-credential', name: '默认模型'})
+  // In-memory vault by default: the room snapshot must not carry ciphertext.
+  const db = new DatabaseSync(path.join(data, 'ink.sqlite'), {readOnly: true})
+  const row = db.prepare('SELECT payload FROM rooms WHERE code=?').get(lobby.code)
+  db.close()
+  const persisted = JSON.parse(row.payload)
+  assert.equal(persisted.seats[0].ai.cipher, '')
+  assert.ok(!row.payload.includes('offline-test-credential'))
+  // In-process the seat works (vault-backed): fill the empty seats.
+  const {room: filled} = await op({op: 'fillModels', index: 0, code: lobby.code})
+  assert.ok(filled.seats.every(seat => seat.kind === 'model' && seat.needsKey === false))
+  await service.stop()
+  // Restart empties the vault: every default seat needs its key again.
+  service = await launch(data)
+  const {room: after} = await op({op: 'state', code: lobby.code})
+  assert.ok(after.seats.every(seat => seat.kind === 'model' && seat.needsKey === true))
+  await assert.rejects(
+    fetch(service.origin + '/api/table', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', ...(member.cookie ? {Cookie: member.cookie} : {})},
+      body: JSON.stringify({op: 'fillModels', index: 0, code: lobby.code}),
+    }).then(async res => {
+      const body = await res.json()
+      if (!res.ok) throw Error(body.error ?? 'fillModels failed')
+    }),
+    /已连接/,
+  )
+  await service.stop()
+})
 
 test('two real rules processes hand off an occupied room after a lost worker', {timeout:120000}, async () => {
   const data=await mkdtemp(path.join(tmpdir(),'ink-pool-test-'))

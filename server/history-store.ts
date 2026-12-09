@@ -1,7 +1,24 @@
 import type { MemoryRow } from '../game/match-memory'
 import type { Room } from './room'
+import { credentialMode } from './credential-vault'
 
 const batchSize = 96
+
+/** In memory mode, never persist ciphertext for seats that did not opt into
+ * cross-restart retention. Also sweeps legacy ciphertext left by rooms saved
+ * before the vault was introduced. */
+export function redactRoom(room: Room): Room {
+  if (credentialMode() !== 'memory') return room
+  let changed = false
+  const seats = room.seats.map((seat) => {
+    if (seat.kind === 'model' && seat.ai?.cipher && !seat.ai.keepForRematch) {
+      changed = true
+      return { ...seat, ai: { ...seat.ai, cipher: '' } }
+    }
+    return seat
+  })
+  return changed ? { ...room, seats } : room
+}
 
 /** Prepare immutable chunks plus the revision-guarded room snapshot. The caller advances
  * the in-memory cursor only when the entire D1 transaction commits successfully. */
@@ -14,7 +31,7 @@ export function historyWrite(
   const memory = room.game?.memory ?? room.lobbyHistory
   const chunks: D1PreparedStatement[] = []
   if (!memory || memory.rows.length < batchSize)
-    return { payload: JSON.stringify(room), chunks, committed: () => {} }
+    return { payload: JSON.stringify(redactRoom(room)), chunks, committed: () => {} }
   const count = Math.floor(memory.rows.length / batchSize) * batchSize
   for (let i = 0; i < count; i += batchSize) {
     const values = JSON.stringify(memory.rows.slice(i, i + batchSize))
@@ -31,10 +48,10 @@ export function historyWrite(
     archived: memory.archived + count,
     rows: memory.rows.slice(count),
   }
-  const payload = JSON.stringify({
+  const payload = JSON.stringify(redactRoom({
     ...room,
     ...(room.game ? {game:{...room.game,memory:next}} : {lobbyHistory:next}),
-  })
+  }))
   return {
     chunks,
     payload,
