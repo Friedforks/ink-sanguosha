@@ -56,6 +56,7 @@
 | `revoke` | `index` | 模型提供者撤销自己的凭据。准备阶段清空席位，进行中的牌局暂停并指明需要重新连接的席位。 |
 | `models` | `provider`、`key` | 已加入且房间未关闭的成员查询内置厂商的模型目录。返回 `id`、`name`、`efforts`，不占用席位调用额度。 |
 | `start` | 无 | 房主在全部席位就绪后开始选将。 |
+| `replay` | `code`，可选 `matchNumber`、`after`、`until`、`scope` | 房间成员分段读取指定局号的记录，返回 `{meta, frames, until, next}`。首段使用 `after: -1`，后续请求沿用首次返回的 `until` 和 `meta.scope`，以 `next` 为新的 `after`，直至 `next` 为 `null`。 |
 | `rematch` | `matchNumber` | 房主在结算后用该局局号返回原房准备区，保留成员、席位与玩法。重发刚处理过的续局请求不会增加局号。 |
 | `act` | `decisionId`、`optionId`，部分操作另带 `cardIds` 或 `layout` | 只有当前决策对应的真人席可以提交。`decisionId` 必须等于当前选择编号。 |
 | `tick` | 可选 `visible`、`viewAs` | 房间成员驱动一个待处理的模型行动。只有轮到模型、未暂停且可见时，才可能申请新的模型调用。用返回的 `modelPending` 判断是否需要继续驱动。 |

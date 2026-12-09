@@ -1,6 +1,7 @@
 // Drives the real rules and visibility code with a repeatable deal for the browser regression.
 import { createInterface } from 'node:readline';
 import { mountainPrepare } from '../../game/expansions/mountain';
+import { mountGodPrepare } from '../../game/expansions/mountain-gods';
 import { give, run, table } from '../../game/card-test-support';
 import { log } from '../../game/shared';
 import { change, makeRoom, project, syncTimer } from '../../server/room';
@@ -11,7 +12,8 @@ function deal(
   scenario: 'slash' | 'group' | 'multiple' | 'redirect' | 'stargaze' | 'rende' | 'shadowArmy' | 'mountSoul' | 'awakenedDengAi' |
     'rescue' | 'response' | 'choice' | 'crowdedZones' | 'revealJudge' | 'revealHarvest' |
     'batchDiscard'|'batchBalance'|'batchRaid'|'batchStars'|'batchIce'|'chainToggle'|'chainFire'|'chainThunder'|'chainTable'|
-    'soulDodgeSingle'|'soulDodgeDouble'|'soulDodgeBlocked'|'skillMarks'|'inkExchange'|'inkOranges',
+    'soulDodgeSingle'|'soulDodgeDouble'|'soulDodgeBlocked'|'skillMarks'|'inkExchange'|'inkOranges'|
+    'awakenedSima'|'avatarOffer'|'stealOffer',
 ) {
   const room = makeRoom(code, 'seat0', { size, name: '青山' }, Date.now());
   const chain = scenario.startsWith('chain');
@@ -28,6 +30,11 @@ function deal(
     '许褚',
   ];
   if (scenario === 'awakenedDengAi') { game.ruleset=room.ruleset='expansion';heroes[0]='邓艾' }
+  if (scenario === 'awakenedSima' || scenario === 'avatarOffer' || scenario === 'stealOffer') {
+    game.ruleset = room.ruleset = 'all'
+    heroes[0] = scenario === 'awakenedSima' ? '神司马懿' : scenario === 'avatarOffer' ? '左慈' : '神张辽'
+    if (scenario === 'stealOffer') heroes[1] = '孙权'
+  }
   if (scenario === 'inkExchange' || scenario === 'inkOranges') {
     game.ruleset = room.ruleset = 'all';
     heroes[0] = scenario === 'inkExchange' ? '吴国太' : '陆绩';
@@ -66,6 +73,11 @@ function deal(
     room.seats[i] = { owner: 'seat' + i, kind: 'human', name: player.name };
   });
   room.members.viewer = '观众';
+  if (scenario === 'awakenedSima') {
+    game.players[0].flags.endurance = 4
+    mountGodPrepare(game,0)
+  }
+  if (scenario === 'avatarOffer') game.players[0].flags.avatars = ['司马懿','孙坚']
   if(scenario==='inkExchange') {
     give(game,1,'八卦阵','equip');give(game,3,'诸葛连弩','equip')
   } else if(scenario==='inkOranges'){
@@ -137,6 +149,8 @@ function deal(
     give(game, 2, '闪');
   }
   if (scenario === 'stargaze') run(game, { k: 'stargazeOffer', seat: 0 }, { k: 'draw', seat: 0, n: 2 }, { k: 'play', seat: 0 });
+  else if (scenario === 'avatarOffer') run(game,{k:'mountAvatar',seat:0},{k:'play',seat:0})
+  else if (scenario === 'stealOffer') run(game,{k:'tgOffer',seat:0,to:1,names:['制衡']},{k:'play',seat:0})
   else if(scenario==='inkOranges')run(game,{k:'shadowGiftOrange',seat:0},{k:'play',seat:0})
   else if(scenario==='revealJudge') run(game,{k:'judge',seat:1,then:{k:'windLightningResult',seat:2,to:1}},{k:'play',seat:0});
   else if(scenario==='batchDiscard')run(game,{k:'discardPhase',seat:0},{k:'response',seat:1,name:'闪',success:[],failure:[]});

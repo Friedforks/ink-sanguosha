@@ -152,6 +152,33 @@ for(const [pure,vision,all] of [[false,'omniscient',false],[true,'seat',false],[
   })
 }
 
+test('所有席从真实开局选将起收到同一份完整规则，每次只带本席的候选', async t => {
+  const http = await endpoint(t)
+  const r = await seatedRoom(true, 'seat')
+  const g = createGame(r.seats.map(s=>s.name), 1291, 'all', 'random', 'identity')
+  const state = start(r,g,http.request)
+  for (let i = 0; i < r.size; i++) {
+    const current = state.stored().game!
+    assert.equal(current.phase, '选将')
+    const acting = current.decision!.seat
+    const answer = await state.op({op:'tick'})
+    assert.equal(answer.paused,null)
+    const {payload,raw} = http.received.at(-1)!
+    const system = JSON.parse(raw).messages[0].content as string
+    assert.ok(system.startsWith('《墨阵三国杀 · 本局公开规则手册》'))
+    assert.match(system,/实体牌共160张/)
+    assert.match(system,/神司马懿｜/)
+    assert.match(system,/极略→鬼才、放逐、集智、制衡、完杀/)
+    assert.match(system,/酒的效果，即使被闪抵消/)
+    assert.match(system,/白银狮子｜防具/)
+    assert.equal(system,JSON.parse(http.received[0].raw).messages[0].content)
+    assert.equal(payload.table.yourSeat,acting)
+    assert.deepEqual(payload.table.draft!.map(h=>h.name), current.decision!.options.map(o=>o.id.slice(5)))
+    assert.ok(payload.table.history.timeline.every(row=>row[0]===-1||row[0]===acting))
+  }
+  assert.equal(new Set(http.received.map(r=>r.payload.table.yourSeat)).size,r.size)
+})
+
 test('选杀与连续打闪的模型 HTTP 均含全桌技能、完整牌文和当前交手者', async t => {
   const names=['司马懿','郭嘉','诸葛亮','吕布','夏侯惇']
   const http=await endpoint(t, ({table,decision}) => {
@@ -251,7 +278,8 @@ for (const revealed of [false,true]) {
     assert.deepEqual(listed(0),revealed?['离间','闭月']:[])
     assert.deepEqual(listed(2),['咆哮'])
     assert.ok(['仁德','淑慎'].every(skill=>listed(actor).includes(skill)))
-    assert.doesNotMatch(raw,/吕布/)
+    assert.match(JSON.parse(raw).messages[0].content,/吕布｜群/) // public catalog, identical for every seat
+    assert.doesNotMatch(JSON.stringify(payload),/吕布/)
     assert.doesNotMatch(JSON.stringify(payload),/无双|武圣|突袭/)
     if(revealed){
       await state.op({op:'tick'})
@@ -269,7 +297,7 @@ for (const revealed of [false,true]) {
   })
 }
 
-for(const status of [400,413]){
+for(const status of [400,413,422]){
   test('模型 HTTP '+status+' 上下文超限会保留当前决策，换模型后完整重发',async t=>{
     const http=await endpoint(t)
     http.setStatus(status)
@@ -287,7 +315,7 @@ for(const status of [400,413]){
     assert.equal(resumed.paused,null)
     assert.equal(http.received.length,2)
     assert.equal(JSON.parse(http.received[1].raw).model,'test-long-context')
-    assert.deepEqual(http.received[1].payload,http.received[0].payload)
+    assert.deepEqual(JSON.parse(http.received[1].raw).messages, JSON.parse(http.received[0].raw).messages)
     assert.notEqual(f.stored().game!.decision?.id,initial)
   })
 }

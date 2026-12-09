@@ -48,7 +48,10 @@ yarn-error.log*
 
 # Local recordings, artwork and proprietary game packages
 /art/
-/public/assets/
+/public/assets/*
+!/public/assets/replays/
+/public/assets/replays/*
+!/public/assets/replays/identity-example.json.gz
 /public/audio/*.mp3
 /public/audio/*.wav
 /public/audio/*.ogg

@@ -1,4 +1,5 @@
 import { RoleNoteEditor } from './role-notes'
+import { RelatedSkills } from './skill-references'
 import { StatusDetails } from './player-statuses'
 import { cardOrigin } from './card-sources'
 import { cardMeta } from '../../game/catalog'
@@ -375,6 +376,7 @@ export function PlayerDetail({
             <div className="skill" key={s.name}>
               <h4>{s.name}{(player.silenced || player.disabledSkills?.includes(s.name)) ? ' · 失效' : player.extraSkills?.includes(s.name) ? ' · 获得' : ''}</h4>
               <p>{s.description}</p>
+              <RelatedSkills name={s.name} context={{heroName:player.hero,kingdoms:!!player.kingdom,edition:player.godZhaoyunEdition}}/>
             </div>
           ))
         ) : (

@@ -16,7 +16,7 @@ import { fillModelSeats } from './fill-model-seats';
 export interface Seat { chatGeneration?:string; kind:"empty"|"human"|"model"; name:string; owner:string; ai?:ModelSeat; }
 export interface Room {
  // Decision IDs and D1 chunk positions must remain distinct across matches in the same room.
- matchNumber?:number; decisionBase?:number; historyBase?:number;
+ replayFromStart?:boolean; matchNumber?:number; decisionBase?:number; historyBase?:number;
  emoteFeed?:EmoteFeed;
  chatJobs?:ChatJob[]; chatCursor?:number; nextChatAt?:Record<number,number>; chatAmbient?:'armed'|'done';
  chat?: ChatMessage[]; chatReceipts?:Record<string,ChatReceipt>; lobbyHistory?:MatchMemory;
@@ -39,7 +39,7 @@ export function integer(value:unknown,min:number,max:number,msg:string) {
 }
 function blank():Seat{return {kind:"empty",name:"",owner:""};}
 export const pure=(r:Room)=>r.seats.every(s=>s.kind==="model");
-function roomMode(r:Room):TableMode {
+export function roomMode(r:Room):TableMode {
  if(r.game)return savedGameMode(r.game);
  if(r.mode&&r.mode!=='identity')return r.mode;
  return r.identityDeck==='military'?'identity':'standard';
@@ -220,7 +220,7 @@ export async function change(r:Room,uid:string,b:Data,master:string,now:number){
      r.game.memory.rows.unshift(...r.lobbyHistory.rows);delete r.lobbyHistory;
    }
    if(pure(r))r.chatAmbient='armed';
-   r.phase="playing";r.watch=now;return;
+   r.replayFromStart=true;r.phase="playing";r.watch=now;return;
  }
  if(op==="resume"){
    if(r.phase!=="playing")fail("当前没有进行中的对局。");

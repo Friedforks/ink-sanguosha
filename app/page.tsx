@@ -11,6 +11,7 @@ import { Emblem, Icon, type IconName } from './game-ui/visuals'
 const Modal = lazy(() => import('./game-ui/dialog').then(m => ({ default:m.Modal })))
 const InkSheet = lazy(() => import('./game-ui/ink-sheet').then(m => ({ default:m.InkSheet })))
 const EffectsPreview = lazy(() => import('./game-ui/effects-preview'))
+const ReplayPlayer = lazy(() => import('./game-ui/replay-player'))
 import BackgroundMusic from './game-ui/background-music'
 import TableChat from './game-ui/table-chat'
 import type { Action, ApiFields, Dialog, Room } from './game-ui/types'
@@ -84,6 +85,7 @@ function GameShell() {
   const [menu, setMenu] = useState(false)
   const [interactive, setInteractive] = useState(false)
   const [preview, setPreview] = useState(false)
+  const [replay, setReplay] = useState(false)
   const resumeAfterPreview = useRef<(() => void) | null>(null)
   const deadline = useRef(Infinity)
   const {reduced} = useMotionPreference()
@@ -170,7 +172,10 @@ function GameShell() {
           else setNetwork(message(e))
         })
     }
-    if (!invited && search.get('demo') === 'effects') {
+    if (!invited && search.get('demo') === 'replay') {
+      setReplay(true)
+      resumeAfterPreview.current = restoreRoom
+    } else if (!invited && search.get('demo') === 'effects') {
       setPreview(true)
       resumeAfterPreview.current = restoreRoom
     } else restoreRoom()
@@ -400,7 +405,7 @@ function GameShell() {
   function closePreview() {
     setPreview(false)
     const url = new URL(location.href)
-    if (url.searchParams.get('demo') === 'effects') {
+    if (['effects','replay'].includes(url.searchParams.get('demo') ?? '')) {
       url.searchParams.delete('demo')
       history.replaceState(null, '', url.pathname + url.search + url.hash)
     }
@@ -546,6 +551,7 @@ function GameShell() {
               open={open}
               showHeroes={() => go('heroes')}
               previewEffects={() => setPreview(true)}
+              openReplay={() => setReplay(true)}
               activeRoom={room?.code}
               backRoom={() => go('table')}
             />
@@ -557,7 +563,7 @@ function GameShell() {
               {props.room.phase === 'lobby' ? (
                 <Lobby {...props} />
               ) : props.room.game ? (
-                <Battle key={matchKey} {...props} viewAs={view} setView={changeView} />
+                <Battle key={matchKey} {...props} viewAs={view} setView={changeView} openReplay={() => setReplay(true)} />
               ) : (
                 <p>房间已关闭</p>
               )}
@@ -596,6 +602,7 @@ function GameShell() {
           }}
         /></Suspense>
       )}
+      {replay && <Suspense fallback={null}><ReplayPlayer room={room?{code:room.code,match:room.matchNumber??1,started:!!room.game}:undefined} close={()=>{setReplay(false);closePreview()}}/></Suspense>}
       {preview && <Suspense fallback={null}><EffectsPreview close={closePreview}/></Suspense>}
       {toast && (
         <div className="toast" role="status">

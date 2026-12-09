@@ -18,3 +18,13 @@ export const chatRequests = sqliteTable("chat_requests", {
   member: text("member").notNull(),
   request: text("request").notNull(),
 }, table => [primaryKey({columns:[table.room, table.member, table.request]})]);
+
+// Stored alongside the same revision-guarded room update. Room expiry also expires its online archive.
+export const replayFrames = sqliteTable("replay_frames", {
+  room: text("room").notNull().references(() => rooms.code, {onDelete:"cascade"}),
+  match: integer("match").notNull(),
+  rev: integer("rev").notNull(),
+  info: text("info").notNull(),
+  publicFrame: text("public_frame").notNull(),
+  fullFrame: text("full_frame").notNull(),
+}, table => [primaryKey({columns:[table.room,table.match,table.rev]})]);

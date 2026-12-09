@@ -6,6 +6,7 @@ import type { Decision } from './types'
 import { Portrait } from './visuals'
 import { heroSealImage } from './paper-faces'
 import { Timer } from './round-table'
+import { RelatedSkills } from './skill-references'
 import './draft-picker.css'
 
 export function IdentityComposition({
@@ -30,15 +31,18 @@ export function IdentityComposition({
 
 const packLabel = (pack: Pack) =>
   pack === 'standard' ? '标准' : expansionNames[pack] + '包'
+const heroesByName = new Map(heroes.map(h => [h.name, h]))
 
 export function DraftPicker({
   decision,
+  free,
   godZhaoyunEdition,
   seconds,
   busy,
   confirm,
 }: {
   decision: Decision
+  free: boolean
   godZhaoyunEdition?: GodZhaoyunEdition
   seconds: number | null
   busy: boolean
@@ -46,11 +50,14 @@ export function DraftPicker({
 }) {
   const [query, setQuery] = useState('')
   const [pack, setPack] = useState('')
-  const [selected, setSelected] = useState('')
-  const allowed = new Set(decision.options.map((o) => o.id.slice(5)))
+  const [selected, setSelected] = useState(free ? '' : decision.options[0]?.id.slice(5) ?? '')
+  const candidates = decision.options.flatMap(o => {
+    const hero = o.id.startsWith('hero:') ? heroesByName.get(o.id.slice(5)) : undefined
+    return hero ? [heroInEdition(hero,godZhaoyunEdition)] : []
+  })
   const terms = query.trim().split(/\s+/).filter(Boolean)
-  const matches = heroes.filter((h) => {
-    if (!allowed.has(h.name) || (pack && pack !== h.pack)) return false
+  const matches = candidates.filter((h) => {
+    if (pack && pack !== h.pack) return false
     const text = [
       h.name,
       h.faction,
@@ -59,8 +66,7 @@ export function DraftPicker({
     ].join(' ')
     return terms.every((q) => text.includes(q))
   })
-  const chosenHero = heroes.find((h) => h.name === selected && allowed.has(h.name))
-  const hero = chosenHero && heroInEdition(chosenHero,godZhaoyunEdition)
+  const hero = matches.find(h => h.name === selected)
   function search(value: string) {
     setQuery(value)
     setSelected('')
@@ -70,17 +76,17 @@ export function DraftPicker({
     setSelected('')
   }
   return (
-    <section className="draft-picker" aria-label="全武将自由选将">
+    <section className="draft-picker" aria-label={free ? '全武将自由选将' : '本席候选武将'}>
       <header className="draft-heading">
         <div>
           <h2>选择你的武将</h2>
-          <p>主公先选，依座次锁定。确认后的武将全桌可见，每将限一席。</p>
+          <p>{free ? '主公先选，依座次锁定。确认后的武将全桌可见，每将限一席。' : '点选本席候选武将查看技能，确认后出战。'}</p>
         </div>
         <Timer seconds={seconds} />
       </header>
       <div className="draft-body">
         <div className="draft-catalog">
-          <div className="draft-filters">
+          {free && <div className="draft-filters">
             <input
               type="search"
               aria-label="搜索可选武将"
@@ -101,7 +107,7 @@ export function DraftPicker({
                 </option>
               ))}
             </select>
-          </div>
+          </div>}
           <div className="draft-total" role="status">
             {matches.length} 位可选武将
           </div>
@@ -160,10 +166,10 @@ export function DraftPicker({
               </div>
               <div className="draft-skills">
                 {hero.skills.map((s) => (
-                  <p key={s.name}>
-                    <strong>{s.name}</strong>
-                    {s.description}
-                  </p>
+                  <div key={s.name}>
+                    <p><strong>{s.name}</strong>{s.description}</p>
+                    <RelatedSkills name={s.name} context={{heroName:hero.name,edition:godZhaoyunEdition}}/>
+                  </div>
                 ))}
               </div>
               {hero.faction === '神' && (

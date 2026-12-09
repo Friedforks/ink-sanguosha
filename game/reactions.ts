@@ -151,6 +151,7 @@ function checkDeath(g:Game,t:Task){
   const deathOrder=p.kingdom?order(g,g.active):[];
   const sever=p.kingdom&&t.from!=null&&skill(g,t.to,'断肠');
   mountainDeath(g,t.to,t.from);
+  if (p.hero==='陆绩') for (const player of g.players) delete player.flags.oranges;
   p.alive=false;
   delete p.flags.mobileJuejingDying;
   onGodDeath(g,t.to);

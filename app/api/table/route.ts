@@ -1,6 +1,7 @@
 import {env,waitUntil} from "cloudflare:workers";
 import {d1Store,handleTable} from "../../../server/table";
 import {TableError} from "../../../server/models";
+import {readReplayPage} from '../../../server/replay';
 import {listModels} from "../../../server/model-catalog";
 
 export const dynamic="force-dynamic";
@@ -29,6 +30,7 @@ export async function POST(req:Request){
     const uid=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("");
     if(!env.DB)throw new TableError("牌桌数据库未连接。",503);
     const database=d1Store(env.DB);
+    if(data.op==='replay')return reply(await readReplayPage(env.DB,database,uid,data),200,headers);
     if(data.op==='models'){
       const entry=typeof data.code==='string'?await database.load(data.code.toUpperCase(),Date.now()):null;
       if(!entry?.room.members[uid]||entry.room.phase==='closed')throw new TableError('请先加入房间。',403);

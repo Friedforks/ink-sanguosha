@@ -9,7 +9,9 @@ import {
 import type { ChatMessage } from '../lib/table-chat'
 import { chatMembers } from './chat'
 import { requestCompletion, type ModelSeat } from './models'
-import type { Room } from './room'
+import { roomMode, type Room } from './room'
+import { usesMobileGodZhaoyun } from '../game/god-zhaoyun-version'
+import { modelRulebook, ruleSettings } from './model-rulebook'
 
 function seatLabel(seat: number | null) {
   return seat === null ? '旁观席' : (seat + 1) + '号席'
@@ -70,6 +72,8 @@ export function publicChatInput(
   return {
     speaker: { seat, seatLabel: seatLabel(seat), name: room.seats[seat].name },
     roomPhase: room.phase,
+    rules: ruleSettings({mode: roomMode(room), ruleset: room.game?.ruleset ?? room.ruleset,
+      godZhaoyunEdition: room.game && !usesMobileGodZhaoyun(room.game) ? 'mountain' : 'mobile'}),
     members: chatMembers(room).map(m => ({...m, seatLabel: seatLabel(m.seat)})),
     table,
     history,
@@ -115,7 +119,7 @@ export async function callPublicChat(
     master,
     scope,
     [
-      { role: 'system', content: instructions },
+      { role: 'system', content: modelRulebook(input.rules) + instructions },
       { role: 'user', content: JSON.stringify(input) },
     ],
     request,

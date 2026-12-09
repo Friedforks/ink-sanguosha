@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { RelatedSkills } from './skill-references'
 import {godZhaoyunSources,heroInEdition,type GodZhaoyunEdition} from '../../game/god-zhaoyun-version'
 import { cardMeta, heroes, expansionNames, rulesetName, type Ruleset } from '../../game/catalog'
 import { kingdomHeroes, type KingdomHero } from '../../game/kingdoms-catalog'
@@ -75,13 +76,14 @@ export function Home({
   interactive,
   open,
   showHeroes,
-  previewEffects,
+  previewEffects, openReplay,
   activeRoom,
   backRoom,
 }: {
   interactive: boolean
   open: Open
   showHeroes: () => void
+  openReplay: () => void
   previewEffects: () => void
   activeRoom?: string
   backRoom: () => void
@@ -117,6 +119,7 @@ export function Home({
               <Icon name="enter" />
               加入房间
             </button>
+            <button className="btn" type="button" disabled={!interactive} aria-haspopup="dialog" onClick={openReplay}><Icon name="scroll" size={17}/> 对局回放</button>
             <button className="btn preview-effects" type="button" disabled={!interactive}
               aria-haspopup="dialog" onClick={previewEffects}>
               <Icon name="play" size={17}/> 试看特效
@@ -253,6 +256,7 @@ export function HeroDetail({ index, kingdomName, godZhaoyunEdition='mobile' }: {
           <div className="skill" key={s.name}>
             <h3>{s.name}</h3>
             <p>{s.description}</p>
+            <RelatedSkills name={s.name} context={{heroName:h.name,kingdoms:!!kingdomName,edition:godZhaoyunEdition}}/>
           </div>
         ))}
       </div>

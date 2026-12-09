@@ -10,11 +10,11 @@ import {KingdomDraft} from './kingdom-table'
 import {seatHero} from '../../game/seat-skills'
 import {tableModes} from '../../game/room-rules'
 import {modeDeckSize} from './card-sources'
-import { heroes, rulesetName } from '../../game/catalog'
+import { rulesetName } from '../../game/catalog'
 import { HandCard, optionCard, playerState } from './player-cards'
 import { SkillControls, skillOwnsOption } from './skill-controls'
 import { Camp } from './library'
-import { Icon, Portrait } from './visuals'
+import { Icon } from './visuals'
 import type { Action, Dialog, Player, Room } from './types'
 import './battle-layout.css'
 
@@ -197,7 +197,8 @@ export function Battle({
   copy,
   viewAs,
   setView,
-}: TableProps & { viewAs: string; setView: (v: string) => void }) {
+  openReplay,
+}: TableProps & { viewAs: string; setView: (v: string) => void; openReplay:()=>void }) {
   const g = room.game!
   const [logOpen, setLogOpen] = useState(false)
   const [reviewTable, setReviewTable] = useState<string | null>(null)
@@ -223,7 +224,7 @@ export function Battle({
       void run('act', { decisionId: decision.id, optionId: id })
   }
   const handOptions = mine && decision ? decision.options : []
-  const freePick=mine&&room.draftMode==='free'&&decision?.options[0]?.id.startsWith('hero:')
+  const heroPick=mine&&decision?.options[0]?.id.startsWith('hero:')
   const ownHand = new Set(p?.hand?.map((c) => c.id) || [])
   const ordinaryOptions =
     decision?.options.filter((option) => {
@@ -273,13 +274,16 @@ export function Battle({
       <Icon name="play" size={15}/>再来一局
     </button>
   ) : <span className="rematch-wait">等待房主决定是否再来一局</span>
+  const replay = <button className="btn paper compact" type="button" onClick={openReplay}>
+    <Icon name="scroll" size={15}/>观看与保存回放</button>
   if (room.phase === 'ended' && g.winner && reviewTable !== room.code) {
-    return <Endgame game={g} code={room.code} personal={my?.index} back={() => setReviewTable(room.code)} inspect={inspectPlayer}>{rematch}</Endgame>
+    return <Endgame game={g} code={room.code} personal={my?.index} back={() => setReviewTable(room.code)} inspect={inspectPlayer}>{replay}{rematch}</Endgame>
   }
   return (
     <div className="battle-page page-in">
       <TableHeading room={room} copy={copy}>
       <div className="match-controls">
+        {replay}
         <span>
           <Icon name={my ? 'user' : 'eye'} size={16} />
           {my ? '你的席位 · ' + nums[my.index] : '旁观席'}
@@ -350,7 +354,7 @@ export function Battle({
         </div>
       )}
       {room.notice && <p className="room-notice">{room.notice}</p>}
-      {freePick&&decision&&<DraftPicker key={room.code+'/'+decision.id} decision={decision} godZhaoyunEdition={room.game?.godZhaoyunEdition} seconds={seconds} busy={busy} confirm={act}/>}
+      {heroPick&&decision&&<DraftPicker key={room.code+'/'+decision.id} decision={decision} free={room.draftMode==='free'} godZhaoyunEdition={room.game?.godZhaoyunEdition} seconds={seconds} busy={busy} confirm={act}/>}
       <div className="battle-workspace">
         <RoundTable
           room={room}
@@ -379,7 +383,7 @@ export function Battle({
             <Icon name="cards" size={18}/><b>{choosingTarget ? '选择目标' : mine ? '当前操作' : '我的手牌'}</b>
             <span>{p.handCount} 张手牌</span><i>{dockOpen?'收起':'展开'}</i>
           </button>}
-          {mine && decision && !freePick && (
+          {mine && decision && !heroPick && (
             <section
               className={'decision-panel' + (mine ? ' my-decision' : '')}
             >
@@ -398,27 +402,16 @@ export function Battle({
               }/>}
               {g.kingdomCandidates&&decision.options[0]?.id.startsWith('kgHero:')?
                 <KingdomDraft names={g.kingdomCandidates} decision={decision} busy={busy} act={act}/>:<div className="decision-options">
-                {ordinaryOptions.map((o) => {
-                  const h = o.id.startsWith('hero:')
-                    ? heroes.find((item) => item.name === o.label)
-                    : undefined
-                  return (
+                {ordinaryOptions.map((o) => (
                     <button
                       key={o.id}
-                      className={h ? 'hero-option' : ''}
-                      aria-label={h?.name}
                       data-target-choice={o.targetSeat !== undefined || undefined}
                       disabled={!mine || busy}
                       onClick={() => act(o.id)}
                     >
-                      {h ? <>
-                        <Portrait index={h.portrait}/>
-                        <span className="hero-option-copy"><b>{h.name}</b><small>{h.faction} · {h.hp} 体力</small>
-                          <em>{h.skills.map(s=>s.name).join('、')}</em></span>
-                      </> : o.id.startsWith('pick:') && decision.prompt.startsWith('五谷丰登') ? <HarvestChoice rows={g.reveals??[]} id={o.id} label={o.label}/> : <span>{o.id==='longhun:闪'?'龙魂 · 用梅花打出闪':o.label}</span>}
+                      {o.id.startsWith('pick:') && decision.prompt.startsWith('五谷丰登') ? <HarvestChoice rows={g.reveals??[]} id={o.id} label={o.label}/> : <span>{o.id==='longhun:闪'?'龙魂 · 用梅花打出闪':o.label}</span>}
                     </button>
-                  )
-                })}
+                ))}
               </div>}
             </section>
           )}

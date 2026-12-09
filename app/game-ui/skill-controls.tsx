@@ -1,6 +1,8 @@
 'use client'
 import { useRef, useState, type PointerEvent } from 'react'
 import { seatHero } from '../../game/seat-skills'
+import { offeredSkillText } from '../../game/skill-references'
+import { RelatedSkills, SkillReferenceLinks } from './skill-references'
 import {
   skillClasses,
   type DecisionOption,
@@ -339,9 +341,11 @@ function SkillBar({ player, decision, batch, tablePlayers, busy, act, commitOrde
   const menu = !batch && info?.mode === 'menu'
   const cards = new Map(info?.cards.map((c) => [c.id, c]))
   const active = menu ? decision!.options.filter((o) => o.skillName) : []
+  const context = {heroName:player?.hero, kingdoms:!!player?.kingdom, edition:player?.godZhaoyunEdition}
   function pick(o: DecisionOption) {
     const c = o.cardId === undefined ? undefined : cards.get(o.cardId)
-    return (
+    const reference = offeredSkillText(o.id, context.edition)
+    const action = (
       <button
         type="button"
         className={c ? 'sg-skill-card' : ''}
@@ -361,6 +365,9 @@ function SkillBar({ player, decision, batch, tablePlayers, busy, act, commitOrde
         )}
       </button>
     )
+    return reference ? <div key={o.id} className="sg-offered-skill">
+      {action}<SkillReferenceLinks label="技能说明" skills={[reference]} context={context}/>
+    </div> : action
   }
   const prior = (ids: number[], heading: string) => {
     if (!ids.length) return null
@@ -450,9 +457,12 @@ function SkillBar({ player, decision, batch, tablePlayers, busy, act, commitOrde
                   </small>
                   <span>{canUse ? choices.every(o=>o.cardId!==undefined) ? '选牌' : '发动' : expanded ? '收起' : '说明'}</span>
                 </button>
+                {canUse && choices.length === 1 && choices[0].cardId === undefined &&
+                  <SkillReferenceLinks skills={[s]} context={context} label="技能说明"/>}
                 {expanded && (
                   <div className="sg-skill-detail">
                     <p>{s.description}</p>
+                    <RelatedSkills name={s.name} context={context}/>
                     {sovereign && player?.role && player.role !== '主公' && (
                       <p>本局身份为{player.role}，无法发动主公技。</p>
                     )}

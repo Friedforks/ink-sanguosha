@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict'
 import {once} from 'node:events'
-import {readdirSync,readFileSync} from 'node:fs'
 import {createServer} from 'node:http'
 import type {AddressInfo} from 'node:net'
-import {DatabaseSync} from 'node:sqlite'
+import {sqliteFixture} from './sqlite-fixture'
 import test from 'node:test'
 import {table as gameTable,give,run} from '../game/card-test-support'
 import {modelTable} from '../server/model-context'
@@ -13,24 +12,9 @@ import {d1Store,handleTable} from '../server/table'
 
 /** Run the same revision-guarded D1 statements on SQLite and drive the API over an actual local HTTP socket. */
 async function fixture(reply?:(context:any,decision:any)=>Promise<Record<string,unknown>|Response> | Record<string,unknown>|Response) {
-  const sqlite=new DatabaseSync(':memory:');sqlite.exec('PRAGMA foreign_keys=ON')
-  const migrations=new URL('../drizzle/',import.meta.url)
-  for(const file of readdirSync(migrations).filter(f=>f.endsWith('.sql')).sort())sqlite.exec(readFileSync(new URL(file,migrations),'utf8'))
-  class Statement{
-    args:(number|string)[]=[]
-    constructor(readonly sql:string){}
-    bind(...args:(number|string)[]){this.args=args;return this}
-    execute(){const result=sqlite.prepare(this.sql).run(...this.args);return {meta:{changes:result.changes}}}
-    async run(){return this.execute()}
-    async first(){return sqlite.prepare(this.sql).get(...this.args)}
-    async all(){return {results:sqlite.prepare(this.sql).all(...this.args)}}
-  }
-  const database={prepare:(sql:string)=>new Statement(sql),async batch(stmts:Statement[]){
-    sqlite.exec('BEGIN')
-    try{const result=stmts.map(s=>s.execute());sqlite.exec('COMMIT');return result}catch(err){sqlite.exec('ROLLBACK');throw err}
-  }}
+  const {sqlite,database}=sqliteFixture()
   let now=100000,calls=0,code=''
-  const db=d1Store(database as unknown as D1Database),master=btoa('01234567890123456789012345678901')
+  const db=d1Store(database),master=btoa('01234567890123456789012345678901')
   const options={master,clock:()=>now,request:(async (_:RequestInfo|URL,init?:RequestInit)=>{
     calls++;const body=JSON.parse(String(init?.body)),payload=JSON.parse(body.messages[1].content)
     const answer=await reply?.(payload.decision?payload.table:payload,payload.decision)??(payload.decision?{choice:payload.decision.options[0].id}:{reply:'在呢。'})

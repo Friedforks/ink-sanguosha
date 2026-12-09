@@ -3,6 +3,7 @@ import {modelTable} from './model-context';
 import {modelDefaultOption} from './kingdom-model-actions';
 import {modelDecision} from './model-decision';
 import {pendingJudgment} from '../game/reveals';
+import {replayCursor,replayWrite} from './replay';
 import {historyWrite,readHistory} from './history-store';
 import {publishPublicSpeech} from './chat';
 import {claimChat,finishChat} from './chat-queue';
@@ -23,6 +24,7 @@ export interface Store {
   history?(code:string,until:number,base?:number):Promise<MemoryRow[]>;
 }
 export function d1Store(db:D1Database):Store {
+ const cursors=new WeakMap<Room,ReturnType<typeof replayCursor>>();
  const expires=(now:number)=>now+24*60*60*1000;
  return {
  async seenChat(code,request){
@@ -32,7 +34,10 @@ export function d1Store(db:D1Database):Store {
  history:(code,until,base)=>readHistory(db,code,until,base),
  async load(code,now){
    const row=await db.prepare("SELECT rev,payload FROM rooms WHERE code=? AND expires>?").bind(code,now).first<{rev:number;payload:string}>();
-   return row?{rev:row.rev,room:JSON.parse(row.payload) as Room}:null;
+   if(!row)return null;
+   const room=JSON.parse(row.payload) as Room;
+   cursors.set(room,replayCursor(room));
+   return {rev:row.rev,room};
  },
  async insert(room,now){
    await db.prepare("DELETE FROM rooms WHERE expires<=?").bind(now).run();
@@ -41,6 +46,8 @@ export function d1Store(db:D1Database):Store {
  },
  async save(room,rev,now,request){
    const write=historyWrite(room,rev,db,now);
+   const frame=replayWrite(db,room,rev,now,cursors.get(room));
+   if(frame)write.chunks.push(frame);
    if(request)write.chunks.push(db.prepare("INSERT OR IGNORE INTO chat_requests(room,member,request) SELECT code,?,? FROM rooms WHERE code=? AND rev=? AND expires>?").bind(request.member,request.id,room.code,rev,now));
    const update=db.prepare("UPDATE rooms SET rev=rev+1,payload=?,expires=? WHERE code=? AND rev=? AND expires>?").bind(write.payload,expires(now),room.code,rev,now);
    const result=write.chunks.length?(await db.batch([...write.chunks,update])).at(-1)!:await update.run();
