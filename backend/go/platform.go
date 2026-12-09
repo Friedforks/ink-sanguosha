@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log"
 	"net"
 	"net/http"
 	"strings"
@@ -23,6 +24,7 @@ type platform struct {
 	matchChanged func(string)
 	db           *sql.DB
 	rules        *bridge
+	hub          *roomHub
 	ctx          context.Context
 	auth         *accountService
 	policyMu     sync.RWMutex
@@ -141,6 +143,65 @@ type roomPolicyInput struct {
 func passwordHash(password, salt string) string {
 	digest, _ := pbkdf2.Key(sha256.New, password, []byte(salt), 210000, 32)
 	return hex.EncodeToString(digest)
+}
+
+type createdRoomPolicy struct {
+	Listed bool
+	Access string
+	Salt   string
+	Hash   string
+}
+
+// parseCreatePolicy reads the optional tavern visibility fields from a create command.
+// New rooms are public by default so they appear in the tavern while seats are open.
+func (p *platform) parseCreatePolicy(r *http.Request, raw []byte) (createdRoomPolicy, int, string) {
+	var in struct {
+		Listed   *bool  `json:"listed"`
+		Access   string `json:"access"`
+		Password string `json:"password"`
+	}
+	if json.Unmarshal(raw, &in) != nil {
+		return createdRoomPolicy{}, 400, "请求格式错误。"
+	}
+	policy := createdRoomPolicy{Listed: true, Access: "code"}
+	if in.Listed != nil {
+		policy.Listed = *in.Listed
+	}
+	if in.Access != "" {
+		policy.Access = in.Access
+	}
+	switch policy.Access {
+	case "code":
+	case "password":
+		if len([]rune(in.Password)) < 4 || len(in.Password) > 128 {
+			return createdRoomPolicy{}, 400, "房间密码需至少 4 个字符且不超过 128 字节。"
+		}
+		policy.Salt = rand.Text()
+		policy.Hash = passwordHash(in.Password, policy.Salt)
+	case "friends":
+		if _, ok := p.accountUID(r); !ok {
+			return createdRoomPolicy{}, 401, "好友房需要先登录。"
+		}
+	default:
+		return createdRoomPolicy{}, 400, "未知的准入条件。"
+	}
+	return policy, 0, ""
+}
+
+func (p *platform) saveCreatedRoomPolicy(ctx context.Context, body []byte, policy createdRoomPolicy) {
+	var created struct {
+		Room struct {
+			Code string `json:"code"`
+		} `json:"room"`
+	}
+	if json.Unmarshal(body, &created) != nil || !roomCode.MatchString(created.Room.Code) {
+		return
+	}
+	p.policyMu.Lock()
+	defer p.policyMu.Unlock()
+	if _, err := p.db.ExecContext(ctx, `INSERT INTO platform_rooms(code,listed,access,salt,hash) VALUES(?,?,?,?,?) ON CONFLICT(code) DO UPDATE SET listed=excluded.listed,access=excluded.access,salt=excluded.salt,hash=excluded.hash`, created.Room.Code, policy.Listed, policy.Access, policy.Salt, policy.Hash); err != nil {
+		log.Printf("save created room policy %s: %v", created.Room.Code, err)
+	}
 }
 
 func (p *platform) roomPolicy(w http.ResponseWriter, r *http.Request) {

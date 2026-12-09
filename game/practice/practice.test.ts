@@ -4,6 +4,7 @@ import {act,createGame,getDecision} from '../engine'
 import {weekly,weekOf,lessons,challengeAct,challengeResult,startChallenge,verifyWeekly} from './challenges'
 import {chooseHeuristicOption} from './bot'
 import {allocBatchBuffers,encodeDecisionInto} from './observation'
+import {encodePracticeV3} from './observation-v3'
 
 const solutions:Record<string,string[]>={
   basic:['桃'],trick:['决斗','seat:1'],skill:['龙胆','seat:1'],identity:['杀','seat:1'],
@@ -51,4 +52,34 @@ test('practice bots finish a real identity game and neural inputs omit opposing 
     act(g,d.seat,d.id,chooseHeuristicOption(g))
   }
   assert.ok(g.winner)
+})
+
+test('observation-v3 encodes all 6 practice modes cleanly with exact tensor dimensions',()=>{
+  const specs = [
+    ['identity', 5, 'standard', 9, 16],
+    ['military8', 8, 'all', 9, 16],
+    ['kingdoms', 6, 'standard', 10, 20],
+    ['duel1v1', 2, 'standard', 9, 24],
+    ['team2v2', 4, 'standard', 9, 24],
+    ['team3v3', 6, 'standard', 9, 24],
+  ] as const
+  for(const [mode, size, ruleset, siDim, sfDim] of specs){
+    const names = Array.from({length:size}, (_,i)=>'席'+(i+1))
+    const g = createGame(names, 77, ruleset, 'random', mode)
+    let sawPlay = false
+    for(let step=0; step<200 && !g.winner && g.decision; step++){
+      const enc = encodePracticeV3(g)
+      assert.equal(enc.seatIntDim, siDim)
+      assert.equal(enc.seatFloatDim, sfDim)
+      assert.equal(enc.globalFeats.length, 40)
+      assert.equal(enc.seatInts.length, 8 * siDim)
+      assert.equal(enc.seatFloats.length, 8 * sfDim)
+      assert.equal(enc.optFloats.length, 32 * 8)
+      assert.ok(enc.optionIds.length >= 1)
+      if(g.phase === '出牌阶段') sawPlay = true
+      act(g, g.decision.seat, g.decision.id, chooseHeuristicOption(g))
+      if(sawPlay && step > 40) break
+    }
+    assert.ok(sawPlay || !!g.winner, mode + ' should progress cleanly')
+  }
 })

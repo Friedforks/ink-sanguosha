@@ -42,8 +42,31 @@ func (s *service) weekendRoom(w http.ResponseWriter, r *http.Request) {
 func (p *platform) lobbyState(w http.ResponseWriter, r *http.Request) {
 	now := time.Now()
 	var playing, waiting int
-	err := p.db.QueryRowContext(r.Context(), `SELECT (SELECT count(*) FROM rooms WHERE expires>? AND json_extract(payload,'$.phase')='playing'),(SELECT count(*) FROM platform_tickets WHERE match_id IS NULL)`, now.UnixMilli()).Scan(&playing, &waiting)
+	rows, err := p.db.QueryContext(r.Context(), `SELECT code FROM rooms WHERE expires>? AND json_extract(payload,'$.phase')='playing'`, now.UnixMilli())
 	if err != nil {
+		platformFailure(w)
+		return
+	}
+	for rows.Next() {
+		var code string
+		if rows.Scan(&code) != nil {
+			_ = rows.Close()
+			platformFailure(w)
+			return
+		}
+		// A playing room only counts while at least one client still holds its
+		// live subscription. Abandoned test lobbies stay in SQLite until expiry.
+		if p.hub == nil || p.hub.active(code) {
+			playing++
+		}
+	}
+	if rows.Err() != nil {
+		_ = rows.Close()
+		platformFailure(w)
+		return
+	}
+	_ = rows.Close()
+	if err := p.db.QueryRowContext(r.Context(), `SELECT count(*) FROM platform_tickets WHERE match_id IS NULL`).Scan(&waiting); err != nil {
 		platformFailure(w)
 		return
 	}

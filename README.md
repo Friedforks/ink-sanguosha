@@ -108,7 +108,7 @@ npm run start:go
 ### 统一游戏客户端界面与自研强化学习 AI 接入
 
 - **统一暗金水墨游戏大厅（[`GameShell`](app/game-ui/game-shell.tsx)）**：主站对战大厅 / 武将图鉴 / 规则书 / 准备房间（[app/page.tsx](app/page.tsx)）与 Go 联机平台全页面（联机酒馆 `?platform=1`、演武残局 `?practice=1`、将星榜 `?balance=1`、AI 复盘 `?review=...`、运营后台 `?admin=1`）现已合并到单一共享顶栏与暗金水墨主题下，提供速配开战、可折叠房号入桌/房主设桌、含实装立绘的三甲将星榜、三栏演武海报及全模式完整牌谱 AI 复盘；进入实战对局后自动切换至全屏战斗牌桌视图。
-- **自研多模式 RL AI（`localrl`）**：配合独立开源的 [`Friedforks/ink-sanguosha-ai`](https://github.com/Friedforks/ink-sanguosha-ai) ONNX 推理服务使用。在启动 Go 后端前设置环境变量 `$env:INK_LOCAL_RL_URL = 'http://127.0.0.1:8788/decide'`，即可在房间中一键添加自研强化学习 AI 或点击「一键补满自研 AI」，支持经典五人身份、八人军争与经典国战双将三模式毫秒级自动路由，以及全武将自由选将批处理打分与局后实时在线学习。
+- **全 7 模式自研强化学习 AI（`localrl` + 浏览器单机 ONNX）**：配合独立开源的 [`Friedforks/ink-sanguosha-ai`](https://github.com/Friedforks/ink-sanguosha-ai) v3 ONNX 推理服务使用。在启动 Go 后端前设置环境变量 `$env:INK_LOCAL_RL_URL = 'http://127.0.0.1:8788/decide'`，即可在房间中一键添加自研强化学习 AI 或点击「一键补满自研 AI」，支持 **纯标准身份、经典身份、八人军争、经典国战双将、单挑擂台 1v1、欢乐成双 2v2、统率三军 3v3** 全 7 模式毫秒级自动路由与实时在线学习；同时在「演武残局」单机对弈中内置全部 6 套专用 v3 `.onnx` 模型（按模式懒加载与防死循环保护，保留原有 `review-v2.onnx` 五人身份 AI 复盘）。
 
 ## 在 Windows 运行原版 Worker
 

@@ -56,6 +56,25 @@ function UnifiedClient() {
       return null
     }
   })
+  // Keep context identities stable while a room is being polled. Passing freshly
+  // built summaries back into the provider would otherwise restart effects that
+  // depend on the bridge (notably the tavern), causing a render/request loop.
+  const updateAuthUser = useCallback((next: AuthProfile | null) => {
+    setAuthUser(prev => {
+      if (prev === next) return prev
+      if (!prev || !next) return next
+      if (prev.uid === next.uid && prev.handle === next.handle && prev.signature === next.signature) return prev
+      return next
+    })
+  }, [])
+  const updateActiveRoom = useCallback((next: ActiveRoomSummary | null) => {
+    setActiveRoom(prev => {
+      if (prev === next) return prev
+      if (!prev || !next) return next
+      if (prev.code === next.code && prev.phase === next.phase && prev.mode === next.mode) return prev
+      return next
+    })
+  }, [])
   const [, bumpCache] = useState(0)
   const cmdSeq = useRef(0)
   const listenerRef = useRef<((cmd: HallCommand) => void) | null>(null)
@@ -214,9 +233,9 @@ function UnifiedClient() {
   const bridge = useMemo<ShellBridge>(
     () => ({
       authUser,
-      setAuthUser,
+      setAuthUser: updateAuthUser,
       activeRoom,
-      setActiveRoom,
+      setActiveRoom: updateActiveRoom,
       search,
       hallHidden,
       onHallCommand,
@@ -227,6 +246,8 @@ function UnifiedClient() {
     [
       authUser,
       activeRoom,
+      updateAuthUser,
+      updateActiveRoom,
       search,
       hallHidden,
       onHallCommand,

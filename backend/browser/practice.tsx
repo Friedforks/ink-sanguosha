@@ -279,7 +279,7 @@ export default function Practice() {
       setWorking(true)
       try {
         let choice: string
-        if (neural && game.mode === 'identity') {
+        if (neural) {
           try {
             choice = await (await import('./practice-inference')).neuralChoice(game)
             if (!cancelled) setUsedModel(true)
@@ -481,21 +481,19 @@ export default function Practice() {
                 ))}
               </div>
             </div>
-            {mode === 'identity' && (
-              <div className="practice-field-group">
-                <span className="practice-field-label">敌阵智囊</span>
-                <div className="practice-ai">
-                  <button type="button" aria-pressed={!neural} onClick={() => setNeural(false)}>
-                    <span>启发式策略</span>
-                    <small>规则树 · 稳定</small>
-                  </button>
-                  <button type="button" aria-pressed={neural} onClick={() => setNeural(true)}>
-                    <span>已训练 ONNX 模型</span>
-                    <small>推荐 · 约 24 MB</small>
-                  </button>
-                </div>
+            <div className="practice-field-group">
+              <span className="practice-field-label">敌阵智囊</span>
+              <div className="practice-ai">
+                <button type="button" aria-pressed={!neural} onClick={() => setNeural(false)}>
+                  <span>启发式策略</span>
+                  <small>规则树 · 稳定</small>
+                </button>
+                <button type="button" aria-pressed={neural} onClick={() => setNeural(true)}>
+                  <span>已训练 ONNX 模型</span>
+                  <small>v3 全模式专属 · 约 12-14 MB</small>
+                </button>
               </div>
-            )}
+            </div>
             <div className="practice-mode-desc">
               <small>战阵简述</small>
               <p>{modeDescriptions[mode]}</p>

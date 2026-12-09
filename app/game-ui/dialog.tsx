@@ -11,6 +11,7 @@ import { CardDetail, PlayerDetail } from './player-cards'
 import type { Action, ApiFields, Dialog, Room } from './types'
 import { Icon } from './visuals'
 import { defaultModels as defaults, defaultEffort, effortLabels, knownEfforts, type Effort, type ModelChoice } from '../../lib/model-config'
+import { useShellBridge } from './shell-context'
 import './model-controls.css'
 
 const providers: Record<string, string> = {
@@ -54,6 +55,7 @@ export function Modal({
   nickname: string
 }) {
   const s = room?.seats[data.index ?? -1]
+  const bridge = useShellBridge()
   const [name, setName] = useState(
     data.type === 'model' ? (s?.kind === 'model' ? s.name : '') : nickname,
   )
@@ -63,6 +65,9 @@ export function Modal({
   const [agentVision,setAgentVision]=useState<'seat'|'omniscient'>('seat')
   const [ruleset, setRuleset] = useState<Ruleset>('standard')
   const [draftMode,setDraftMode] = useState<DraftMode>('random')
+  const [listedPublic,setListedPublic]=useState(true)
+  const [access,setAccess]=useState<'code'|'password'|'friends'>('code')
+  const [roomPassword,setRoomPassword]=useState('')
   const [code, setCode] = useState(data.initial || '')
   const [provider, setProvider] = useState(s?.provider || 'localrl')
   const [model, setModel] = useState(s?.model || defaults[s?.provider || 'localrl'])
@@ -114,7 +119,8 @@ export function Modal({
     if (busy) return
     let op: string = data.type,
       fields: ApiFields = {}
-    if (op === 'create') fields = { name, mode, size, ruleset:draftMode==='free'?'all':ruleset, draftMode, agentVision, dualCommand:mode==='team3v3'&&dualCommand }
+    if (op === 'create') fields = { name, mode, size, ruleset:draftMode==='free'?'all':ruleset, draftMode, agentVision, dualCommand:mode==='team3v3'&&dualCommand,
+      ...(bridge?{listed:listedPublic,access,password:access==='password'?roomPassword:''}:{}) }
     else if (op === 'join') fields = { name, code: code.trim().toUpperCase() }
     else if (op === 'model') {
       op = 'seat'
@@ -276,6 +282,31 @@ export function Modal({
               </fieldset>
             )}
             {data.type==='create'&&mode!=='kingdoms'&&!isCompetitive(mode)&&<IdentityComposition size={size}/>}
+            {data.type==='create'&&bridge&&(
+              <fieldset className="edition-select">
+                <legend>联机酒馆</legend>
+                <label className="check">
+                  <input type="checkbox" checked={listedPublic} onChange={e=>setListedPublic(e.target.checked)}/>
+                  公开到酒馆（实时显示空席）
+                </label>
+                <label className="field">加入方式
+                  <select aria-label="房间加入方式" value={access} onChange={e=>setAccess(e.target.value as 'code'|'password'|'friends')}>
+                    <option value="code">凭房号加入</option>
+                    <option value="password">密码房</option>
+                    {bridge.authUser&&<option value="friends">仅限好友</option>}
+                  </select>
+                  <small>{!listedPublic?'不公开时，只有拿到房号或邀请链接的人能找到这桌。':access==='friends'?'会显示在酒馆，但只有房主的好友可以入座。':'会实时显示在酒馆，其他玩家可凭空席落座。'}</small>
+                </label>
+                {access==='password'&&(
+                  <label className="field">房间密码
+                    <input type="password" autoComplete="new-password" required minLength={4} maxLength={128}
+                      value={roomPassword} onChange={e=>setRoomPassword(e.target.value)} placeholder="至少 4 个字符"/>
+                    <small>加入该房时需要输入此密码。</small>
+                  </label>
+                )}
+                {access==='friends'&&!bridge.authUser&&<p role="alert">好友房需要先登录账号。</p>}
+              </fieldset>
+            )}
             {data.type === 'model' && (
               <>
                 <label className="field">

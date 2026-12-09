@@ -73,6 +73,13 @@ func (h *roomHub) subscribe(code, uid string) (*liveRoom, *watcher, func()) {
 	}
 }
 
+func (h *roomHub) active(code string) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	room := h.rooms[code]
+	return room != nil && len(room.watchers) > 0
+}
+
 func (h *roomHub) activeUID(room *liveRoom) string {
 	h.mu.Lock()
 	defer h.mu.Unlock()

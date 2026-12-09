@@ -297,7 +297,7 @@ function Rooms({
 
   const reload = useCallback(
     () =>
-      api<{ rooms: RoomRow[] }>('lobby/rooms?mode=' + encodeURIComponent(filter)).then((v) =>
+      api<{ rooms: RoomRow[] }>('lobby/rooms?open=1&mode=' + encodeURIComponent(filter)).then((v) =>
         setList(v.rooms),
       ),
     [filter],
@@ -305,6 +305,17 @@ function Rooms({
   useEffect(() => {
     run(reload)
   }, [run, reload])
+  useEffect(() => {
+    const tick = () => {
+      if (!document.hidden) void reload().catch(() => {})
+    }
+    const id = window.setInterval(tick, 4000)
+    document.addEventListener('visibilitychange', tick)
+    return () => {
+      window.clearInterval(id)
+      document.removeEventListener('visibilitychange', tick)
+    }
+  }, [reload])
 
   const showJoin = joinOpen || !!code
   const filterOptions: [string, string][] = [
@@ -429,8 +440,8 @@ function Rooms({
       {hostOpen && (
         <section className="game-panel host-drawer">
           <div className="game-panel-head">
-            <h2>房主公开房设置</h2>
-            <span className="game-muted">将已开好的房间挂载到酒馆大厅</span>
+            <h2>房主酒馆设置</h2>
+            <span className="game-muted">新房间默认公开；可调整密码、好友限制或移出大厅</span>
           </div>
           <form
             className="host-drawer-form"
@@ -449,7 +460,7 @@ function Rooms({
           >
             <label>
               我的房号
-              <input name="code" maxLength={6} required />
+              <input name="code" maxLength={6} required defaultValue={bridge?.activeRoom?.code ?? ''} />
             </label>
             <label>
               加入条件
@@ -466,7 +477,7 @@ function Rooms({
               <input name="password" type="password" autoComplete="new-password" />
             </label>
             <label className="check">
-              <input type="checkbox" name="listed" />
+              <input type="checkbox" name="listed" defaultChecked />
               列入公开牌桌
             </label>
             <button>保存设置</button>
@@ -515,7 +526,7 @@ function Rooms({
                     ))}
                   </span>
                   <small>
-                    {r.occupied} / {r.size} 席
+                    {r.size - r.occupied} 空席 · {r.occupied} / {r.size} 席
                   </small>
                 </div>
               </div>
@@ -813,6 +824,20 @@ export default function Platform() {
       .then((v) => setMail(v[0]?.body || ''))
       .catch(() => {})
   }, [syncProfile])
+  useEffect(() => {
+    const tick = () => {
+      if (!document.hidden)
+        void api<LobbyState>('lobby/state')
+          .then(setActivity)
+          .catch(() => {})
+    }
+    const id = window.setInterval(tick, 5000)
+    document.addEventListener('visibilitychange', tick)
+    return () => {
+      window.clearInterval(id)
+      document.removeEventListener('visibilitychange', tick)
+    }
+  }, [])
   return (
     <PlatformShell
       active="platform"

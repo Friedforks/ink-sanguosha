@@ -172,10 +172,22 @@ func (s *service) command(w http.ResponseWriter, r *http.Request) {
 		}
 		defer release()
 	}
+	var createPolicy *createdRoomPolicy
+	if s.platform != nil && info.Op == "create" {
+		policy, status, message := s.platform.parseCreatePolicy(r, raw)
+		if status != 0 {
+			problem(w, status, message)
+			return
+		}
+		createPolicy = &policy
+	}
 	status, body, err := s.rules.command(r.Context(), uid, json.RawMessage(raw))
 	if err != nil {
 		problem(w, 502, "暂时无法连接牌局规则服务。")
 		return
+	}
+	if createPolicy != nil && status/100 == 2 {
+		s.platform.saveCreatedRoomPolicy(r.Context(), body, *createPolicy)
 	}
 	if fresh != "" && status/100 == 2 {
 		http.SetCookie(w, &http.Cookie{Name: "ink_player", Value: fresh, Path: "/", HttpOnly: true, Secure: r.TLS != nil || s.secureCookie, SameSite: http.SameSiteLaxMode, MaxAge: 30 * 24 * 60 * 60})
@@ -237,7 +249,7 @@ func run() error {
 	secure := os.Getenv("INK_SECURE_COOKIE") == "1"
 	s := &service{rules: rules, rooms: rooms, secureCookie: secure}
 	mux := http.NewServeMux()
-	p := &platform{db: db.db, rules: rules, ctx: lifetime, matchChanged: rooms.changed}
+	p := &platform{db: db.db, rules: rules, hub: rooms, ctx: lifetime, matchChanged: rooms.changed}
 	defer p.closeWatchReader()
 	if err := p.routes(mux); err != nil {
 		return fmt.Errorf("initialize platform: %w", err)
