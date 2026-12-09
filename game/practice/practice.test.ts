@@ -56,8 +56,8 @@ test('practice bots finish a real identity game and neural inputs omit opposing 
 
 test('observation-v3 encodes all 6 practice modes cleanly with exact tensor dimensions',()=>{
   const specs = [
-    ['identity', 5, 'standard', 9, 16],
-    ['military8', 8, 'all', 9, 16],
+    ['identity', 5, 'standard', 9, 20],
+    ['military8', 8, 'all', 9, 20],
     ['kingdoms', 6, 'standard', 10, 20],
     ['duel1v1', 2, 'standard', 9, 24],
     ['team2v2', 4, 'standard', 9, 24],

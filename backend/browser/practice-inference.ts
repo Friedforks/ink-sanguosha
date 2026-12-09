@@ -55,7 +55,7 @@ export async function neuralChoice(g:Game){
     seat_floats:floats(enc.seatFloats,[1,8,enc.seatFloatDim]),
     hand_ints:ints(enc.handInts,[1,16,4]),
     event_ints:ints(enc.eventInts,[1,48,6]),
-    opt_ints:ints(enc.optInts,[1,32,7]),
+    opt_ints:ints(enc.optInts,[1,32,8]),
     opt_floats:floats(enc.optFloats,[1,32,8]),
   }
   const output=await session.run(inputs,['logits'])

@@ -8,11 +8,11 @@ export const MAX_OPTIONS = 32;
 
 export const GLOBAL_DIM = 40;
 export const SEAT_INT_DIM = 9;
-export const SEAT_FLOAT_DIM = 16;
+export const SEAT_FLOAT_DIM = 20;
 export const COMP_SEAT_FLOAT_DIM = 24;
 export const HAND_INT_DIM = 4;
 export const EVENT_INT_DIM = 6;
-export const OPT_INT_DIM = 7;
+export const OPT_INT_DIM = 8;
 export const OPT_FLOAT_DIM = 8;
 
 export function isCompetitiveMode(mode?: string): boolean {
@@ -193,6 +193,39 @@ export function lookupKgSymbolId(name: string | undefined): number {
   if (h !== undefined) return KG_HERO_OFFSET + h - 1;
   const s = kgSkillToId.get(name);
   if (s !== undefined) return KG_SKILL_OFFSET + s - 1;
+  return 0;
+}
+
+const skillNamesByLen = [...skillNames].sort((a, b) => b.length - a.length);
+const kgSkillNamesByLen = [...kgSkillNames].sort((a, b) => b.length - a.length);
+
+export function extractPromptSkillId(prompt: string, isKg = false): number {
+  if (!prompt) return 0;
+  if (isKg) {
+    const head = prompt.split(/[ ·：:（(]/)[0];
+    if (kgSkillToId.has(head)) return lookupKgSymbolId(head);
+    const m = /发动([^\s，,。：:·（(？?！!]{2,6})/.exec(prompt);
+    if (m) {
+      for (const s of kgSkillNamesByLen) {
+        if (m[1].includes(s)) return lookupKgSymbolId(s);
+      }
+    }
+    for (const s of kgSkillNamesByLen) {
+      if (s.length >= 2 && prompt.includes(s)) return lookupKgSymbolId(s);
+    }
+    return 0;
+  }
+  const head = prompt.split(/[ ·：:（(]/)[0];
+  if (skillToId.has(head)) return lookupSymbolId(head);
+  const m = /发动([^\s，,。：:·（(？?！!]{2,6})/.exec(prompt);
+  if (m) {
+    for (const s of skillNamesByLen) {
+      if (m[1].includes(s)) return lookupSymbolId(s);
+    }
+  }
+  for (const s of skillNamesByLen) {
+    if (s.length >= 2 && prompt.includes(s)) return lookupSymbolId(s);
+  }
   return 0;
 }
 

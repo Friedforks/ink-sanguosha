@@ -25,6 +25,7 @@ import {
   classifyPrompt,
   eventStageToId,
   eventTypeToId,
+  extractPromptSkillId,
   factionToId,
   heroToId,
   isCompetitiveMode,
@@ -112,6 +113,77 @@ function isKnownIdentityEnemy(selfRole: string | undefined, targetRole: string |
   if (selfRole === '反贼') return targetRole === '主公' || targetRole === '忠臣';
   if (selfRole === '内奸') return true;
   return false;
+}
+
+const ALIGN_ATTACK_CARDS = new Set([
+  '杀', '火杀', '雷杀', '决斗', '火攻', '乐不思蜀', '兵粮寸断', '顺手牵羊', '过河拆桥', '铁索连环',
+]);
+const ALIGN_HELPFUL_SKILLS = new Set([
+  '仁德', '青囊', '结姻', '护驾', '激将', '救援', '黄天', '颂威', '暴虐',
+  '遗计', '节命', '补益', '举荐', '安恤', '直谏', '好施', '恩怨', '甘露', '明策', '授印',
+]);
+
+function computePublicAlignment(
+  events: Game['events'] | undefined,
+  players: Game['players'],
+  visRolesByAbs: readonly string[],
+  selfSeat: number,
+): { lordAlign: number[]; relAlign: number[] } {
+  const n = players.length;
+  const lordAlign = new Array<number>(n).fill(0);
+  const lord = players.findIndex((p) => p.role === '主公');
+  if (lord >= 0) lordAlign[lord] = 1.0;
+  if (events) {
+    for (let i = 0; i < events.length; i++) {
+      const ev = events[i];
+      const from = ev.from, to = ev.to;
+      if (from === undefined || to === undefined || from === to || from < 0 || from >= n || to < 0 || to >= n) continue;
+      if (ev.type === 'damage') {
+        if (to === lord) lordAlign[from] -= 0.75;
+        else if (lordAlign[to] <= -0.3) lordAlign[from] += 0.38;
+        else if (lordAlign[to] >= 0.3 && from !== lord) lordAlign[from] -= 0.3;
+      } else if (ev.type === 'heal') {
+        if (to === lord) lordAlign[from] += 0.8;
+        else if (lordAlign[to] <= -0.3) lordAlign[from] -= 0.5;
+        else if (lordAlign[to] >= 0.35) lordAlign[from] += 0.35;
+      } else if (ev.type === 'card' && ALIGN_ATTACK_CARDS.has(ev.label)) {
+        if (ev.stage && ev.stage !== 'target') continue;
+        if (to === lord) lordAlign[from] -= 0.55;
+        else if (lordAlign[to] <= -0.3) lordAlign[from] += 0.25;
+        else if (lordAlign[to] >= 0.35 && from !== lord) lordAlign[from] -= 0.2;
+      } else if (ev.type === 'skill') {
+        if (ALIGN_HELPFUL_SKILLS.has(ev.label)) {
+          if (to === lord) lordAlign[from] += 0.5;
+          else if (lordAlign[to] <= -0.3) lordAlign[from] -= 0.35;
+          else if (lordAlign[to] >= 0.35) lordAlign[from] += 0.25;
+        } else {
+          if (to === lord) lordAlign[from] -= 0.45;
+          else if (lordAlign[to] <= -0.3) lordAlign[from] += 0.22;
+        }
+      }
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    const r = visRolesByAbs[i];
+    if (r === '主公' || r === '忠臣') lordAlign[i] = 1.0;
+    else if (r === '反贼') lordAlign[i] = -1.0;
+    else if (r === '内奸') lordAlign[i] = -0.15;
+    else lordAlign[i] = Math.max(-1, Math.min(1, lordAlign[i]));
+  }
+  const myRole = players[selfSeat]?.role;
+  if (myRole === '主公' || myRole === '忠臣') lordAlign[selfSeat] = 1.0;
+  else if (myRole === '反贼') lordAlign[selfSeat] = -1.0;
+  const relAlign = new Array<number>(n).fill(0);
+  const aliveOthers = players.filter((p, idx) => idx !== selfSeat && p.alive).length;
+  for (let i = 0; i < n; i++) {
+    if (i === selfSeat) relAlign[i] = 1.0;
+    else if (myRole === '主公' || myRole === '忠臣') relAlign[i] = lordAlign[i];
+    else if (myRole === '反贼') relAlign[i] = -lordAlign[i];
+    else if (aliveOthers <= 1) relAlign[i] = -1.0;
+    else if (i === lord) relAlign[i] = players[lord].hp <= 2 ? 0.8 : -0.15;
+    else relAlign[i] = -Math.abs(lordAlign[i]) * 0.5 - 0.1;
+  }
+  return { lordAlign, relAlign };
 }
 
 function fillEquipAndJudge(g: Game, gp: Game['players'][number], si: Int16Array, iBase: number): void {
@@ -381,6 +453,7 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
       oi[iBase + 4] = relSeat(targetAbs, seat, n);
       oi[iBase + 5] = symId;
       oi[iBase + 6] = promptType;
+      oi[iBase + 7] = extractPromptSkillId(d.prompt, true);
       of[fBase + 0] = 1;
       of[fBase + 1] = CONSERVATIVE_PREFIXES.has(prefix) ? 1 : 0;
       of[fBase + 2] = cardObj && AGGRESSIVE_CARDS.has(cardObj.name) ? 1 : 0;
@@ -508,6 +581,7 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
       oi[iBase + 4] = relSeat(targetAbs, seat, n);
       oi[iBase + 5] = symId;
       oi[iBase + 6] = promptType;
+      oi[iBase + 7] = extractPromptSkillId(d.prompt, false);
       of[fBase + 0] = 1;
       of[fBase + 1] = CONSERVATIVE_PREFIXES.has(prefix) ? 1 : 0;
       of[fBase + 2] = cardObj && AGGRESSIVE_CARDS.has(cardObj.name) ? 1 : 0;
@@ -590,8 +664,19 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
       sf[fBase + 14] = res && res.source === abs ? 1 : 0;
       sf[fBase + 15] = res && res.currentTarget === abs ? 1 : 0;
     }
+    const { lordAlign, relAlign } = computePublicAlignment(g.events, g.players, visRolesByAbs, seat);
+    for (let rel = 0; rel < n; rel++) {
+      const abs = (seat + rel) % n;
+      const fBase = rel * SEAT_FLOAT_DIM;
+      const ra = relAlign[abs];
+      sf[fBase + 16] = clamp01((lordAlign[abs] + 1) * 0.5);
+      sf[fBase + 17] = clamp01((ra + 1) * 0.5);
+      sf[fBase + 18] = ra >= 0.35 ? 1 : 0;
+      sf[fBase + 19] = ra <= -0.35 ? 1 : 0;
+    }
     fillHandAndEvents(g, seat, n, false, hi, ei);
 
+    const idPromptSkillSym = extractPromptSkillId(d.prompt, false);
     for (let k = 0; k < numOpts; k++) {
       const o = rawOptions[k];
       const colon = o.id.indexOf(':');
@@ -615,14 +700,18 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
       oi[iBase + 4] = relSeat(targetAbs, seat, n);
       oi[iBase + 5] = symId;
       oi[iBase + 6] = promptType;
+      oi[iBase + 7] = idPromptSkillSym;
       of[fBase + 0] = 1;
       of[fBase + 1] = CONSERVATIVE_PREFIXES.has(prefix) ? 1 : 0;
       of[fBase + 2] = cardObj && AGGRESSIVE_CARDS.has(cardObj.name) ? 1 : 0;
       of[fBase + 3] = cardObj && DEFENSIVE_CARDS.has(cardObj.name) ? 1 : 0;
       if (targetAbs !== undefined && targetAbs >= 0 && targetAbs < n) {
         const tp = g.players[targetAbs];
-        of[fBase + 4] = isKnownIdentityAlly(selfP.role, visRolesByAbs[targetAbs], targetAbs === seat) ? 1 : 0;
-        of[fBase + 5] = isKnownIdentityEnemy(selfP.role, visRolesByAbs[targetAbs], targetAbs === seat) ? 1 : 0;
+        const knownA = isKnownIdentityAlly(selfP.role, visRolesByAbs[targetAbs], targetAbs === seat) ? 1 : 0;
+        const knownE = isKnownIdentityEnemy(selfP.role, visRolesByAbs[targetAbs], targetAbs === seat) ? 1 : 0;
+        const tra = relAlign[targetAbs];
+        of[fBase + 4] = Math.max(knownA, clamp01(Math.max(0, tra)));
+        of[fBase + 5] = Math.max(knownE, clamp01(Math.max(0, -tra)));
         of[fBase + 6] = tp.alive && tp.hp <= 1 ? 1 : 0;
       }
       of[fBase + 7] = selfP.hp < selfP.maxHp && cardObj?.name === '桃' ? 1 : 0;
