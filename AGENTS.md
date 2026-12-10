@@ -6,7 +6,7 @@
 
 | 角色 | ACE | 负责范围 | 禁止 |
 | --- | --- | --- | --- |
-| **Main Agent（主代理/调度）** | Antigravity | 任务拆解与排期、跨 ACE 派发、审批闸门、维护 `docs/agents/PROJECT_LOG.md` | 直接改代码 |
+| **Main Agent（主代理/调度）** | **Gemini**（Antigravity / Gemini CLI 环境） | 任务拆解与排期、跨 ACE 派发、审批闸门、维护 `docs/agents/PROJECT_LOG.md` | 直接改代码 |
 | **底层（Foundation）** | Claude Code + DeepSeek | `game/`（规则引擎）、`server/`（房间/模型）、`backend/`（Go 与启动器）、`worker/`、`db/`、`lib/`、`docs/backend/`、安全与 AI 对接 | `app/`、`components/` 的 UI 视觉代码 |
 | **开发（Development）** | Codex + GPT | `app/`（页面与逻辑）、`components/`、`app/game-ui/`（牌桌 UI 与样式）、视觉与动效 | `game/`、`server/`、`backend/` 的规则与服务端逻辑 |
 

@@ -22,4 +22,4 @@
 - Status: verified，待人类审查合并
 - Verification: typecheck / npm test / go test 未受影响（本分支只增文档与脚本）；agent-api-monitor 与 agent-heartbeat 实测通过
 - Decisions/removed: 确立「人肉接力 + 主代理中继 + 单一写者日志」三原则；`.agents/` 保持 gitignored
-- Follow-ups: 人类安装 Antigravity 主代理 skill 与 Codex 开发代理（见 docs/ace/README.md）
+- Follow-ups: 人类安装 Gemini 主代理 skill（Antigravity 或 Gemini CLI）与 Codex 开发代理（见 docs/ace/README.md）

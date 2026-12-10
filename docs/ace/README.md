@@ -1,13 +1,14 @@
-# ACE 安装说明（Antigravity 主代理 / Claude-DeepSeek 底层 / Codex-GPT 开发）
+# ACE 安装说明（Gemini 主代理 / Claude-DeepSeek 底层 / Codex-GPT 开发）
 
 三家工具共读仓库根部的 `AGENTS.md` 与 `docs/agentic-workflow.md`；以下是各自的入口文件安装方式。
 
-## Antigravity（Main Agent）
+## Gemini（Main Agent）
 
 - 角色：只调度与总览，不直接改代码；维护 `docs/agents/PROJECT_LOG.md`。
-- 安装：把 `docs/ace/antigravity-main.md` 的内容复制为 skill：
-  - Antigravity 的用户级 skill 目录：`~/.agents/skills/dispatch/SKILL.md`（与 Claude Code skill 同构：frontmatter + markdown 正文）。
-- 用法：在 Antigravity 会话中调用 dispatch skill 启动调度协议。
+- 安装：把 `docs/ace/gemini-main.md` 的内容复制为 skill（二选一）：
+  - Gemini CLI：`~/.gemini/skills/dispatch/SKILL.md`
+  - Antigravity：`~/.agents/skills/dispatch/SKILL.md`
+- 用法：在 Gemini 会话中调用 dispatch skill 启动调度协议。
 
 ## Claude Code + DeepSeek（底层 Foundation）
 
@@ -19,7 +20,7 @@
 
 - 角色：`app/`、`components/`、`app/game-ui/` 的页面、UI 与视觉；禁止碰 `game/`、`server/`、`backend/`。
 - 安装：把 `docs/ace/codex-developer.md` 的内容复制到 Codex 的自定义代理目录（`~/.codex/agents/`），模型在 Codex 配置里选 GPT。
-- 用法：接收主代理的 handoff 块后在 `agent/*` 分支实现，返回 10 行 handoff 块。
+- 用法：接收 Gemini 主代理的 handoff 块后在 `agent/*` 分支实现，返回 10 行 handoff 块。
 
 ## 交接（Handoff）
 

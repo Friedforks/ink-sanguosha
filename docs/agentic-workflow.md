@@ -46,7 +46,7 @@ Next 16 / React 19 / Vite 8 + vinext、Tailwind 4；Go 1.26（`net/http` + `code
 
 | ACE | 模型 | 用途 |
 | --- | --- | --- |
-| Antigravity | Gemini（平台默认） | 主代理：调度、总览、审批 |
+| **Gemini** | Gemini（Antigravity / Gemini CLI 环境运行） | 主代理：调度、总览、审批 |
 | Claude Code | `deepseek-v4-pro`（opus 槽位）/ `deepseek-flash`（haiku 槽位） | 底层：开发与评审用 opus，测试用 haiku |
 | Codex | GPT（Codex 内配置） | 开发：前端与 UI |
 
@@ -58,7 +58,7 @@ Next 16 / React 19 / Vite 8 + vinext、Tailwind 4；Go 1.26（`net/http` + `code
 
 ```mermaid
 flowchart TD
-    H["人类"] <--> MA["Main Agent（Antigravity）"]
+    H["人类"] <--> MA["Main Agent（Gemini）"]
     MA -->|"handoff 块（人类接力）"| F["底层（Claude-DeepSeek）"]
     MA -->|"handoff 块（人类接力）"| D["开发（Codex-GPT）"]
     F -->|"10 行 handoff"| MA
