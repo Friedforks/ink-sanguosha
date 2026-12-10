@@ -16,11 +16,13 @@
 - 安装：无需手动安装——项目 `.claude/agents/*.md`、`.claude/skills/dispatch/SKILL.md`、`.claude/commands/verify.md` 由 Claude Code 自动加载；重启会话后 `/agents` 可见。
 - 用法：`/dispatch <底层任务>` 或 `/dispatch status`；验证用 `/verify full|fast|go|ui`。
 
-## Codex + GPT（开发 Development）
+## Codex + GPT（开发 + 视觉设计）
 
-- 角色：`app/`、`components/`、`app/game-ui/` 的页面、UI 与视觉；禁止碰 `game/`、`server/`、`backend/`。
-- 安装：把 `docs/ace/codex-developer.md` 的内容复制到 Codex 的自定义代理目录（`~/.codex/agents/`），模型在 Codex 配置里选 GPT。
-- 用法：接收 Gemini 主代理的 handoff 块后在 `agent/*` 分支实现，返回 10 行 handoff 块。
+- **开发（ACE2）**：`app/`、`components/`、`app/game-ui/` 的页面与业务逻辑；禁止碰 `game/`、`server/`、`backend/`。
+  - 安装：把 `docs/ace/codex-developer.md` 复制到 `~/.codex/agents/developer.md`，模型在 Codex 配置里选 GPT。
+- **视觉设计（ACE5 实现面）**：视觉方案、样式、动效与三件套验证；业务逻辑交回 ACE2。
+  - 安装：把 `docs/ace/codex-visual-design.md` 复制到 `~/.codex/agents/visual-design.md`。
+- 用法：接收 Gemini 主代理的 handoff 块后在 `agent/*` 分支实现，返回 10 行 handoff 块；视觉面由 Claude 侧 `visual-review` 代理做只读评审。
 
 ## 交接（Handoff）
 

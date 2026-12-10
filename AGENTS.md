@@ -6,9 +6,14 @@
 
 | 角色 | ACE | 负责范围 | 禁止 |
 | --- | --- | --- | --- |
-| **Main Agent（主代理/调度）** | **Gemini**（Antigravity / Gemini CLI 环境） | 任务拆解与排期、跨 ACE 派发、审批闸门、维护 `docs/agents/PROJECT_LOG.md` | 直接改代码 |
-| **底层（Foundation）** | Claude Code + DeepSeek | `game/`（规则引擎）、`server/`（房间/模型）、`backend/`（Go 与启动器）、`worker/`、`db/`、`lib/`、`docs/backend/`、安全与 AI 对接 | `app/`、`components/` 的 UI 视觉代码 |
-| **开发（Development）** | Codex + GPT | `app/`（页面与逻辑）、`components/`、`app/game-ui/`（牌桌 UI 与样式）、视觉与动效 | `game/`、`server/`、`backend/` 的规则与服务端逻辑 |
+| **Main Agent** | **Gemini**（Antigravity / Gemini CLI 环境） | 任务拆解与排期、跨 ACE 派发、审批闸门、维护 `docs/agents/PROJECT_LOG.md` | 直接改代码 |
+| **ACE1 Documentation** | Claude Code（`documentation` 代理，opus） | 全部文档（docs/、README、AGENTS 系列） | 任何代码 |
+| **ACE2 Development** | 底层：Claude Code（`foundation-developer`，opus）；前端：Codex + GPT（`developer`） | 底层 `game/`、`server/`、`backend/`、`worker/`、`db/`、`lib/`、安全与 AI 对接；前端 `app/`、`components/` 页面与逻辑 | 互相越界；UI 视觉大改交给 ACE5 |
+| **ACE3 Code Review** | Claude Code（`code-review`，opus，只读） | 评审任意 `agent/*` 分支 diff（底层与前端） | 修改文件 |
+| **ACE4 Tester** | Claude Code（`tester`，haiku） | 验证矩阵执行、测试与夹具（含 `tests/browser/`） | 修改产品代码 |
+| **ACE5 Visual Design** | 实现：Codex + GPT（`visual-design`）；评审：Claude Code（`visual-review`，opus，只读） | `app/` 视觉方案、样式、动效与三件套验证 | 业务逻辑（归 ACE2）；硬编码色值 |
+| **ACE Monitor** | Claude Code（`monitor`，haiku，只读） | API 余额、服务器心跳、在途任务、子代理日志新鲜度的定期报告 | 修改文件 |
+| **ACE Maintenance** | Claude Code（`maintenance`，haiku，只读） | 部署服务器诊断与恢复建议；心跳脚本 `scripts/agent-heartbeat.ps1` | 自动重启服务；读取启动脚本 |
 
 跨范围的任务（如协议字段两头都动）由主代理拆成两段，各自在自己的范围内提交。
 

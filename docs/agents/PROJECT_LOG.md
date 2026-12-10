@@ -22,4 +22,12 @@
 - Status: verified，待人类审查合并
 - Verification: typecheck / npm test / go test 未受影响（本分支只增文档与脚本）；agent-api-monitor 与 agent-heartbeat 实测通过
 - Decisions/removed: 确立「人肉接力 + 主代理中继 + 单一写者日志」三原则；`.agents/` 保持 gitignored
-- Follow-ups: 人类安装 Gemini 主代理 skill（Antigravity 或 Gemini CLI）与 Codex 开发代理（见 docs/ace/README.md）
+- Follow-ups: 人类安装 Gemini 主代理 skill（Antigravity 或 Gemini CLI）、Codex 开发代理与 Codex 视觉设计代理（见 docs/ace/README.md）
+
+## 2026-12-10 · chore/agentic-workflow · 无 issue
+- Feature: 按源文档 Design 1 + Online & Maintenance 补齐完整 ACE roster（8 角色）
+- Pipeline: documentation / visual-review / monitor / maintenance 代理 + Codex visual-design 提示词
+- Status: verified，待人类审查合并
+- Verification: 文档与代理定义一致性自查；未改产品代码
+- Decisions/removed: ACE3/ACE4 扩展为覆盖前端 diff；视觉设计 = Codex 实现 + Claude 只读评审
+- Follow-ups: 无

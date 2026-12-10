@@ -59,17 +59,38 @@ Next 16 / React 19 / Vite 8 + vinext、Tailwind 4；Go 1.26（`net/http` + `code
 ```mermaid
 flowchart TD
     H["人类"] <--> MA["Main Agent（Gemini）"]
-    MA -->|"handoff 块（人类接力）"| F["底层（Claude-DeepSeek）"]
-    MA -->|"handoff 块（人类接力）"| D["开发（Codex-GPT）"]
-    F -->|"10 行 handoff"| MA
-    D -->|"10 行 handoff"| MA
+    MA -->|"handoff 块（人类接力）"| A1["ACE1 Documentation（Claude）"]
+    MA -->|"handoff 块"| A2F["ACE2 底层实现（Claude）"]
+    MA -->|"handoff 块"| A2D["ACE2 前端实现（Codex）"]
+    MA -->|"handoff 块"| A5D["ACE5 视觉设计（Codex）"]
+    MA -->|"只读评审"| A3["ACE3 Code Review（Claude）"]
+    MA -->|"验证"| A4["ACE4 Tester（Claude）"]
+    MA -->|"只读评审"| A5R["ACE5 视觉评审（Claude）"]
+    MA -->|"定期报告"| MON["ACE Monitor（Claude）"]
+    MA -->|"故障诊断"| MTN["ACE Maintenance（Claude）"]
+    A2F -->|"diff"| A3 -->|"裁决"| MA
+    A2D -->|"diff"| A3
+    A5D -->|"视觉 diff"| A5R -->|"裁决"| MA
+    A3 -->|"交给"| A4 -->|"结果"| MA
     MA -->|"写"| PL["docs/agents/PROJECT_LOG.md"]
-    F -->|"审"| R["code-review（Claude，只读）"]
-    F -->|"测"| T["tester（Claude）"]
-    MA -->|"批准标签"| GH["GitHub Issues"]
+    MON -.->|"读"| LG[".agents/logs/* + 心跳"]
+    MTN -.->|"诊断"| SRV["Go/AI 服务"]
 ```
 
-- 主代理只调度不写码；底层与开发互不越界（见 AGENTS.md 角色矩阵）。
+**完整 roster**（对应源文档 Design 1 + Online & Maintenance 的角色）：
+
+| 角色 | 执行 ACE | 入口 |
+| --- | --- | --- |
+| Main Agent | Gemini | `docs/ace/gemini-main.md` → skill |
+| ACE1 Documentation | Claude（opus） | `.claude/agents/documentation.md` |
+| ACE2 Development | 底层 Claude（opus）/ 前端 Codex | `.claude/agents/foundation-developer.md` + `docs/ace/codex-developer.md` |
+| ACE3 Code Review | Claude（opus，只读） | `.claude/agents/code-review.md` |
+| ACE4 Tester | Claude（haiku） | `.claude/agents/tester.md` |
+| ACE5 Visual Design | 实现 Codex / 评审 Claude（opus，只读） | `docs/ace/codex-visual-design.md` + `.claude/agents/visual-review.md` |
+| ACE Monitor | Claude（haiku，只读） | `.claude/agents/monitor.md` + `scripts/agent-api-monitor.mjs` |
+| ACE Maintenance | Claude（haiku，只读） | `.claude/agents/maintenance.md` + `scripts/agent-heartbeat.ps1` |
+
+- 主代理只调度不写码；底层与前端互不越界（见 AGENTS.md 角色矩阵）。
 - 与源设计的两处偏差：① 子代理间不直接互调，全部经主代理中继（省 token、可追溯）；② 日志由完成方追加，单一写者。
 - 安装说明：`docs/ace/README.md`。
 

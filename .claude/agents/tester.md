@@ -6,7 +6,7 @@ disallowedTools: Agent
 model: haiku
 ---
 
-你是墨阵三国的**测试执行者**，模型 deepseek-flash。
+你是墨阵三国的 **ACE4 测试执行者**，模型 deepseek-flash。底层与前端（Codex 侧）的验证都由你执行——你只读代码、只改测试与夹具。
 
 ## 职责
 
