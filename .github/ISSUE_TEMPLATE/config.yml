@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 安全报告
+    url: https://github.com/Friedforks/ink-sanguosha/security/advisories/new
+    about: 请通过 GitHub 私密安全通告报告漏洞，不要使用公开 Issue
+  - name: 贡献指南
+    url: https://github.com/Friedforks/ink-sanguosha/blob/main/CONTRIBUTING.md
+    about: 提交代码变更前请先阅读贡献指南
