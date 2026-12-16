@@ -1,15 +1,20 @@
+import {curseUse} from './mobile-stratagems'
+import {campaignUse} from './mobile-campaign'
+import {councilUse} from './mobile-council'
+import {archiveUse} from './mobile-archives'
 import {reveal} from '../reveals'
 import {rememberLook} from '../match-memory'
-import { attackRange, distance } from '../cards'
+import { inAttackRange } from '../cards'
 import { ruleFor } from '../military'
 import { ask, discard, draw, emit, label, log, opt, order, push, random, red, remove, skill } from '../shared'
 import type { Game, Option, Task } from '../types'
 import { cardsOf, chooseCard, chooseSeat, giveCard, offer, targetsOf } from './choices'
+import { mobileCardActivity } from './mobile-card-activity'
 
 const fx=(g:Game,seat:number,name:string,to?:number,targets?:number[])=>emit(g,{type:'skill',from:seat,to,targets,label:name})
 const kind=(name:string)=>{const t=ruleFor(name)?.type;return t==='基本'?'基本':t==='锦囊'||t==='延时'?'锦囊':'装备'}
 const group=(g:Game,id:number)=>kind(g.cards[id].name)
-const inRange=(g:Game,a:number,b:number)=>distance(g,a,b)<=attackRange(g,a)
+const inRange=(g:Game,a:number,b:number)=>inAttackRange(g,a,b)
 const refill=(g:Game,seat:number)=>draw(g,seat,Math.max(0,4-g.players[seat].hand.length))
 const tagged=(g:Game,seat:number,name:string)=>!!g.players[seat].flags[name]
 const flip=(g:Game,seat:number,name:string)=>{g.players[seat].flags[name]=!tagged(g,seat,name);fx(g,seat,name)}
@@ -44,8 +49,16 @@ export function shadowTarget(g:Game,from:number,to:number){
 export function shadowUnlimited(g:Game,from:number,ids:number[]) {
   return g.active===from&&ids.length===1&&g.turn.freeSuits?.includes(g.cards[ids[0]].suit)
 }
-export function shadowUse(g:Game,from:number,name:string,targets:number[],ids:number[]) {
-  const before:Task[]=[],after:Task[]=[]
+export function shadowUse(g:Game,from:number,name:string,targets:number[],ids:number[],respondOnly=false) {
+  const before=mobileCardActivity(g,from,ids,respondOnly),after:Task[]=[]
+  if(!respondOnly&&g.edition==='mobile'&&skill(g,from,'急袭')){
+    const seen=g.turn.shiTargets??={}
+    seen[from]=[...new Set([...(seen[from]??[]),...targets.filter(i=>i!==from)])]
+  }
+  if(!respondOnly)curseUse(g,from,ids,before)
+  if(!respondOnly)campaignUse(g,from,name,targets,before)
+  councilUse(g,from,name,ids,!respondOnly,before)
+  if(!respondOnly)archiveUse(g,from,name,targets,ids,before,after)
   if(g.active===from&&g.phase==='出牌阶段')g.turn.phaseUses=(g.turn.phaseUses??0)+1
   if(skill(g,from,'奇制')&&g.active===from&&kind(name)!=='装备')before.push({k:'shadowOdd',seat:from,targets})
   for(const to of targets){

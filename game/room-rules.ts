@@ -18,13 +18,16 @@ export const competitiveSummary = {
   team3v3:'二、五席为两队主帅，各率两名前锋。击败敌方主帅获胜。',
 }
 
-/** Saved identity games predate the deck selector. Their physical card catalog is immutable. */
+/** Saved identity games predate the deck selector. 精械 changes a name, never the card's position, suit or rank. */
 export function savedGameMode(game:{mode?:TableMode;cards:readonly Card[]}):TableMode {
   if(game.mode && game.mode!=='identity') return game.mode
   const standardCount=108
   const military=game.cards.length>=standardCount+militaryDeck.length && militaryDeck.every((expected,i)=>{
     const card=game.cards[standardCount+i]
-    return card?.name===expected.name && card.suit===expected.suit && card.rank===expected.rank
+    if(!card||card.suit!==expected.suit||card.rank!==expected.rank)return false
+    return card.name===expected.name||
+      (expected.name==='藤甲'&&card.name==='桐油百韧甲')||
+      (expected.name==='白银狮子'&&card.name==='照月狮子盔')
   })
   return military?'identity':'standard'
 }

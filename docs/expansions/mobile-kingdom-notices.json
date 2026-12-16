@@ -1,0 +1,68 @@
+{
+  "reviewDateToronto": "2026-12-12",
+  "standard": {
+    "published": "2025-09-19",
+    "source": "https://www.sanguosha.cn/pc/news-detail-2152.html",
+    "names": {
+      "魏": ["曹操", "司马懿", "夏侯惇", "甄姬", "张辽", "郭嘉", "许褚", "曹仁", "夏侯渊", "乐进", "典韦", "荀彧", "徐晃", "曹丕", "张郃"],
+      "蜀": ["刘备", "关羽", "张飞", "黄月英", "诸葛亮", "马超", "魏延", "黄忠", "甘夫人", "庞统", "卧龙诸葛", "祝融", "孟获", "刘禅", "赵云"],
+      "吴": ["孙权", "甘宁", "孙尚香", "吕蒙", "小乔", "周泰", "太史慈", "丁奉", "孙坚", "鲁肃", "陆逊", "大乔", "张昭张纮", "黄盖", "周瑜"],
+      "群": ["张角", "吕布", "貂蝉", "华佗", "孔融", "纪灵", "庞德", "颜良文丑", "袁绍", "潘凤", "田丰", "贾诩", "马腾", "邹氏", "蔡文姬"]
+    }
+  },
+  "notices": [
+    {
+      "published": "2025-09-19",
+      "source": "https://www.sanguosha.cn/pc/news-detail-2152.html",
+      "updates": [
+        {"id": 17, "name": "夏侯惇", "skills": ["刚烈"], "hp": 2.5, "scope": "除旧国战以外", "change": "公告明确将单将体力从 2 调整为 2.5。"},
+        {"id": 19, "name": "许褚", "skills": ["裸衣"], "scope": "移动版国战标准场", "change": "图鉴仍沿用少摸一张的旧版。标准场按公告新版，在摸牌阶段结束时可弃一张牌，使本回合使用杀或决斗对目标造成的伤害增加一点。"},
+        {"id": 43, "name": "曹丕", "skills": ["放逐"], "conflict": true, "change": "公告调整放逐，图鉴国战栏只列行殇。"},
+        {"id": 2, "name": "关羽", "skills": ["武圣"], "scope": "移动版国战标准场", "change": "图鉴旧版仅有红牌转杀。标准场按公告新版，保留红牌转普通杀，另使使用方块杀时不受距离限制。"},
+        {"id": 26, "name": "黄忠", "skills": ["烈弓"], "conflict": true, "change": "新增乘势伤害加成。"},
+        {"id": 314, "name": "甘夫人", "skills": ["淑慎"], "conflict": true, "change": "调整目标阵营并增加一次失去多张牌的触发条件。"},
+        {"id": 7, "name": "黄月英", "skills": ["集智"], "scope": "移动版国战标准场", "change": "图鉴保留旧版的锦囊类别限制。标准场按公告新版，所有直接使用的实体锦囊均可触发集智，包括延时锦囊。转化牌和虚拟牌除外。"},
+        {"id": 317, "name": "纪灵", "skills": ["双刃"], "conflict": true, "change": "未赢拼点时改为限制对其他人用牌。"},
+        {"id": 318, "name": "田丰", "skills": ["随势"], "conflict": true, "change": "友方死亡时增加弃掉全部手牌的选择。"},
+        {"id": 88, "name": "潘凤", "skills": ["狂斧"], "conflict": true, "change": "增加获得牌的选择并调整可选区域。"},
+        {"id": 82, "name": "乐进", "skills": ["骁果"], "scope": "所有国战模式", "change": "对方弃装备时乐进摸牌，与现行图鉴一致。"}
+      ]
+    },
+    {
+      "published": "2026-07-03",
+      "source": "https://www.sanguosha.cn/pc/news-detail-2342.html",
+      "updates": [
+        {"id": 9, "name": "甘宁", "skills": ["奋威"], "conflict": true, "change": "新增首次明置时的同势力标记。"},
+        {"id": 28, "name": "夏侯渊", "skills": ["神速"], "conflict": true, "change": "跳过出牌阶段时不再要求弃装备。"},
+        {"id": 34, "name": "典韦", "skills": ["强袭"], "conflict": true, "change": "自身代价从失去体力改为对自己造成伤害。"},
+        {"id": 87, "name": "丁奉", "skills": ["奋迅"], "conflict": true, "change": "改至出牌阶段开始，无弃牌代价。"}
+      ]
+    },
+    {
+      "published": "2026-08-28",
+      "source": "https://www.sanguosha.cn/pc/news-detail-2368.html",
+      "updates": [
+        {"id": 52, "name": "姜维", "skills": ["天覆"], "hp": 2, "conflict": true, "change": "公告列出主将阵法技，图鉴国战栏仅列挑衅。"},
+        {"id": 325, "name": "蒋钦", "skills": ["鸟翔"], "hp": 2, "conflict": true, "change": "调整红色杀及围攻时的响应条件。"},
+        {"id": 324, "name": "张任", "skills": ["穿心", "锋矢"], "hp": 2, "conflict": true, "change": "重制伤害后和围攻时的两项技能。"}
+      ]
+    },
+    {
+      "published": "2026-12-03",
+      "source": "https://www.sanguosha.cn/pc/news-detail-2446.html",
+      "updates": [
+        {"id": 321, "name": "臧霸", "skills": ["横江"], "hp": 2, "conflict": true, "change": "改为属性伤害后解除连环时发动。"},
+        {"id": 322, "name": "糜夫人", "skills": ["存嗣"], "hp": 1.5, "conflict": true, "change": "调整摸牌顺序及勇决的发动条件。"}
+      ]
+    }
+  ],
+  "unlinked": [
+    {"name": "魏延", "skills": ["狂骨"], "source": "https://www.sanguosha.cn/pc/news-detail-2152.html"},
+    {"name": "陆逊", "skills": ["谦逊", "度势"], "source": "https://www.sanguosha.cn/pc/news-detail-2152.html"},
+    {"name": "公孙瓒", "skills": ["义从", "衡轭"], "hp": 2, "source": "https://www.sanguosha.cn/pc/news-detail-2368.html"},
+    {"name": "曹洪", "skills": ["鹤翼"], "hp": 2, "source": "https://www.sanguosha.cn/pc/news-detail-2368.html"},
+    {"name": "吴国太", "skills": ["补益", "甘露"], "hp": 1.5, "source": "https://www.sanguosha.cn/pc/news-detail-2424.html"},
+    {"name": "卞夫人", "skills": ["挽危", "约俭"], "hp": 1.5, "source": "https://www.sanguosha.cn/pc/news-detail-2446.html"},
+    {"name": "法正", "skills": ["眩惑", "恩怨"], "source": "https://www.sanguosha.cn/pc/news-detail-2446.html"}
+  ]
+}

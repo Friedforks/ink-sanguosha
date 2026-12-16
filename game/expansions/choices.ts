@@ -1,3 +1,4 @@
+import {jileiLocked} from './mobile-council'
 import {moveToHand, ask, discard, label, opt, order, push, remove } from '../shared'
 import type { Game, Task } from '../types'
 
@@ -22,7 +23,7 @@ export function offer(g: Game, seat: number, name: string, next: Task[], pass: T
 export function giveCard(g: Game, id: number, to:number) { moveToHand(g,to,id) }
 export function discardChosen(g:Game,t:Task) {
   const {seat,name}=t
-  const options=(t.handOnly?g.players[seat].hand:cardsOf(g,seat)) as number[]
+  const options=(t.handOnly?g.players[seat].hand:cardsOf(g,seat)).filter(id=>!jileiLocked(g,seat,id))
   if(!options.length||!t.n)return
   if(options.length<=t.n){for(const id of options.slice())discard(g,id);return}
   if(t.batchRest?.length&&options.includes(t.batchRest[0])){

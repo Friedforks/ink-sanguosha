@@ -1,0 +1,17 @@
+*
+!Dockerfile
+!serve
+!serve/server.py
+!serve/online_learner.py
+!py
+!py/model.py
+!checkpoints
+!checkpoints/ink_policy*.onnx
+!checkpoints/vocab.json
+!checkpoints/vocab_maps.json
+!checkpoints/vocab_kingdoms.json
+!checkpoints/vocab_maps_kingdoms.json
+!checkpoints/vocab_competitive.json
+!checkpoints/vocab_maps_competitive.json
+!checkpoints/vocab_team3v3.json
+!checkpoints/vocab_maps_team3v3.json

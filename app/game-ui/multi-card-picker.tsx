@@ -7,7 +7,17 @@ type Candidate = MultiCards['cards'][number]
 const suit = (card: Candidate) => card.effectiveSuit ?? card.suit
 function fits(meta: MultiCards, cards: Candidate[]) {
   if (cards.length > meta.max) return false
+  if (meta.rankLimit !== undefined) {
+    const left = meta.rankLimit - cards.reduce((n, c) => n + c.rank, 0)
+    if (left < 0) return false
+    if (meta.exactRank) {
+      let sums = 1
+      for (const c of meta.cards) if (!cards.includes(c)) sums |= sums << c.rank
+      if (!(sums & (1 << left))) return false
+    }
+  }
   const suits = new Set(cards.map(suit))
+  if (meta.suitRule === 'sameColor' && new Set(cards.map(c => c.group)).size > 1) return false
   if (meta.suitRule === 'same' && suits.size > 1) return false
   if (meta.suitRule === 'different' && suits.size !== cards.length) return false
   if (meta.equalGroups) {
@@ -20,6 +30,7 @@ function fits(meta: MultiCards, cards: Candidate[]) {
 }
 function complete(meta: MultiCards, cards: Candidate[]) {
   if (cards.length < meta.min || !fits(meta, cards)) return false
+  if (meta.exactRank && cards.reduce((n, c) => n + c.rank, 0) !== meta.rankLimit) return false
   if (!meta.equalGroups) return true
   const [a, b] = meta.equalGroups
   return (
@@ -163,6 +174,7 @@ export function BatchProgress({ batch, hint }: { batch: CardBatch; hint?:string 
     n: selected.filter((c) => c.group === group).length,
   }))
   const subject = meta.label
+  const selectedRank = selected.reduce((n, card) => n + card.rank, 0)
   const keepPrevious = meta.min === 0 && count === 0
   const completeTip = batch.expired
     ? '本次选择已超时'
@@ -178,20 +190,24 @@ export function BatchProgress({ batch, hint }: { batch: CardBatch; hint?:string 
             ? '可沿用此前选择，也可继续选牌'
             : ready
               ? '可以' + subject
-              : '两区数量须相等'
+              : meta.exactRank ? '点数之和须为 ' + meta.rankLimit : '两区数量须相等'
   return (
     <div className="batch-progress" data-card-batch>
       <div role="status" aria-live="polite">
         <strong>
           {subject}
           <span>
-            已选 {count} / {meta.max}
+            {meta.rankLimit === undefined
+              ? '已选 ' + count + ' / ' + meta.max
+              : '共 ' + selectedRank + ' / ' + meta.rankLimit + ' 点'}
           </span>
         </strong>
         <p>
           {!fixed && meta.min + '–' + meta.max + ' 张 · '}
           {completeTip}
-          {meta.suitRule === 'same'
+          {meta.suitRule === 'sameColor'
+            ? ' · 同颜色'
+            : meta.suitRule === 'same'
             ? ' · 同花色'
             : meta.suitRule === 'different'
               ? ' · 不同花色'
@@ -212,7 +228,7 @@ export function BatchProgress({ batch, hint }: { batch: CardBatch; hint?:string 
         )}
         {batch.cancel && (
           <button type="button" disabled={locked} onClick={batch.cancel}>
-            取消操作
+            {meta.cancelId==='fire' ? '承受 2 点火焰伤害' : meta.label.startsWith('称象') ? '全部放弃' : meta.label.startsWith('屯储') ? '不储粮' : '取消操作'}
           </button>
         )}
         {!fixed && (

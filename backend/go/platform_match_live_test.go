@@ -213,7 +213,7 @@ func TestMatchBotFillTimeoutAndReclaim(t *testing.T) {
 	state, _ = p.matchState(ctx, users[0], now)
 	code := state.Room
 	var bots, players, rev int
-	if err := p.db.QueryRow("SELECT count(*) FROM rooms,json_each(payload,'$.seats') WHERE code=? AND json_extract(value,'$.ai.provider')='matchbot'", code).Scan(&bots); err != nil || bots != 2 {
+	if err := p.db.QueryRow("SELECT count(*) FROM rooms,json_each(payload,'$.seats') WHERE code=? AND json_extract(value,'$.ai.provider')='ink-v16' AND json_extract(value,'$.ai.cipher')=''", code).Scan(&bots); err != nil || bots != 2 {
 		t.Fatal(bots, err)
 	}
 	if err := p.db.QueryRow("SELECT count(*) FROM platform_tickets WHERE match_id=?", state.ID).Scan(&players); err != nil || players != 3 {

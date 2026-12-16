@@ -1,3 +1,4 @@
+import { inverseProvider, supportsInverse } from '../../lib/inverse-model'
 import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { TableDecision } from './table-decision'
 const BottomCommandDeck=lazy(() => import('../../components/battle/BottomCommandDeck').then(m=>({default:m.BottomCommandDeck})))
@@ -34,7 +35,7 @@ function TableHeading({ room, copy, children }: { room: Room; copy: () => void; 
       <div className="page-title">
         <div className="eyebrow">
           <span />
-          {tableModes[room.mode??'identity']} · {room.size} 人 · {modeDeckSize(room.mode??'identity')} 张牌 · {room.mode==='kingdoms'?'同势力双将':rulesetName(room.ruleset)+' · '+(room.draftMode==='free'?'自由选将':'标准抽选')}
+          {tableModes[room.mode??'identity']} · {room.edition==='mobile'?'移动版':'经典版'} · {room.size} 人 · {modeDeckSize(room.mode??'identity')} 张牌 · {room.mode==='kingdoms'?'同势力双将':room.mode==='team3v3'&&room.edition==='mobile'&&room.ruleset==='all'?'全部武将含国战明将 · 16 将轮选':(room.edition==='mobile'&&room.ruleset==='fame2015'?'一将成名2015':rulesetName(room.ruleset))+' · '+(room.draftMode==='free'?'自由选将':'标准抽选')}
         </div>
         <h1>{room.phase === 'lobby' ? '房间准备' : '对弈牌桌'}</h1>
         <div className="table-identity">{isCompetitive(room.mode)?<strong>{competitiveSummary[room.mode]}</strong>:room.mode==='kingdoms'?<strong>魏、蜀、吴、群与野心家</strong>:<IdentityComposition size={room.size} counts={room.roleCounts}/> }</div>
@@ -51,24 +52,15 @@ function TableHeading({ room, copy, children }: { room: Room; copy: () => void; 
 export function Lobby({ room, run, open, busy, copy }: TableProps) {
   const filled = room.seats.filter((s) => s.kind !== 'empty').length
   const human = room.seats.some((s) => s.mine && s.kind === 'human')
-  const needsBudget = (s: Room['seats'][number]) => s.kind === 'model' && s.limit !== undefined && (s.calls ?? 0) >= s.limit
+  const needsBudget = (s: Room['seats'][number]) => s.kind === 'model' && s.provider !== inverseProvider && s.limit !== undefined && (s.calls ?? 0) >= s.limit
   const pendingModels = room.seats.filter(s=>s.needsKey || needsBudget(s))
+  const canInverse = supportsInverse(room)
   const emptyCount = room.size - filled
   async function quickFillLocalAI() {
     const firstEmpty = room.seats.find((s) => s.kind === 'empty')
     if (!firstEmpty) return
-    const ok = await run('seat', {
-      index: firstEmpty.index,
-      kind: 'model',
-      name: '墨阵AI',
-      provider: 'localrl',
-      model: 'ink-rl-v2',
-      keepForRematch: true,
-      effort: 'none',
-      endpoint: 'http://127.0.0.1:8788/decide',
-      key: 'local-rl',
-      limit: 2000,
-    })
+    const index = firstEmpty.index
+    const ok = await run('seat', { index, kind: 'model', provider: inverseProvider })
     if (ok && emptyCount > 1) {
       await run('fillModels', { index: firstEmpty.index })
     }
@@ -99,16 +91,16 @@ export function Lobby({ room, run, open, busy, copy }: TableProps) {
         </span>
         {room.host ? (
           <>
-            {!room.dualCommand && emptyCount > 0 && (
+            {canInverse && emptyCount > 0 && (
               <button
                 type="button"
                 className="btn paper"
                 disabled={busy}
                 onClick={() => void quickFillLocalAI()}
-                title="自动用本地三模式自研 ONNX 模型补满剩余空席"
+                title="用墨阵 V16 Inverse 补满空席，无需 API Key"
               >
                 <Icon name="chip" size={16} />
-                一键补满自研 AI
+                一键补满墨阵 V16
               </button>
             )}
             <button
@@ -172,6 +164,12 @@ export function Lobby({ room, run, open, busy, copy }: TableProps) {
                       入座
                     </button>
                   )}
+                  {canInverse && (
+                    <button disabled={busy}
+                      onClick={() => run('seat', { index: s.index, kind: 'model', provider: inverseProvider })}>
+                      墨阵 V16
+                    </button>
+                  )}
                   {!room.dualCommand && <button
                     disabled={busy}
                     onClick={() => open({ type: 'model', index: s.index })}
@@ -181,7 +179,7 @@ export function Lobby({ room, run, open, busy, copy }: TableProps) {
                 </>
               ) : s.mine ? (
                 <>
-                  {s.kind === 'model' && (
+                  {s.kind === 'model' && s.provider !== inverseProvider && (
                     <button
                       onClick={() => open({ type: 'model', index: s.index })}
                     >
@@ -212,7 +210,7 @@ export function Lobby({ room, run, open, busy, copy }: TableProps) {
                   <Icon name="copy" size={14} />
                   填充其余 {room.size - filled} 个空席
                 </button>
-                <small>沿用此模型，每席上限 {s.limit} 次</small>
+                <small>{s.provider === inverseProvider ? '每席独立判断，无需 API Key' : '沿用此模型，每席上限 ' + s.limit + ' 次'}</small>
               </div>
             )}
           </article>
@@ -256,7 +254,8 @@ export function Battle({
   }
   const allyIndex=my&&room.mode==='team2v2'?3-my.index:undefined
   const ally=allyIndex!=null&&g.competition?{...g.competition.rosters[allyIndex],name:g.players[allyIndex].name}:undefined
-  const heroPick=mine&&decision?.options[0]?.id.startsWith('hero:')
+  const heroPick=mine&&decision&&(decision.options[0]?.id.startsWith('hero:')||
+    room.mode==='team3v3'&&decision.options[0]?.id.startsWith('pick-general:')&&decision.options.every(o=>o.heroId))
   const targetOptions: Record<number, string> = {}
   if (mine && decision && !batch) {
     for (const option of decision.options) {

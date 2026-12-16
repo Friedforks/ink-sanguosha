@@ -1,4 +1,5 @@
-import { attackRange, distance, playable, canSlash } from '../cards'
+import {weizhong} from './mobile-campaign'
+import { inAttackRange, distance, playable, canSlash } from '../cards'
 import { phaseDrawCount } from './mountain-gods'
 import { assaultSlash, handleFameWarriors, isFameWarrior, wineForbidden } from './limit-fame-warriors'
 import { handleLimitFameSupport, setFameFace } from './limit-fame-support'
@@ -7,7 +8,7 @@ import { ruleFor } from '../military'
 import { reveal } from '../reveals'
 import { targetResult } from '../resolution'
 import { rememberLook } from '../match-memory'
-import { ask, discard, draw, effectiveSuit, emit, label, log, moveToHand, opt, order, push, red, remove, skill, takeTop } from '../shared'
+import { ask, discard, draw, effectiveSuit, emit, label, log, moveToHand, opt, order, push, random, red, remove, skill, skillSourceId, takeTop } from '../shared'
 import type { Game, Option, Task } from '../types'
 
 const possession=(g:Game,s:number)=>[...g.players[s].hand,...g.players[s].equip]
@@ -41,6 +42,8 @@ export function identityResponse(g:Game,t:Task):Option[] {
 export function identityLimitBonus(g:Game,seat:number) {
   if(g.mode==='kingdoms')return 0
   return (skill(g,seat,'宗室')?factions(g):0)+(skill(g,seat,'权计')?(g.players[seat].flags.mobilePower?.length??0):0)
+    +(skill(g,seat,'巨贾')?g.players[seat].maxHp:0)
+    +(skill(g,seat,'辟撰')?(g.players[seat].flags.mobileBooks?.length??0):0)
 }
 export function identityDiscarded(g:Game,id:number,source?:number) {
   if(g.mode==='kingdoms')return
@@ -55,7 +58,7 @@ export function identityEquipLoss(g:Game,seat:number) {
 export function fameStart(g:Game,seat:number) {
   const p=g.players[seat]
   if(p.flags.mobileScepter?.length){const ids=p.flags.mobileScepter.splice(0);for(const id of ids)moveToHand(g,seat,id)}
-  if(skill(g,seat,'自立')&&!p.flags.mobileAwake&&p.flags.mobilePower?.length>=3)push(g,{k:'fameAwake',seat})
+  if(skill(g,seat,'自立')&&!p.flags.mobileAwake&&(p.flags.huishiReady==='自立'||p.flags.mobilePower?.length>=3))push(g,{k:'fameAwake',seat})
   if(skill(g,seat,'秘计')&&p.hp<p.maxHp)push(g,{k:'fameSecret',seat})
   if(skill(g,seat,'当先'))push(g,{k:'fameExtra',seat})
 }
@@ -79,6 +82,10 @@ function intercepted(g:Game,t:Task):boolean {
   const p=g.players[seat],v=g.players[to]
   switch(t.k){
     case 'turnPreparation':
+      if(p.hand.length>p.hp && skill(g,seat,'宗室') && skillSourceId(g,seat,'宗室')==='mobile:identity:372'){
+        g.turn.jieZongshiUnlimited=true
+        announce(g,seat,'宗室')
+      }
       if(p.hero==='界曹植'&&!p.flags.jieChengzhang&&skill(g,seat,'成章'))steps.push({k:'jieAwaken',seat})
       break
     case 'endPhase':
@@ -100,6 +107,7 @@ function intercepted(g:Game,t:Task):boolean {
         ask(g,seat,'是否以眩惑替代摸牌？',options,{skill:'眩惑'});return true
       }
       for(const [name,kind] of [['父魂','fameSouls'],['将驰','fameRider'],['自守','fameGuard']])if(skill(g,seat,name)){
+        if(name==='父魂'&&skillSourceId(g,seat,name)==='mobile:identity:137')continue
         g.phase='摸牌阶段';offer(g,seat,name,{k:kind,seat},{...t,fameChecked:t.k});return true
       }
       break
@@ -123,6 +131,8 @@ function intercepted(g:Game,t:Task):boolean {
       }
       if(from!=null&&t.name==='杀'&&t.physicals?.length&&t.physicals.every((id:number)=>red(g,id,from))&&skill(g,to,'耀武'))
         steps.push({k:'fameMight',seat:to,from})
+      else if(t.name==='杀'&&v.hero==='界华雄'&&skill(g,to,'耀武'))
+        steps.push({k:'skillEvent',seat:to,name:'耀武'},{k:'draw',seat:to,n:1})
       break
     case 'afterDamage':
       if(g.turn.mobileFires?.[t.playId])g.turn.mobileFires[t.playId].hit=true
@@ -198,7 +208,8 @@ function intercepted(g:Game,t:Task):boolean {
     case 'forestBurial':
       if(g.players[t.to].hero==='步练师'&&!g.players[t.to].flags.silenced)
         steps.push({k:'fameMemory',seat:t.to,killer:from})
-      for(const zone of ['mobilePower','mobileScepter','mobileArmy','mobileBrews']){
+      delete v.flags.kuangbiSources
+      for(const zone of ['mobilePower','mobileScepter','mobileArmy','mobileBrews','mobileGrain','mobileFeng','mobileKuangbi','mobileBooks']){
         const ids=v.flags[zone] as number[]|undefined
         if(ids?.length){delete v.flags[zone];for(const id of ids)discard(g,id)}
       }
@@ -270,6 +281,10 @@ export function handleFame(g:Game,t:Task):boolean {
     case 'fameGuard':
       announce(g,seat,'自守');g.turn.mobileOnlySelf=true;draw(g,seat,phaseDrawCount(g,seat,2+factions(g)));break
     case 'fameExtra':
+      if(skillSourceId(g,seat,'当先')==='mobile:identity:370'){
+        const slashes=g.discard.filter(id=>slash(g.cards[id].name))
+        if(slashes.length)moveToHand(g,seat,slashes[Math.floor(random(g)*slashes.length)])
+      }
       announce(g,seat,'当先');g.phase='出牌阶段';delete g.turn.mobileUsed
       push(g,{k:'play',seat},{k:'fameCloseExtra',seat});break
     case 'fameCloseExtra':
@@ -277,8 +292,10 @@ export function handleFame(g:Game,t:Task):boolean {
     case 'fameStallOffer':
       if(p.hp<=0&&p.alive)offer(g,seat,'伏枥',{k:'fameStall',seat});break
     case 'fameStall':
-      p.flags.mobileStall=true;announce(g,seat,'伏枥');push(g,{k:'heal',from:seat,to:seat,n:Math.max(0,factions(g)-p.hp)},{k:'fameFlip',seat});break
-    case 'fameFlip':setFameFace(g,seat,!p.flags.flipped);emit(g,{type:'status',to:seat,label:p.flags.flipped?'翻面':'翻回正面'});break
+      p.flags.mobileStall=true;announce(g,seat,'伏枥');push(g,{k:'heal',from:seat,to:seat,n:Math.max(0,factions(g)-p.hp)},{k:'fameFlip',seat,onlyHighest:skillSourceId(g,seat,'伏枥')==='mobile:identity:370'});break
+    case 'fameFlip':
+      if(t.onlyHighest && others(g,seat).some(i=>g.players[i].hp>=p.hp))break
+      setFameFace(g,seat,!p.flags.flipped);emit(g,{type:'status',to:seat,label:p.flags.flipped?'翻面':'翻回正面'});break
     case 'famePower':if(skill(g,seat,'权计'))offer(g,seat,'权计',{k:'famePowerDraw',seat});break
     case 'famePowerDraw':
       draw(g,seat,1);chooseCards(g,seat,'权计',p.hand,{k:'fameStore',seat,zone:'mobilePower'},false);break
@@ -310,6 +327,7 @@ export function handleFame(g:Game,t:Task):boolean {
     case 'fameAmbushResult':
       if(effectiveSuit(g,seat,t.card)==='红桃')push(g,t.damage)
       else {const v=g.players[to];v.maxHp=Math.max(0,v.maxHp-1);v.hp=Math.min(v.hp,v.maxHp);announce(g,seat,'潜袭',to)
+        weizhong(g,to)
         targetResult(g,t.damage.playId,t.damage.targetKey,'prevented','潜袭改为扣减体力上限',to)
         if(v.maxHp===0)push(g,{k:'forestDeath',to,from:null,direct:true})
         else if(v.hp<=0)push(g,{k:'dying',to,from:null,savers:order(g,g.active)})}
@@ -407,7 +425,7 @@ export function handleFame(g:Game,t:Task):boolean {
     case 'fameAid':chooseSeats(g,seat,'解烦',order(g,seat),{k:'fameAidQueue',seat});break
     case 'fameAidQueue':{
       announce(g,seat,'解烦',to);p.flags.mobileAidUsed=true
-      const eligible=order(g,g.active).filter(i=>i!==to&&distance(g,i,to)<=attackRange(g,i))
+      const eligible=order(g,g.active).filter(i=>i!==to&&inAttackRange(g,i,to))
       push(g,...eligible.map(owner=>({k:'fameAidOne',seat:owner,to})));break
     }
     case 'fameAidOne':{

@@ -64,9 +64,10 @@ function makeFrame(r:Room,rev:number,at:number,full:boolean,rows:MemoryRow[],bef
   const emotes=(r.emoteFeed?.recent??[]).filter(e=>e.seq>(before?.emote??0)).map((e):ReplayLine=>({kind:'emote',seat:e.from,target:e.to,text:seatName(e.from)+' → '+seatName(e.to)+' · '+tableEmotes[e.kind].label}))
   return {rev,at,round:g.round,phase:g.phase,active:g.active,winner:g.winner,deckCount:face.deckCount,discardCount:face.discardCount,
     pending:full?(d?.seat??null):(publicRoom?.pendingSeat??null), last:face.lastCard,
-    players:face.players.map(p=>({seat:p.seat,name:p.name,hero:p.hero,faction:p.faction,role:p.role,hp:p.hp,maxHp:p.maxHp,alive:p.alive,
+    players:face.players.map(p=>({seat:p.seat,name:p.name,hero:p.hero,...(p.heroId?{heroId:p.heroId}:{}),faction:p.faction,role:p.role,hp:p.hp,maxHp:p.maxHp,alive:p.alive,
       ...(full&&g.mode==='duel1v1'&&g.winner?{deployed:[...new Set([...(g.competition?.fallen[p.seat]??[]),p.hero])].filter(Boolean)}:{}),
       flipped:p.flipped,chained:p.chained,handCount:p.handCount,hand:p.hand,equip:p.equip,judge:p.judge,statuses:p.statuses,kingdom:p.kingdom,
+      ...(g.edition?{skillIds:(seatHero(p)?.skills??[]).flatMap(s=>s.skillId?[s.skillId]:[])}:{}),
       skills:(seatHero(p)?.skills??[]).map(s=>s.name+(p.disabledSkills?.includes(s.name)?'（失效）':'')+' · '+s.description),
       piles:full?playerPiles(g,p.seat):p.wounds?.length?[{name:'伤',cards:p.wounds}]:undefined})),
     resolution:(face.resolutionStack.length?face.resolutionStack:face.resolution?[face.resolution]:[]).map(p=>p.name+' · '+p.targets.map(t=>seatName(t.seat)+' '+(t.label??({pending:'待结算',active:'结算中',done:'结算完成',skipped:'已跳过'}[t.state]))).join(' ／ ')),
@@ -77,7 +78,7 @@ function makeFrame(r:Room,rev:number,at:number,full:boolean,rows:MemoryRow[],bef
 }
 function metadata(r:Room,scope:ReplayMeta['scope'],includeRules=false):ReplayMeta {
   const g=r.game!
-  return {code:r.code,match:r.matchNumber??1,mode:tableModes[g.mode??'standard'],ruleset:rulesetName(g.ruleset),draft:g.draftMode==='free'?'自由选将':'标准抽选',
+  return {code:r.code,...(g.edition?{edition:g.edition,ruleVersion:g.ruleVersion}:{}),match:r.matchNumber??1,mode:tableModes[g.mode??'standard'],ruleset:g.edition==='mobile'&&g.ruleset==='fame2015'?'一将成名2015':rulesetName(g.ruleset),draft:g.draftMode==='free'?'自由选将':'标准抽选',
     ...(g.seasonPool?{seasonPool:g.seasonPool}:{}),
     ...(includeRules?{cardText:Object.fromEntries(Object.entries(cardMeta).map(([name,info])=>[name,info.type+(info.range?' · 攻击范围 '+info.range:'')+' · '+info.description]))}:{}),
     scope,origin:r.replayFromStart?'start':'partial',complete:!!g.winner}

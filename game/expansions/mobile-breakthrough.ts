@@ -159,7 +159,7 @@ function events(g:Game,t:Task):boolean {
       break
     case 'turnPreparation':{
       const p=g.players[seat]
-      if(has(g,seat,'界吕蒙','勤学')&&!p.flags.bt勤学&&p.hand.length-p.hp>=(g.players.length>=7?2:3)){
+      if(has(g,seat,'界吕蒙','勤学')&&!p.flags.bt勤学&&(p.flags.huishiReady==='勤学'||p.hand.length-p.hp>=(g.players.length>=7?2:3))){
         awaken(g,seat,'勤学','攻心')
         if(p.maxHp===0)return true
       }
@@ -227,7 +227,7 @@ function events(g:Game,t:Task):boolean {
         if(from!==to&&g.players[from].alive&&g.players[to].alive)
           for(const i of [from,to])if(has(g,i,'李典','忘隙'))
             for(let point=0;point<t.n;point++)steps.push({k:'btWangxi',seat:i,other:i===to?from:to})
-        if(has(g,from,'SP徐庶','潜心')&&!g.players[from].flags.bt潜心&&g.players[from].hp<g.players[from].maxHp)awaken(g,from,'潜心','荐言')
+        if(has(g,from,'SP徐庶','潜心')&&!g.players[from].flags.bt潜心&&(g.players[from].flags.huishiReady==='潜心'||g.players[from].hp<g.players[from].maxHp))awaken(g,from,'潜心','荐言')
         if(t.name==='杀'&&!t.chain&&from!==to&&g.players[to].alive){
           if(has(g,from,'界吕布','利驭'))steps.push({k:'btLiyu',seat:from,to})
           if(t.black&&has(g,from,'公孙瓒','趫猛')&&g.players[to].equip.length)steps.push({k:'btQiao',seat:from,to})
@@ -370,7 +370,7 @@ function otherSkills(g:Game,t:Task):boolean {
       moveToHand(g,seat,card)
       if(klass(g,card)!=='装备'){draw(g,to,1);break}
       {
-        const valid=others(g,seat).filter(i=>i!==to&&!(skill(g,i,'空城')&&!g.players[i].hand.length))
+        const valid=others(g,seat).filter(i=>i!==to&&!(skill(g,i,'空城')&&g.players[i].flags.mouFate!=='success'&&!g.players[i].hand.length))
         if(valid.length)chooseSeats(g,to,'利驭',valid,{k:'btDuel',seat},false)
       }break
     case 'btDuel':

@@ -1,7 +1,7 @@
-import { cardMeta, deck, heroesForRuleset, rulesetName, validRuleset, type Card, type Hero } from '../game/catalog'
+import { cardMeta, deck, heroesForRuleset, team3v3Heroes, rulesetName, validRuleset, type Card, type Hero } from '../game/catalog'
 import { cardOrigins } from '../game/card-sources'
 import { heroInEdition } from '../game/god-zhaoyun-version'
-import { isPerfectPair, kingdomDeck, kingdomHeroes } from '../game/kingdoms-catalog'
+import { isPerfectPair, kingdomDeck, kingdomHeroesForEdition } from '../game/kingdoms-catalog'
 import { militaryDeck } from '../game/military-deck'
 import { tableModes, type TableMode } from '../game/room-rules'
 import { offeredSkillText, relatedSkillTexts, type SkillReference } from '../game/skill-references'
@@ -25,7 +25,7 @@ const kingdomRules = '国战。从四名私有候选中选两名不同的同势�
 function publicModeRules(mode: TableMode) {
   if(mode==='duel1v1')return '单挑擂台。打倒对方三名武将。每次换将回满体力并摸四张；先手首回合少摸一张。'
   if(mode==='team2v2')return '欢乐成双。一、四席暖色，二、三席冷色。两名敌将全部阵亡获胜，同队存活者共享手牌。'
-  if(mode==='team3v3')return '统率三军。前三席冷色、后三席暖色；二、五席为主帅。击败敌主帅获胜，主帅调度本方行动，双前锋可连动。'
+  if(mode==='team3v3')return '统率三军。前三席冷色、后三席暖色，二、五席为主帅。主帅从十六名明将轮选，各取八人，再从己方八人中依次布置主帅与两名前锋。名称以国战开头的武将为单将明置，不使用双将规则。击败敌主帅获胜，主帅调度本方行动，双前锋可连动。'
   return mode === 'kingdoms' ? kingdomRules : identityRules
 }
 
@@ -53,7 +53,8 @@ export function ruleSettings(data: unknown) {
   const mode: TableMode = typeof input.mode === 'string' && Object.hasOwn(tableModes, input.mode) ? input.mode as TableMode : 'identity'
   return {
     mode,
-    ruleset: mode !== 'kingdoms' && validRuleset(input.ruleset) ? input.ruleset : 'standard' as const,
+    edition:input.edition==='mobile'?'mobile' as const:'classic' as const,
+    ruleset: mode !== 'kingdoms' && validRuleset(input.ruleset,input.edition==='mobile'?'mobile':'classic') ? input.ruleset : 'standard' as const,
     godZhaoyunEdition: mode !== 'kingdoms' && input.godZhaoyunEdition === 'mountain' ? 'mountain' as const : 'mobile' as const,
   }
 }
@@ -82,11 +83,12 @@ function faces(copies: Card[]) {
 // Only the finite public edition keys live in the Worker cache. A private table roster is per request.
 function publicEdition(settings: Settings): Edition {
   const {mode, ruleset, godZhaoyunEdition: edition} = settings
-  const key = [mode, ruleset, edition].join('/')
+  const key = [mode, ruleset, edition,settings.edition].join('/')
   const cached = editions.get(key)
   if (cached) return cached
   const kingdoms = mode === 'kingdoms'
-  const roster = kingdoms ? kingdomHeroes : heroesForRuleset(ruleset).map(h => heroInEdition(h, edition))
+  const kingdomHeroes=kingdomHeroesForEdition(settings.edition)
+  const roster = kingdoms ? kingdomHeroes : (mode==='team3v3'?team3v3Heroes:heroesForRuleset)(ruleset,settings.edition).map(h => heroInEdition(h, edition))
   const heroNames = new Set(roster.map(h => h.name))
   const physical = kingdoms ? kingdomDeck : mode === 'standard' ? deck : [...deck, ...militaryDeck]
   const prints = new Map<string, Card[]>()
@@ -95,7 +97,7 @@ function publicEdition(settings: Settings): Edition {
     prints.get(card.name)!.push(card)
   }
   const lines = [
-    '《墨阵三国杀 · 本局公开规则手册》' + tableModes[mode] + ' / ' + (kingdoms ? '经典国战双将' : rulesetName(ruleset)),
+    '《墨阵三国杀 · 本局公开规则手册》' + tableModes[mode] + ' / ' + (kingdoms ? '经典国战双将' : mode==='team3v3'&&settings.edition==='mobile'&&ruleset==='all'?'全部武将含国战明将':rulesetName(ruleset)),
     '图鉴说明可用规则。实际角色、手牌及私看资料见本席视图。', ...commonRules,
     publicModeRules(mode),
     '【游戏牌】本局实体牌共' + physical.length + '张。花色后列印刷点数，重复值各算一张，与洗牌顺序无关。',
@@ -185,7 +187,7 @@ export function modelReference(input: unknown, decision?: Options): ModelReferen
   const settings = ruleSettings(input)
   const book = publicEdition(settings)
   const view = input as ProjectedTable | null
-  if (!view?.phase || view.phase === '选将' || !Array.isArray(view.players)) {
+  if (!view?.phase || (view.phase === '选将' && (settings.edition==='classic'||!view.draft?.length)) || !Array.isArray(view.players)) {
     return book.full ??= renderReference(settings, book, book.roster, [], true)
   }
 

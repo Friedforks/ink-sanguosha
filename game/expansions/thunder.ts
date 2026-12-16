@@ -133,14 +133,13 @@ export function prepThunder(g: Game, seat: number) {
   if (
     skill(g, seat, '鸿举') &&
     !p.flags.hongju &&
-    p.flags.rong?.length >= 3 &&
-    g.players.some((x) => !x.alive)
+    (p.flags.huishiReady==='鸿举'||p.flags.rong?.length >= 3 && g.players.some((x) => !x.alive))
   )
     push(g, { k: 'tAwakenRong', seat })
   if (
     skill(g, seat, '破势') &&
     !p.flags.poshi &&
-    (p.hp === 1 || slots.every((x) => disabled(g, seat, x)))
+    (p.flags.huishiReady==='破势'||p.hp === 1 || slots.every((x) => disabled(g, seat, x)))
   ) {
     p.flags.poshi = true
     awaken(g, seat, '破势')
@@ -383,7 +382,7 @@ export function handleThunder(g: Game, t: Task): boolean {
     case 'tAwakenRong':
       p.flags.hongju = true
       awaken(g, s, '鸿举')
-      push(g, { k: 'tSwapRong', seat: s, used: [] })
+      if(p.flags.rong?.length)push(g, { k: 'tSwapRong', seat: s, used: [] })
       break
     case 'tSwapRong':
       if(t.batchPairs?.length){

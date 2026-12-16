@@ -57,7 +57,7 @@ export function phaseDrawCount(g:Game,seat:number,base:number){
 }
 export function mountGodPrepare(g:Game,seat:number){
   const p=g.players[seat]
-  if(skill(g,seat,'拜印')&&!p.flags.拜印&&p.flags.endurance>=4){
+  if(skill(g,seat,'拜印')&&!p.flags.拜印&&(p.flags.huishiReady==='拜印'||p.flags.endurance>=4)){
     p.flags.拜印=true;p.hp=Math.min(p.hp,--p.maxHp);(p.flags.gainedSkills??=[]).push('极略')
     emit(g,{type:'skill',from:seat,label:'拜印'})
   }

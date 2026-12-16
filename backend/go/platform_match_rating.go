@@ -184,7 +184,7 @@ func (p *platform) settleFinished(ctx context.Context, now int64) error {
 	// Take only terminal rooms found by the durable signal; also recover after
 	// a crash, including when a decision timed out while all clients were away.
 	rows, err := p.db.QueryContext(ctx, `SELECT m.id,m.room,mp.uid,json_extract(r.payload,'$.phase'),coalesce(json_extract(r.payload,'$.timer.expires'),0),r.expires,
- coalesce((SELECT json_extract(s.value,'$.ai.provider')='matchbot' OR json_extract(s.value,'$.trustee')=1 FROM json_each(r.payload,'$.seats') s WHERE s.key=json_extract(r.payload,'$.game.decision.seat')),0)
+ coalesce((SELECT json_extract(s.value,'$.ai.provider') IN ('matchbot','ink-v16') OR json_extract(s.value,'$.trustee')=1 FROM json_each(r.payload,'$.seats') s WHERE s.key=json_extract(r.payload,'$.game.decision.seat')),0)
  FROM platform_matches m JOIN platform_match_players mp ON mp.match_id=m.id AND mp.seat=0 LEFT JOIN rooms r ON r.code=m.room WHERE m.state='playing'`)
 	if err != nil {
 		return err

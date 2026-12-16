@@ -5,7 +5,7 @@ import { push, remove } from './shared';
 import type { Game, Task } from './types';
 import type { TableMode } from './room-rules';
 export function table(size=5,mode:Exclude<TableMode,'kingdoms'>='standard') {
-  const g=createGame(['甲','乙','丙','丁','戊','己','庚','辛'].slice(0,size),42,'standard','random',mode);
+  const g=createGame(['甲','乙','丙','丁','戊','己','庚','辛'].slice(0,size),42,'standard','random',mode,0,undefined,process.env.INK_TEST_PRINT==='mobile'?'mobile':undefined);
   g.stack=[];g.decision=null;g.phase='出牌阶段';g.active=0;g.turn={slashes:0};
   const roles=['主公','反贼','忠臣','反贼','内奸','反贼','忠臣','反贼'];
   g.players.forEach((p,i)=>Object.assign(p,{hero:'',gender:'男',faction:'魏',role:roles[i],hp:4,maxHp:4}));

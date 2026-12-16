@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {execFile, fork, spawn} from 'node:child_process'
 import {once} from 'node:events'
-import {mkdtemp, rm} from 'node:fs/promises'
+import {mkdtemp, rm, writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {createServer} from 'node:net'
 import {randomBytes} from 'node:crypto'
@@ -14,6 +14,10 @@ import {promisify} from 'node:util'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const run = promisify(execFile)
+// Windows can briefly retain a handle to the executable after its process exits.
+const removeTestData = data => rm(data, {
+  recursive: true, force: true, maxRetries: process.platform === 'win32' ? 5 : 0, retryDelay: 100,
+})
 
 test('Go gateway, WebSocket and SQLite unit tests', async () => {
   await run(process.env.INK_GO || 'go', ['test', '-count=1', './...'], {
@@ -80,7 +84,7 @@ test('five human sessions deal, keep seat views private and resume the same game
   let service
   t.after(async () => {
     await service?.stop()
-    await rm(data, {recursive: true, force: true})
+    await removeTestData(data)
   })
   service = await launch(data)
   const op = (member, request, status) => command(service.origin, member, request, status)
@@ -145,6 +149,173 @@ test('five human sessions deal, keep seat views private and resume the same game
 })
 
 
+async function mobileTable(t, mode, size) {
+  const data = await mkdtemp(path.join(tmpdir(), 'ink-mobile-test-'))
+  let service
+  const sockets = []
+  t.after(async () => {
+    for (const ws of sockets) ws.close()
+    await service?.stop()
+    await removeTestData(data)
+  })
+  service = await launch(data)
+  const op = (member, request, status) => command(service.origin, member, request, status)
+  const players = Array.from({length: size}, (_, i) => ({name: '移动版' + i}))
+  const spectator = {}
+  const {room: lobby} = await op(players[0], {op: 'create', mode, size, name: players[0].name,
+    draftMode: mode === 'kingdoms' ? 'random' : 'free', ruleset: 'all'})
+  assert.equal(lobby.edition, 'mobile')
+  const code = lobby.code
+  await Promise.all(players.slice(1).map(member => op(member, {op: 'join', name: member.name, code})))
+  await Promise.all(players.map((member, index) => op(member, {op: 'seat', kind: 'human', index, code})))
+  await op(spectator, {op: 'join', name: '观战席', code})
+  const state = member => op(member, {op: 'state', code}).then(r => r.room)
+  const play = (decision, optionId, status) => op(players[decision.seat], {
+    op: 'act', code, decisionId: decision.id, optionId,
+  }, status).then(r => r.room)
+  const start = (await op(players[0], {op: 'start', code})).room
+  // Use the Go subscription itself, including its per-connection sequence reset.
+  const frame = async ws => {
+    const [event] = await once(ws, 'message', {signal: AbortSignal.timeout(10_000)})
+    return JSON.parse(event.data)
+  }
+  async function connect(member) {
+    const url = service.origin.replace(/^http/, 'ws') + '/api/table/ws?code=' + code
+    const ws = new WebSocket(url, {headers: {Cookie: member.cookie, Origin: service.origin}})
+    sockets.push(ws)
+    const first = await frame(ws)
+    assert.equal(first.type, 'snapshot')
+    assert.equal(first.seq, 0)
+    assert.equal(first.room.game.ruleVersion, 'mobile-1')
+    return {ws, room: first.room}
+  }
+  return {service, data, code, op, players, spectator, state, play, start, connect, frame, sockets}
+}
+
+test('mobile kingdoms keeps both private print IDs through a WebSocket reconnect', {timeout: 150_000}, async t => {
+  const {players, spectator, state, play, connect} = await mobileTable(t, 'kingdoms', 4)
+  const seats = new Set()
+  for (let i = 0; i < players.length; i++) {
+    const actor = (await Promise.all(players.map(state))).find(r => r.decision)
+    assert.ok(actor)
+    const seat = actor.decision.seat
+    seats.add(seat)
+    const head = actor.decision.options[0]
+    assert.match(head.heroId, /^mobile:kingdoms:\d+$/)
+    const before = await connect(players[seat])
+    assert.deepEqual(before.room.decision, actor.decision)
+    const pending = await play(actor.decision, head.id)
+    const closed = once(before.ws, 'close')
+    before.ws.close()
+    await closed
+    const {room, ws} = await connect(players[seat])
+    assert.deepEqual(room.decision, pending.decision)
+    const deputy = room.decision.options[0]
+    assert.match(deputy.heroId, /^mobile:kingdoms:\d+$/)
+    assert.notEqual(head.heroId, deputy.heroId)
+    const picked = await play(room.decision, deputy.id)
+    const own = picked.game.players[seat].kingdom
+    assert.equal(own.headId, head.heroId)
+    assert.equal(own.deputyId, deputy.heroId)
+    ws.close()
+    const viewer = await state(spectator)
+    assert.equal(viewer.decision, null)
+    assert.equal(viewer.game.kingdomCandidates, undefined)
+    const hidden = viewer.game.players[seat].kingdom
+    assert.ok(!hidden.head && !hidden.deputy && !hidden.headId && !hidden.deputyId)
+  }
+  assert.equal(seats.size, 4)
+  const {room} = await connect(spectator)
+  assert.ok(room.game.players.every(p => !p.hand && !p.kingdom.headId && !p.kingdom.deputyId))
+})
+
+test('mobile free draft, 明鉴 WebSocket reconnect, private hands and completed rule replay', {timeout: 180_000}, async t => {
+  const roster = [['曹叡', 185], ['丁奉', 87], ['潘凤', 88], ['乐进', 82], ['甘夫人', 314]]
+  const {service, data, code, op, players, spectator, state, play, start, connect, frame, sockets} =
+    await mobileTable(t, 'identity', roster.length)
+  const lord = start.pendingSeat
+  const to = (lord + 1) % players.length
+  for (const [i, [name, id]] of roster.entries()) {
+    const seat = (lord + i) % players.length
+    const {decision} = await state(players[seat])
+    assert.equal(decision.seat, seat)
+    const pick = decision.options.find(o => o.id === 'hero:' + name)
+    assert.equal(pick.heroId, 'mobile:identity:' + id)
+    await play(decision, pick.id)
+  }
+  const before = await connect(players[lord])
+  const hand = before.room.game.players[lord].hand
+  assert.ok(hand.length > 0)
+  const [update, pending] = await Promise.all([frame(before.ws), play(before.room.decision, 'skill:明鉴')])
+  assert.equal(update.type, 'delta')
+  assert.equal(update.base, 0)
+  assert.equal(update.seq, 1)
+  assert.ok(update.patch.some(p => p.path[0] === 'decision'))
+  const closed = once(before.ws, 'close')
+  before.ws.close()
+  await closed
+  const restored = await connect(players[lord])
+  assert.deepEqual(restored.room.decision, pending.decision)
+  assert.deepEqual(restored.room.game.players[lord].hand, hand)
+  const received = await play(restored.room.decision, 'target:' + to)
+  await play(restored.room.decision, 'target:' + to, 409)
+  assert.equal(received.game.players[lord].hand.length, 0)
+  const other = await connect(players[to])
+  const cards = other.room.game.players[to].hand
+  assert.equal(cards.length, hand.length + before.room.game.players[to].handCount)
+  assert.ok(hand.every(c => cards.some(v => v.id === c.id)))
+  assert.ok(other.room.game.players[to].statuses.some(s => s.id === 'mingjian-pending' && s.sourceSeat === lord))
+  const watcher = await connect(spectator)
+  assert.equal(watcher.room.decision, null)
+  assert.ok(watcher.room.game.players.every(p => p.hand == null))
+  assert.equal(watcher.room.game.players[lord].heroId, 'mobile:identity:185')
+  for (const ws of sockets) ws.close()
+  const replay = {op: 'replay', code, scope: 'public'}
+  const live = await op(spectator, replay)
+  assert.ok(live.frames.every(f => !f.choice && f.players.every(p => !p.hand)))
+  assert.ok(live.frames.some(f => f.players[lord].skillIds?.includes('mobile:identity:185:明鉴')))
+  await op(spectator, {...replay, scope: 'full'}, 403)
+
+  // Drive to a natural victory via ordinary seat decisions. Hidden response
+  // windows may withhold pendingSeat, so consult the individual sessions.
+  let room = await play(received.decision, 'end')
+  for (let i = 0; !room.game.winner && i < 2000; i++) {
+    if (!room.decision && room.pendingSeat != null) room = await state(players[room.pendingSeat])
+    if (!room.decision) room = (await Promise.all(players.map(state))).find(r => r.decision)
+    assert.ok(room?.decision, 'no acting seat')
+    const {decision} = room
+    const options = decision.options
+    const byId = id => options.find(o => o.id === id)
+    const option = byId('target:' + lord) ?? options.find(o => o.id.startsWith('target:'))
+      ?? byId('pass') ?? byId('decline')
+      ?? options.find(o => o.id.startsWith('card:') && /^(火杀|雷杀|杀|决斗|南蛮入侵|万箭齐发)/.test(o.label))
+      ?? byId('end') ?? options[0]
+    room = await play(decision, option.id)
+  }
+  assert.equal(room.phase, 'ended')
+  const record = await op(players[lord], {...replay, scope: 'full'})
+  assert.equal(record.meta.complete, true)
+  const journal = await fetch(service.origin + '/api/table/journal/' + code + '/1', {
+    headers: {Cookie: players[lord].cookie}, signal: AbortSignal.timeout(15_000),
+  })
+  assert.equal(journal.status, 200)
+  const file = path.join(data, 'rule-replay.json')
+  await writeFile(file, await journal.text())
+  const check = await run(process.execPath, ['--import', 'tsx', 'backend/verify-rules.ts', file], {cwd: root, windowsHide: true})
+  const replayed = JSON.parse(check.stdout)
+  assert.equal(replayed.winner, room.game.winner)
+  const stats = await fetch(service.origin + '/api/balance?heroId=mobile:identity:185&ruleVersion=mobile-1',
+    {signal: AbortSignal.timeout(15_000)})
+  assert.equal(stats.status, 200)
+  const {rows} = await stats.json()
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].hero, '曹叡')
+  assert.equal(rows[0].edition, 'mobile')
+  assert.equal(rows[0].plays, 1)
+  assert.equal(rows[0].wins, Number(replayed.winner === '主公与忠臣'))
+  t.diagnostic('Verified mobile journal: ' + replayed.actions + ' actions, ' + replayed.rounds + ' rounds.')
+})
+
 test('two real rules processes hand off an occupied room after a lost worker', {timeout:120000}, async () => {
   const data=await mkdtemp(path.join(tmpdir(),'ink-pool-test-'))
   const sock=createServer()
@@ -195,6 +366,6 @@ test('two real rules processes hand off an occupied room after a lost worker', {
     if(extra.exitCode===null && extra.signalCode===null)extra.kill()
     await exited
     await service?.stop()
-    await rm(data,{recursive:true,force:true})
+    await removeTestData(data)
   }
 })

@@ -1,3 +1,4 @@
+import {weizhong} from './expansions/mobile-campaign'
 import {reveal} from './reveals'
 import {setFameFace,noteFazhengGain} from './expansions/limit-fame-support'
 import {bindKingdomDeclaration} from './kingdoms'
@@ -28,11 +29,16 @@ export function forestOptions(g:Game,seat:number):Option[]{
     opts.push(opt('skill:乱武','乱武 · 本局限一次',{k:'forestChaosStart',seat}))
   return opts
 }
+function canUseBlade(g:Game,from:number,to:number) {
+  const source=g.players[from], target=g.players[to]
+  return from!==to && source.alive && target.alive && source.hand.length>0 && target.hand.length>0 &&
+    skill(g,from,'烈刃') && !skill(g,to,'谦节')
+}
 export function forestSourceDamage(g:Game,t:Task){
   const from:number|null=t.from,to:number=t.to
   if(from==null||!g.players[from]?.alive)return
   const lord=order(g,g.active).find(i=>i!==from&&skill(g,i,'暴虐'))
-  if(skill(g,from,'烈刃')&&from!==to&&!skill(g,to,'谦节')&&g.players[to].alive&&g.players[to].hand.length&&g.players[from].hand.length&&t.name==='杀')
+  if(t.name==='杀'&&canUseBlade(g,from,to))
     push(g,{k:'forestBlade',seat:from,to})
   if(lord!==undefined&&g.players[from].faction==='群')push(g,{k:'forestTyrant',seat:from,to:lord})
 }
@@ -71,6 +77,8 @@ export function handleForest(g:Game,t:Task):boolean{
       break
     }
     case 'forestBlade':
+      // Earlier queued effects (e.g. 三尖两刃刀) can spend the last hand card.
+      if(!canUseBlade(g,seat,to))break
       ask(g,seat,'烈刃 · 是否与受伤者拼点？',[opt('invoke','发动烈刃',{k:'skillEvent',seat,to,name:'烈刃'},
         {k:'fireContestPick',seat,to,picker:seat,name:'烈刃',after:{k:'forestBladeTake',seat,to}}),pass()],{skill:'烈刃'})
       break
@@ -147,6 +155,7 @@ export function handleForest(g:Game,t:Task):boolean{
       log(g,a.name+' 与 '+b.name+' 交换了手牌。');break
     }
     case 'forestDecay':{
+      if(g.active===seat&&g.turn.jieJiuchiSafe)break
       if(!p.alive||!others(g,seat).some(i=>g.players[i].hp<p.hp))break
       show(g,seat,'崩坏')
       ask(g,seat,'崩坏 · 选择失去体力或减少体力上限',[
@@ -154,6 +163,7 @@ export function handleForest(g:Game,t:Task):boolean{
     }
     case 'forestMaxHp':
       p.maxHp--;p.hp=Math.min(p.hp,p.maxHp);log(g,p.name+' 的体力上限减少1。')
+      weizhong(g,seat)
       if(p.maxHp<=0)push(g,{k:'forestDeath',to:seat,from:null});break
     case 'forestTyrant':
       if(p.alive&&g.players[to].alive)ask(g,seat,'暴虐 · 是否为主公进行判定？',[

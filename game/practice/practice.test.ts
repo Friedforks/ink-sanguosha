@@ -5,6 +5,34 @@ import {weekly,weekOf,lessons,challengeAct,challengeResult,startChallenge,verify
 import {chooseHeuristicOption} from './bot'
 import {allocBatchBuffers,encodeDecisionInto} from './observation'
 import {encodePracticeV3} from './observation-v3'
+import {guardPracticeResponse} from './response-guard'
+import {give,pick,run} from '../card-test-support'
+
+test('统率三军练习 · 龙魂救人取消后不再循环，有原生桃仍能救人，不跨局屏蔽',()=>{
+  for(const withPeach of [false,true]){
+    const g=createGame(['甲','乙','丙','丁','戊','己'],20,'all','random','team3v3',0,undefined,'mobile')
+    g.phase='出牌阶段';g.active=0;g.stack=[];g.decision=null;g.turns=2
+    g.players.forEach(p=>Object.assign(p,{hp:4,maxHp:4}))
+    Object.assign(g.players[1],{hero:'神赵云',heroId:'mobile:identity:145',hp:2,maxHp:2})
+    g.players[2].hp=1
+    const red=give(g,1,'杀','hand','红桃')
+    const peach=withPeach?give(g,1,'桃','hand','红桃'):null
+    run(g,{k:'damage',from:0,to:2,n:1})
+    const root=g.decision as ReturnType<typeof getDecision>
+    assert.equal(root?.seat,1)
+    const logits=Float32Array.from(root!.options.map(o=>o.id==='longhun:桃'?10:o.id==='pass'?0:1))
+    pick(g,guardPracticeResponse(g,'longhun:桃',logits))
+    if(withPeach)pick(g,guardPracticeResponse(g,'card:'+red))
+    pick(g,guardPracticeResponse(g,'cancel'))
+    assert.equal(guardPracticeResponse(structuredClone(g),'longhun:桃',logits),'longhun:桃')
+    const alternative=guardPracticeResponse(g,'longhun:桃',logits)
+    assert.equal(alternative,peach==null?'pass':'card:'+peach)
+    pick(g,alternative)
+    assert.equal(g.players[2].alive,withPeach)
+    assert.ok(g.players[1].hand.includes(red))
+    assert.ok(!getDecision(g)?.options.some(o=>o.id==='longhun:桃'))
+  }
+})
 
 const solutions:Record<string,string[]>={
   basic:['桃'],trick:['决斗','seat:1'],skill:['龙胆','seat:1'],identity:['杀','seat:1'],

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { table, run, give, pick, play } from './card-test-support'
 import { getDecision, view } from './engine'
-import { heroes } from './catalog'
+import { heroes, heroesForRuleset, identityHero } from './catalog'
 import { fireHandLimit } from './fire'
 import { cardOptions, canSlash } from './cards'
 import { skill } from './shared'
@@ -153,8 +153,17 @@ test('雷·张绣，雄乱永久废区，只能对指定目标无视次数与距
   assert.ok(g.players[1].hand.includes(eq))
   assert.equal(g.players[0].hand.length, 2)
 })
-test('雷·袁术，庸肆按势力摸牌及伤害改上限；伪帝赠弃牌每个群将一次', () => {
+test('身份#346 庸肆/伪帝 · 按势力摸牌，按伤害改上限，同一群将至多获赠一次', () => {
   const g = setup('袁术')
+  const mobile = process.env.INK_TEST_PRINT === 'mobile'
+  if (mobile) {
+    const print = identityHero('仲帝袁术', 'mobile', 'mobile:identity:346')!
+    assert.equal(print.name, '仲帝袁术')
+    assert.equal(print.hp, 4)
+    assert.equal(heroesForRuleset('all','mobile').some(h=>h.officialId===151),false)
+    g.edition = 'mobile'
+    Object.assign(g.players[0], {hero:print.name, heroId:print.heroId})
+  }
   g.players[1].faction = '群'
   g.players[2].faction = '蜀'
   run(g, { k: 'drawPhase', seat: 0 })

@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useState, useRef, useEffect, type RefObject } from 'react'
 import {heroInEdition,type GodZhaoyunEdition} from '../../game/god-zhaoyun-version'
-import { expansionNames, heroes, type Pack } from '../../game/catalog'
+import { expansionNamesFor, identityHero, packName, type Pack } from '../../game/catalog'
 import { roleCounts, roles, type RoleCounts } from '../../game/room-rules'
 import type { Decision } from './types'
-import { heroAsset, Portrait } from './visuals'
+import { heroImage, Portrait } from './visuals'
 import { Timer } from './round-table'
 import { RelatedSkills } from './skill-references'
 import './draft-picker.css'
@@ -28,9 +28,34 @@ export function IdentityComposition({
   )
 }
 
-const packLabel = (pack: Pack) =>
-  pack === 'standard' ? '标准' : expansionNames[pack] + '包'
-const heroesByName = new Map(heroes.map(h => [h.name, h]))
+const packLabel = (pack: Pack,edition?:'classic'|'mobile') =>
+  pack === 'standard' ? '标准' : pack==='fame2015'&&edition==='mobile'?'一将成名2015':packName(pack) + '包'
+// The scroll container keeps a stable height while only visible rows (+ two on
+// either edge) own images and controls. ResizeObserver also covers orientation.
+function useDraftWindow(ref:RefObject<HTMLDivElement|null>,count:number,filter:string){
+  const [page,setPage]=useState({first:0,end:36,top:0,bottom:0})
+  useEffect(()=>{
+    const node=ref.current
+    if(!node||count<=36)return
+    node.scrollTop=0
+    function measure(){
+      if(!node)return
+      const style=getComputedStyle(node.firstElementChild!)
+      const cols=style.gridTemplateColumns.split(' ').length
+      const step=parseFloat(style.gridAutoRows)+parseFloat(style.rowGap)
+      if(!step||!cols)return
+      const first=Math.max(0,Math.floor(node.scrollTop/step)-2)
+      const end=Math.min(Math.ceil(count/cols),Math.ceil((node.scrollTop+node.clientHeight)/step)+2)
+      setPage({first:first*cols,end:end*cols,top:first*step,bottom:Math.max(0,(Math.ceil(count/cols)-end)*step)})
+    }
+    const observer=new ResizeObserver(measure)
+    observer.observe(node)
+    node.addEventListener('scroll',measure,{passive:true})
+    measure()
+    return ()=>{observer.disconnect();node.removeEventListener('scroll',measure)}
+  },[ref,count,filter])
+  return count<=36?{first:0,end:count,top:0,bottom:0}:page
+}
 
 export function DraftPicker({
   decision,
@@ -51,23 +76,28 @@ export function DraftPicker({
 }) {
   const [query, setQuery] = useState('')
   const [pack, setPack] = useState('')
-  const [selected, setSelected] = useState(free ? '' : decision.options[0]?.id.slice(5) ?? '')
+  const [selected, setSelected] = useState(free ? '' : decision.options[0]?.id ?? '')
+  const publicPick=decision.options[0]?.id.startsWith('pick-general:')
   const candidates = decision.options.flatMap(o => {
-    const hero = o.id.startsWith('hero:') ? heroesByName.get(o.id.slice(5)) : undefined
-    return hero ? [heroInEdition(hero,godZhaoyunEdition)] : []
+    const hero = o.id.startsWith('hero:') ? identityHero(o.id.slice(5),undefined,o.heroId)
+      : publicPick&&o.heroId ? identityHero(o.label,undefined,o.heroId) : undefined
+    return hero ? [{...heroInEdition(hero,godZhaoyunEdition),choice:o.id}] : []
   })
   const terms = query.trim().split(/\s+/).filter(Boolean)
   const matches = candidates.filter((h) => {
     if (pack && pack !== h.pack) return false
     const text = [
       h.name,
+      h.officialId===253?'蒯越蒯良':'',
       h.faction,
-      packLabel(h.pack),
+      h.heroId?.startsWith('mobile:kingdoms:')?'国战明将':packLabel(h.pack,h.edition),
       ...h.skills.map((s) => s.name),
     ].join(' ')
     return terms.every((q) => text.includes(q))
   })
-  const hero = matches.find(h => h.name === selected)
+  const scroll=useRef<HTMLDivElement>(null)
+  const grid=useDraftWindow(scroll,matches.length,pack+'|'+query)
+  const hero = matches.find(h => h.choice === selected)
   function search(value: string) {
     setQuery(value)
     setSelected('')
@@ -81,7 +111,7 @@ export function DraftPicker({
       <header className="draft-heading">
         <div>
           <h2>{decision.prompt}</h2>
-          <p>{free ? '主公先选，依座次锁定。确认后的武将全桌可见，每将限一席。' : '点选本席候选武将查看技能，确认后出战。'}</p>
+          <p>{publicPick?'主帅轮流选将。各取八将后，私下安排主帅和两名前锋。':free ? '主公先选，依座次锁定。确认后的武将全桌可见，每将限一席。' : '点选本席候选武将查看技能，确认后出战。'}</p>
         </div>
         {ally&&<p>队友 {ally.name} · {ally.lineup?.[0]?'已选 '+ally.lineup[0]:ally.intent?'预选 '+ally.intent:'尚在选将'}<br/>候选 {ally.picks?.join('、')}</p>}
         <Timer seconds={seconds} />
@@ -103,7 +133,7 @@ export function DraftPicker({
             >
               <option value="">全部武将包</option>
               <option value="standard">标准</option>
-              {Object.entries(expansionNames).map(([key, title]) => (
+              {Object.entries(expansionNamesFor(candidates[0]?.edition)).map(([key, title]) => (
                 <option key={key} value={key}>
                   {title}包
                 </option>
@@ -113,19 +143,20 @@ export function DraftPicker({
           <div className="draft-total" role="status">
             {matches.length} 位可选武将
           </div>
-          <div className="draft-results">
-            {matches.map((h) => (
+          <div className="draft-results" ref={scroll}>
+            <div className="draft-window" style={{paddingTop:grid.top,paddingBottom:grid.bottom}}>
+            {matches.slice(grid.first,grid.end).map((h) => (
               <button
                 type="button"
-                key={h.name}
+                key={h.heroId??h.name}
                 className="draft-general"
                 data-faction={h.faction}
                 aria-label={'查看' + h.name}
-                aria-pressed={selected === h.name}
-                onClick={() => {setSelected(h.name);onPreview?.(h.name)}}
+                aria-pressed={selected === h.choice}
+                onClick={() => {setSelected(h.choice);onPreview?.(h.name)}}
               >
                 <img
-                  src={heroAsset(h.name) + '.webp'}
+                  src={heroImage(h.name)}
                   alt=""
                   loading="lazy"
                   decoding="async"
@@ -133,11 +164,12 @@ export function DraftPicker({
                 <span>
                   <strong>{h.name}</strong>
                   <small>
-                    {h.faction} · {packLabel(h.pack)}
+                    {h.faction} · {h.heroId?.startsWith('mobile:kingdoms:')?'国战明将':packLabel(h.pack,h.edition)}
                   </small>
                 </span>
               </button>
             ))}
+            </div>
             {!matches.length && (
               <p>
                 没有匹配的可选武将。
@@ -161,7 +193,7 @@ export function DraftPicker({
                 <Portrait index={hero.portrait} />
                 <div>
                   <small>
-                    {hero.faction} · {packLabel(hero.pack)} · {hero.hp} 体力
+                    {hero.faction} · {hero.heroId?.startsWith('mobile:kingdoms:')?'国战明将':packLabel(hero.pack,hero.edition)} · {hero.hp} 体力
                   </small>
                   <h3>{hero.name}</h3>
                 </div>
@@ -184,7 +216,7 @@ export function DraftPicker({
           <button
             className="btn primary draft-confirm"
             disabled={busy || !hero}
-            onClick={() => hero && confirm('hero:' + hero.name)}
+            onClick={() => hero && confirm(hero.choice)}
           >
             {hero ? '确认选择' + hero.name : '确认选择'}
           </button>

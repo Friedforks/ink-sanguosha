@@ -1,3 +1,4 @@
+import { inverseProvider } from '../lib/inverse-model'
 import type { ChatMessage } from '../lib/table-chat'
 import type { Room } from './room'
 
@@ -20,7 +21,7 @@ const maxActive = 100
 const accepting = (r: Room) => r.phase === 'lobby' || r.phase === 'playing'
 const usable = (r: Room, i: number) => {
   const ai = r.seats[i]?.ai
-  return !!ai?.cipher && ai.calls < ai.limit && ai.provider !== 'localrl' && ai.provider !== 'matchbot'
+  return !!ai?.cipher && ai.calls < ai.limit && ai.provider !== inverseProvider && ai.provider !== 'localrl' && ai.provider !== 'matchbot'
 }
 
 function rotating(r: Room, ids: number[]) {
@@ -33,7 +34,7 @@ function rotating(r: Room, ids: number[]) {
   return index
 }
 function choose(r: Room, msg: ChatMessage | null): number[] {
-  const models = r.seats.flatMap((s, i) => (s.kind === 'model' && s.ai?.provider !== 'localrl' && s.ai?.provider !== 'matchbot' ? [i] : []))
+  const models = r.seats.flatMap((s, i) => (s.kind === 'model' && s.ai?.provider !== inverseProvider && s.ai?.provider !== 'localrl' && s.ai?.provider !== 'matchbot' ? [i] : []))
   if (!models.length) return []
   if (msg?.mentionNames.length || msg?.mentions.length) {
     const modelTargets = msg.mentions.filter((i) => models.includes(i))

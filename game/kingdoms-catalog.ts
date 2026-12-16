@@ -1,15 +1,16 @@
+import {classicPrint, printHero, xiaoguoText, type Print, type PrintedSkill, type Edition} from './editions'
 import type { CardInfo } from './catalog'
 
 export { kingdomDeck } from './kingdoms-deck'
 
 export type KingdomFaction = '魏' | '蜀' | '吴' | '群'
-export type KingdomHero = {
+export type KingdomHero = Print & {
   name: string
   faction: KingdomFaction
   gender: '男' | '女'
   /** Complete yin-yang fish on this card, including a possible half. */
   hp: number
-  skills: { name: string; description: string }[]
+  skills: PrintedSkill[]
   portrait: number
 }
 
@@ -83,7 +84,49 @@ export const kingdomHeroes: KingdomHero[] = entries.map(([faction, name, hp, por
   name, faction, hp, portrait, gender, skills: skills.map(([name, description]) => ({ name, description })),
 }))
 const byName = new Map(kingdomHeroes.map(hero => [hero.name, hero]))
-export const kingdomHero = (name: string) => byName.get(name)
+
+// Each list describes the national-war side only. Never inherit the identity lord skill.
+const mobilePrints:Record<string,[number,string]>={
+  刘备:[1,'仁德'],关羽:[2,'武圣'],张飞:[3,'咆哮'],诸葛亮:[4,'观星'],马超:[6,'马术'],黄月英:[7,'集智 奇才'],
+  孙权:[8,'制衡'],甘宁:[9,'奇袭'],大乔:[13,'国色 流离'],曹操:[15,'奸雄'],司马懿:[16,'反馈 鬼才'],夏侯惇:[17,'刚烈'],
+  张辽:[18,'突袭'],许褚:[19,'裸衣'],郭嘉:[20,'天妒 遗计'],甄姬:[21,'洛神 倾国'],华佗:[22,'急救'],吕布:[23,'无双'],
+  貂蝉:[24,'闭月 离间'],孙尚香:[25,'枭姬 结姻'],黄忠:[26,'烈弓'],夏侯渊:[28,'神速'],小乔:[30,'红颜'],张角:[32,'雷击 鬼道'],
+  典韦:[34,'强袭'],荀彧:[35,'驱虎 节命'],庞统:[36,'连环 涅槃'],卧龙诸葛亮:[37,'八阵 火计 看破'],太史慈:[38,'天义'],
+  庞德:[39,'马术'],颜良文丑:[40,'双雄'],曹丕:[43,'行殇'],孙坚:[44,'英魂'],祝融:[46,'巨象 烈刃'],孟获:[47,'祸首 再起'],
+  贾诩:[48,'完杀 乱武'],鲁肃:[49,'好施 缔盟'],张郃:[50,'巧变'],刘禅:[53,'享乐 放权'],张昭张纮:[55,'直谏 固政'],
+  蔡文姬:[57,'悲歌 断肠'],乐进:[82,'骁果'],丁奉:[87,'短兵 奋迅'],潘凤:[88,'狂斧'],甘夫人:[314,'淑慎 神智'],
+  孔融:[316,'名士 礼让'],纪灵:[317,'双刃'],田丰:[318,'死谏 随势'],邹氏:[319,'祸水 倾城']
+}
+const mobileText:Record<string,string>={
+  制衡:'每个出牌阶段可发动一次，弃一张或更多牌，再摸等量的牌。',
+  洛神:'准备阶段可以判定。黑色判定牌生效后立即归你，然后你可以继续判定。',
+  枭姬:'每失去一张装备区的牌，可以摸两张牌。',
+  离间:'出牌阶段限一次。弃一张牌，指定两名其他男性角色，令其中一人向另一人发动决斗。',
+  红颜:'锁定技。你的黑桃手牌和对你生效的黑桃判定牌当作红桃。',
+  天义:'出牌阶段限一次。与另一人拼点。若赢，本回合使用杀无距离限制，可以额外使用一次并额外指定一人。否则本回合不能使用杀。',
+  断肠:'锁定技。你死亡时，击杀者失去所有武将技能。',
+  仁德:'出牌阶段可赠手牌给其他人。每阶段送出第二张牌时，回复一点体力。',
+  武圣:'可以将一张红色手牌或红色装备当普通杀使用或打出。使用方块杀时不受距离限制。',
+  集智:'使用一张实体锦囊牌时，若它未经转化，可以摸一张牌。延时锦囊也能触发。',
+  裸衣:'摸牌阶段结束时可以弃掉一张牌。若如此做，本回合你用杀或决斗对目标造成的伤害增加一点。',
+  倾城:'出牌阶段弃一张黑色牌，可暗置另一名双将均明置角色的一张武将牌。若弃的是装备牌，可再对另一名符合条件的角色结算一次。',
+  淑慎:'每回复一点体力，可以令一名其他角色摸一张牌。',骁果:xiaoguoText,
+}
+// Announcements 2152, 2342, 2368 and 2446 describe a different national-war
+// printing. Keep these out of the mobile draft until their rules are reconciled.
+export const mobileKingdomHolds:ReadonlySet<number>=new Set([9,26,28,34,43,87,88,314,317,318,321,322,52,324,325])
+const mobileRoster: KingdomHero[] = kingdomHeroes.flatMap(h=>{
+  const spec=mobilePrints[h.name]
+  if(!spec||mobileKingdomHolds.has(spec[0]))return []
+  const [id,printed]=spec
+  const skills=printed.split(' ').map(name=>({name,description:mobileText[name]??h.skills.find(s=>s.name===name)!.description}))
+  return [printHero({...h,hp:id===17?2.5:h.hp,skills},'kingdoms',id)]
+})
+const classicRoster=kingdomHeroes.map(h=>classicPrint(h,'kingdoms'))
+const classicIndex=new Map(classicRoster.map(h=>[h.name,h]))
+const mobileIndex=new Map(mobileRoster.map(h=>[h.name,h]))
+export const kingdomHeroesForEdition=(edition?:Edition)=>edition==='mobile'?mobileRoster:edition==='classic'?classicRoster:kingdomHeroes
+export const kingdomHero = (name: string,edition?:Edition) => (edition==='mobile'?mobileIndex:edition==='classic'?classicIndex:byName).get(name)
 
 export function isKingdomPair(head: string, deputy: string) {
   const first = byName.get(head)

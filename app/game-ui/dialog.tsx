@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { InkSheet } from './ink-sheet'
-import { expansionNames, rulesetName, heroesForRuleset, type Ruleset } from '../../game/catalog'
+import { kingdomHeroesForEdition } from '../../game/kingdoms-catalog'
+import { expansionNamesFor, rulesetName, heroesForRuleset, team3v3Heroes, type Ruleset } from '../../game/catalog'
 import { HeroDetail } from './library'
 import type { DraftMode } from '../../game/room-rules'
 import { competitiveSizes, competitiveSummary, isCompetitive, tableModes, type TableMode } from '../../game/room-rules'
@@ -12,10 +13,12 @@ import type { Action, ApiFields, Dialog, Room } from './types'
 import { Icon } from './visuals'
 import { defaultModels as defaults, defaultEffort, effortLabels, knownEfforts, type Effort, type ModelChoice } from '../../lib/model-config'
 import { useShellBridge } from './shell-context'
+import {inverseModel,inverseProvider} from '../../lib/inverse-model'
 import './model-controls.css'
 
 const providers: Record<string, string> = {
-  localrl: '自研模型（墨阵 RL · 本地 ONNX）',
+  [inverseProvider]: inverseModel + '（内置）',
+  localrl: '本地 ONNX（旧版推理服务）',
   deepseek: 'DeepSeek',
   openai: 'OpenAI',
   openrouter: 'OpenRouter',
@@ -63,18 +66,23 @@ export function Modal({
   const [dualCommand,setDualCommand]=useState(false)
   const [size, setSize] = useState(room?.size ?? 5)
   const [agentVision,setAgentVision]=useState<'seat'|'omniscient'>('seat')
-  const [ruleset, setRuleset] = useState<Ruleset>('standard')
+  const [print,setPrint]=useState<'mobile'|'classic'>('mobile')
+  const [ruleset, setRuleset] = useState<Ruleset>('all')
+  const classicOnly=isCompetitive(mode)&&mode!=='team3v3'
+  const poolEdition=classicOnly?'classic':print
+  const mobileTeam=mode==='team3v3'&&poolEdition==='mobile'
+  const heroPool=mode==='team3v3'?team3v3Heroes:heroesForRuleset
   const [draftMode,setDraftMode] = useState<DraftMode>('random')
   const [listedPublic,setListedPublic]=useState(true)
   const [access,setAccess]=useState<'code'|'password'|'friends'>('code')
   const [roomPassword,setRoomPassword]=useState('')
   const [code, setCode] = useState(data.initial || '')
-  const [provider, setProvider] = useState(s?.provider || 'localrl')
-  const [model, setModel] = useState(s?.model || defaults[s?.provider || 'localrl'])
+  const [provider, setProvider] = useState(s?.provider || inverseProvider)
+  const [model, setModel] = useState(s?.model || defaults[s?.provider || inverseProvider])
   const [key, setKey] = useState('')
-  const [endpoint, setEndpoint] = useState(s?.endpoint || (s?.provider === 'localrl' || !s?.provider ? 'http://127.0.0.1:8788/decide' : ''))
-  const [keepForRematch, setKeepForRematch] = useState(s?.keepForRematch ?? (!s?.provider || s.provider === 'localrl'))
-  const [limit, setLimit] = useState(String(s?.limit || (!s?.provider || s.provider === 'localrl' ? 2000 : 160)))
+  const [endpoint, setEndpoint] = useState(s?.endpoint || (s?.provider === 'localrl' ? 'http://127.0.0.1:8788/decide' : ''))
+  const [keepForRematch, setKeepForRematch] = useState(s?.keepForRematch ?? (s?.provider === 'localrl'))
+  const [limit, setLimit] = useState(String(s?.limit || (s?.provider === 'localrl' ? 2000 : 160)))
   const [effort, setEffort] = useState<Effort>(s?.effort ?? defaultEffort(provider))
   const [models, setModels] = useState<ModelChoice[]>([])
   const [manual, setManual] = useState(true)
@@ -119,12 +127,12 @@ export function Modal({
     if (busy) return
     let op: string = data.type,
       fields: ApiFields = {}
-    if (op === 'create') fields = { name, mode, size, ruleset:draftMode==='free'?'all':ruleset, draftMode, agentVision, dualCommand:mode==='team3v3'&&dualCommand,
+    if (op === 'create') fields = { name, mode, size, edition:poolEdition, ruleset:draftMode==='free'?'all':ruleset, draftMode, agentVision, dualCommand:mode==='team3v3'&&dualCommand,
       ...(bridge?{listed:listedPublic,access,password:access==='password'?roomPassword:''}:{}) }
     else if (op === 'join') fields = { name, code: code.trim().toUpperCase() }
     else if (op === 'model') {
       op = 'seat'
-      fields = {
+      fields = provider === inverseProvider ? { index: data.index, kind: 'model', provider } : {
         index: data.index,
         kind: 'model',
         name,
@@ -169,7 +177,7 @@ export function Modal({
           <CardDetail room={room} cardId={data.index ?? -1} catalogName={data.initial}
             busy={busy} error={error} run={run} close={close} />
         ) : data.type === 'hero' ? (
-          <HeroDetail index={data.index ?? 0} kingdomName={data.kingdomName} godZhaoyunEdition={room?.game?.godZhaoyunEdition} />
+          <HeroDetail edition={data.edition??room?.edition} index={data.index ?? 0} kingdomName={data.kingdomName} godZhaoyunEdition={room?.game?.godZhaoyunEdition} />
         ) : (
           <form onSubmit={submit}>
             <div className="eyebrow">
@@ -222,10 +230,18 @@ export function Modal({
                 setMode(next)
                 if(next==='military8')setSize(8)
                 else if(next!=='kingdoms'&&size<5)setSize(5)
-                if(isCompetitive(next)){setSize(competitiveSizes[next]);setDraftMode('random')}
+                if(isCompetitive(next)){if(next==='team3v3'||ruleset==='fame2015'||ruleset==='fame2013'||ruleset==='fame2014'||ruleset==='fame2016'||ruleset==='mou'||ruleset==='shi')setRuleset('all');setSize(competitiveSizes[next]);setDraftMode('random')}
                 if(next==='kingdoms'){if(size<4)setSize(4);setDraftMode('random');setAgentVision('seat')}
               }}>{Object.entries(tableModes).map(([id,label])=><option key={id} value={id}>{label} · {modeDeckSize(id as TableMode)} 张</option>)}</select>
-              <small>{isCompetitive(mode)?competitiveSummary[mode]:mode==='kingdoms'?'四势力基础版独立牌堆，60 将、108 张牌。每席私选同势力双将。':mode==='standard'?'5–8 人，使用标准版与 EX 的 108 张游戏牌。':(mode==='military8'?'固定 8 人':'5–8 人')+'，标准含 EX 的 108 张加军争篇 52 张，共 160 张。'}</small>
+              <small>{isCompetitive(mode)?competitiveSummary[mode]:mode==='kingdoms'?'四势力独立牌堆，'+kingdomHeroesForEdition(print).length+' 将、108 张牌。每席私选同势力双将。':mode==='standard'?'5–8 人，使用标准版与 EX 的 108 张游戏牌。':(mode==='military8'?'固定 8 人':'5–8 人')+'，标准含 EX 的 108 张加军争篇 52 张，共 160 张。'}</small>
+            </label>}
+            {data.type==='create'&&!classicOnly&&<label className="field">武将版本
+              <select aria-label="武将版本" value={print} onChange={e=>{
+                setPrint(e.target.value as 'classic'|'mobile')
+                if(mode==='team3v3'||ruleset==='fame2015'||ruleset==='fame2013'||ruleset==='fame2014'||ruleset==='fame2016'||ruleset==='mou'||ruleset==='shi')setRuleset('all')
+              }}>
+                <option value="mobile">移动版</option><option value="classic">经典版</option>
+              </select>
             </label>}
             {data.type === 'create' && mode!=='kingdoms' && !isCompetitive(mode) && (
               <label className="field">选将方式
@@ -233,14 +249,14 @@ export function Modal({
                   <option value="random">标准抽选</option><option value="free">全武将自由选将</option>
                 </select>
                 <small>{draftMode==='free'
-                  ? '开放当前全部 '+heroesForRuleset('all').length+' 将。主公先选，之后按座次锁定并公开，每将限一席。'
+                  ? '开放当前全部 '+heroesForRuleset('all',poolEdition).length+' 将。主公先选，之后按座次锁定并公开，每将限一席。'
                   : '从下方武将包抽取候选。主公先选，其余角色各从三名候选中选一位。'}</small>
               </label>
             )}
             {data.type==='create'&&mode==='team3v3'&&<label className="field">操控席位<select value={dualCommand?'dual':'six'} onChange={e=>setDualCommand(e.target.value==='dual')}><option value="six">六人协同，每人一席</option><option value="dual">双人统率，每人三席</option></select></label>}
             {data.type === 'create' && mode!=='kingdoms' && mode!=='duel1v1' && draftMode==='random' && (
               <fieldset className="edition-select">
-                <legend>武将版本</legend>
+                <legend>武将范围</legend>
                 {(['standard', 'expansion'] as const).map((edition) => (
                   <label key={edition}>
                     <input type="radio" name="ruleset" value={edition}
@@ -252,9 +268,9 @@ export function Modal({
                 ))}
                 {ruleset!=='standard' && <label className="pack-choice">武将池
                   <select aria-label="扩展武将池" value={ruleset} onChange={e=>setRuleset(e.target.value as Ruleset)}>
-                    <option value="all">全部已开放身份武将</option><option value="expansion">标准＋神话再临六包</option>
-                    {Object.keys(expansionNames).filter(k=>heroesForRuleset(k as Ruleset).length>25).map(k=><option key={k} value={k}>{'标准＋'+rulesetName(k as Ruleset)}</option>)}
-                  </select><small>{heroesForRuleset(ruleset).length} 将</small></label>}
+                    <option value="all">{mobileTeam?'全部武将（含国战明将）':'全部已开放身份武将'}</option><option value="expansion">标准＋神话再临六包</option>
+                    {Object.keys(expansionNamesFor(poolEdition)).filter(k=>heroesForRuleset(k as Ruleset,poolEdition).length>25).map(k=><option key={k} value={k}>{'标准＋'+(k==='fame2015'&&poolEdition==='mobile'?'一将成名2015':rulesetName(k as Ruleset))}</option>)}
+                  </select><small>{heroPool(ruleset,poolEdition).length} 将{mobileTeam&&ruleset==='all'?' · 含国战关羽、国战黄月英、国战许褚，单将明置':''}</small></label>}
               </fieldset>
             )}
             {data.type === 'create' && (
@@ -321,19 +337,20 @@ export function Modal({
                       setModel(defaults[next])
                       setKey('')
                       setEndpoint(next === 'localrl' ? 'http://127.0.0.1:8788/decide' : '')
-                      if (next === 'localrl') {
-                        setLimit('2000')
-                        setKeepForRematch(true)
-                      }
+                      setLimit(String(Math.max((s?.calls ?? 0)+1,next==='localrl'?2000:160)))
+                      setKeepForRematch(next==='localrl')
                     }}
                   >
-                    {Object.entries(providers).map(([value, label]) => (
+                    {Object.entries(providers).filter(([value])=>value!==inverseProvider||s?.kind==='empty').map(([value, label]) => (
                       <option key={value} value={value}>
                         {label}
                       </option>
                     ))}
                   </select>
                 </label>
+                {provider === inverseProvider ? (
+                  <p className="form-hint">免 API Key，每席独立判断，只读取自己的视角，不参与桌聊。续局时重新开始记忆。</p>
+                ) : <>
                 {provider === 'localrl' && (
                   <label className="field">
                     本地推理地址
@@ -419,7 +436,7 @@ export function Modal({
                 </label>
                 {provider === 'localrl' ? (
                   <p className="form-hint">
-                    本地 ONNX 三模式自动路由（5 人标准 / 8 人军争 / 经典国战），免 API Key、无外部计费，并在对局调用中自动进行 KL 锚定在线学习。
+                    此席使用单独运行的 ONNX 推理服务，可用模式取决于服务配置。
                   </p>
                 ) : (
                   <>
@@ -429,6 +446,7 @@ export function Modal({
                     </p>
                   </>
                 )}
+                </>}
               </>
             )}
             {data.type === 'confirm' && (

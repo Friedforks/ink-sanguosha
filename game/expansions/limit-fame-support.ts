@@ -1,4 +1,5 @@
-import { attackRange, canSlash, distance } from '../cards'
+import {offerFaen} from './mobile-council'
+import { inAttackRange, canSlash } from '../cards'
 import { ruleFor } from '../military'
 import { ask, discard, emit, label, moveToHand, opt, push, random, skill } from '../shared'
 import type { Game, Option, Task } from '../types'
@@ -9,6 +10,7 @@ export function setFameFace(g:Game,seat:number,flipped:boolean,sober=false) {
   const p=g.players[seat]
   if(!!p.flags.flipped===flipped)return
   p.flags.flipped=flipped
+  offerFaen(g,seat)
   if(p.hero!=='界曹植'||!skill(g,seat,'酒诗')||(!sober&&!p.flags.jieChengzhang))return
   const tricks=g.pile.filter(id=>['锦囊','延时'].includes(ruleFor(g.cards[id].name).type))
   if(tricks.length)moveToHand(g,seat,tricks[Math.floor(random(g)*tricks.length)])
@@ -53,7 +55,7 @@ export function handleLimitFameSupport(g:Game,t:Task):boolean {
   switch(t.k){
     case 'jieAwaken': {
       const stats=g.stats?.seats[seat]
-      if(!stats||p.flags.jieChengzhang||!skill(g,seat,'成章')||stats.dealt+stats.taken<7)break
+      if(p.flags.jieChengzhang||!skill(g,seat,'成章')||p.flags.huishiReady!=='成章'&&(!stats||stats.dealt+stats.taken<7))break
       push(g,event(seat,'成章'),{k:'heal',from:seat,to:seat,n:1},{k:'draw',seat,n:1},{k:'jieUpgradeWine',seat})
       break
     }
@@ -88,7 +90,7 @@ export function handleLimitFameSupport(g:Game,t:Task):boolean {
       push(g,event(seat,'眩惑',to),{k:'draw',seat:to,n:2},{k:'jieDazzleAim',seat,owner:to});break
     case 'jieDazzleAim':{
       if(!p.alive||!g.players[owner].alive)break
-      const targets=others(g,owner).filter(i=>distance(g,owner,i)<=attackRange(g,owner)&&canSlash(g,owner,i))
+      const targets=others(g,owner).filter(i=>inAttackRange(g,owner,i)&&canSlash(g,owner,i))
       if(targets.length)chooseSeats(g,seat,'眩惑',targets,{k:'jieDazzleSlash',seat,owner},false)
       else push(g,{k:'jieDazzleTake',seat,owner,cards:[]})
       break

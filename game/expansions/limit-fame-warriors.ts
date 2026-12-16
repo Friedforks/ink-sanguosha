@@ -1,3 +1,4 @@
+import {benxi} from './mobile-campaign'
 import { ruleFor } from '../military'
 import { ask, emit, label, log, opt, push, random, remove, skill } from '../shared'
 import type { Game, Option, Task } from '../types'
@@ -18,10 +19,11 @@ export function assaultSlash(g:Game,seat:number,id:number) {
 }
 
 export function assaultExempt(g:Game,seat:number,id:number) {
-  return g.active===seat&&!!g.turn.assaultKeepSlash&&assaultSlash(g,seat,id)
+  return g.active===seat&&(!!g.turn.luoshenCards?.includes(id)||!!g.turn.assaultKeepSlash&&assaultSlash(g,seat,id))
 }
 
 export function assaultIgnoresArmor(g:Game,from:number|null|undefined,to:number) {
+  if(from!=null&&to!==from&&benxi(g,from))return true
   return from===g.active&&isFameWarrior(g,from,'界高顺')&&g.turn.mobileDuelTarget===to&&g.phase==='出牌阶段'
 }
 

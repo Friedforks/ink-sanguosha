@@ -58,7 +58,7 @@ export function seatStatus(g: Game, seat: number, canSeePrivate: boolean) {
   }
   cardZone('fields', '田', f.fields, true, '屯田令此角色计算至他人的距离减去田数。')
   cardZone('ren', '任', f.ren == null ? [] : [f.ren], true, '贞良以此牌的颜色或类别为准，结束阶段可用明任替换。')
-  cardZone('stars', '星', f.stars, canSeePrivate, '七星可与手牌等量交换，也可消耗星发动大雾或狂风。')
+  cardZone('stars', '星', f.stars, canSeePrivate, f.mouFate==='success'?'星可直接使用或打出，准备阶段更替，数量影响空城判定。':'七星可与手牌等量交换，也可消耗星发动大雾或狂风。')
   cardZone('rong', '荣', f.rong, canSeePrivate, '征荣置于武将牌上的牌，可用于鸿举和清侧。')
   cardZone('kong', '箜声', f.kong, canSeePrivate, '结束阶段使用其中的装备牌并取回其余牌。')
   cardZone('reserve', '清俭', f.btReserve, canSeePrivate, '这些牌暂置于武将牌上，本回合结束时分配给其他角色。')

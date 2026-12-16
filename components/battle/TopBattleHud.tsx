@@ -1,4 +1,5 @@
 'use client'
+import { inverseProvider } from '../../lib/inverse-model'
 import {competitiveSummary,isCompetitive} from '../../game/room-rules'
 
 import { useState } from 'react'
@@ -37,7 +38,7 @@ export function TopBattleHud({ room, copy, home, open, view, setView, openReplay
   const phase = phases.findIndex(label => game.phase === label + '阶段')
   const mode = room.mode ?? 'identity'
   const counts = mode === 'kingdoms' || isCompetitive(mode) ? undefined : room.roleCounts ?? roleCounts(room.size)
-  const myModels = room.seats.filter(seat => seat.mine && seat.kind === 'model')
+  const myModels = room.seats.filter(seat => seat.mine && seat.kind === 'model' && seat.provider !== inverseProvider)
   const operate = (dialog: Dialog) => { setMenu(false); open(dialog) }
   return <>
     <button className="hud-icon hud-room-menu" aria-label="房间操作" title="房间操作" aria-expanded={menu}

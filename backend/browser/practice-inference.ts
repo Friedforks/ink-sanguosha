@@ -6,6 +6,7 @@ import duel1v1URL from './practice-assets/duel1v1.onnx?url'
 import team2v2URL from './practice-assets/team2v2.onnx?url'
 import team3v3URL from './practice-assets/team3v3.onnx?url'
 import {encodePracticeV3} from '../../game/practice/observation-v3'
+import {guardPracticeResponse} from '../../game/practice/response-guard'
 import type {Game} from '../../game/engine'
 
 const modeURLs:Record<string,string>={
@@ -67,7 +68,7 @@ export async function neuralChoice(g:Game){
       if(best<0||logits[i]>logits[best])best=i
     }
     if(best<0)best=0
-    const choice=enc.optionIds[best]
+    const choice=guardPracticeResponse(g,enc.optionIds[best],logits)
     if(hasEnd){
       if(choice!=='end'){
         const c=(guard.counts[choice]??0)+1

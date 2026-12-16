@@ -14,7 +14,20 @@ import (
 
 const balanceSchema = `CREATE TABLE IF NOT EXISTS platform_balance_games(id TEXT PRIMARY KEY,hour INTEGER NOT NULL,mode TEXT NOT NULL,size INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS balance_scope ON platform_balance_games(mode,size,hour);
-CREATE TABLE IF NOT EXISTS platform_hero_hours(hour INTEGER NOT NULL,mode TEXT NOT NULL,size INTEGER NOT NULL,role TEXT NOT NULL,hero TEXT NOT NULL,plays INTEGER NOT NULL,wins INTEGER NOT NULL,PRIMARY KEY(hour,mode,size,role,hero));`
+CREATE TABLE IF NOT EXISTS platform_hero_hours(hour INTEGER NOT NULL,mode TEXT NOT NULL,size INTEGER NOT NULL,role TEXT NOT NULL,hero TEXT NOT NULL,plays INTEGER NOT NULL,wins INTEGER NOT NULL,PRIMARY KEY(hour,mode,size,role,hero));
+CREATE TABLE IF NOT EXISTS platform_balance_editions(
+ id TEXT PRIMARY KEY REFERENCES platform_balance_games(id) ON DELETE CASCADE, edition TEXT NOT NULL, rule_version TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS balance_archive_queue ON platform_archive(ended DESC);
+-- Mark archives that were already aggregated and carry no new metadata.
+-- The hot statistics path never has to parse their replay descriptions again.
+INSERT OR IGNORE INTO platform_balance_editions
+ SELECT g.id,'','' FROM platform_balance_games g JOIN platform_archive a USING(id) LEFT JOIN platform_balance_editions v USING(id)
+ WHERE v.id IS NULL AND coalesce(json_extract(a.meta,'$.edition'),'')='';
+CREATE TABLE IF NOT EXISTS platform_hero_print_hours(
+ hour INTEGER NOT NULL, mode TEXT NOT NULL, size INTEGER NOT NULL, role TEXT NOT NULL, hero TEXT NOT NULL,
+ edition TEXT NOT NULL, rule_version TEXT NOT NULL, hero_id TEXT NOT NULL, slot TEXT NOT NULL,
+ plays INTEGER NOT NULL, wins INTEGER NOT NULL, PRIMARY KEY(hour,mode,size,role,hero,edition,rule_version,hero_id,slot));
+CREATE INDEX IF NOT EXISTS balance_print_scope ON platform_hero_print_hours(hero_id,hour);`
 
 var modeIDs = map[string]string{"经典身份": "identity", "八人军争": "military8", "经典国战": "kingdoms", "纯标准身份": "standard", "单挑擂台": "duel1v1", "欢乐成双": "team2v2", "统率三军": "team3v3"}
 
@@ -118,13 +131,14 @@ func (p *platform) balanceBans(w http.ResponseWriter, r *http.Request) {
 }
 
 type balancePlayer struct {
-	Hero, Role string
-	Deployed   []string
-	Kingdom    *struct{ Head, Deputy string }
+	Hero, HeroID, Role string
+	Deployed           []string
+	Kingdom            *struct{ Head, Deputy, HeadID, DeputyID string }
 }
 type balanceFrame struct {
-	Winner  string
-	Players []balancePlayer
+	Winner               string
+	Players              []balancePlayer
+	Edition, RuleVersion string `json:"-"`
 }
 
 func (p *platform) collectHeroStats(ctx context.Context, limit int) error {
@@ -137,7 +151,13 @@ func (p *platform) collectHeroStats(ctx context.Context, limit int) error {
 		}
 		var id, mode string
 		var at int64
-		err = tx.QueryRowContext(ctx, `SELECT a.id,json_extract(a.meta,'$.mode'),a.ended FROM platform_archive a LEFT JOIN platform_balance_games g USING(id) WHERE g.id IS NULL ORDER BY a.ended DESC LIMIT 1`).Scan(&id, &mode, &at)
+		// A second ledger allows an existing installation to backfill printed
+		// versions without double-counting its historical name aggregates.
+		var f balanceFrame
+		err = tx.QueryRowContext(ctx, `SELECT a.id,json_extract(a.meta,'$.mode'),a.ended,
+ coalesce(json_extract(a.meta,'$.edition'),''),coalesce(json_extract(a.meta,'$.ruleVersion'),'')
+ FROM platform_archive a LEFT JOIN platform_balance_editions v USING(id) WHERE v.id IS NULL
+ ORDER BY a.ended DESC LIMIT 1`).Scan(&id, &mode, &at, &f.Edition, &f.RuleVersion)
 		if errors.Is(err, sql.ErrNoRows) {
 			tx.Rollback()
 			return nil
@@ -147,7 +167,6 @@ func (p *platform) collectHeroStats(ctx context.Context, limit int) error {
 			return err
 		}
 		var raw []byte
-		var f balanceFrame
 		err = tx.QueryRowContext(ctx, "SELECT frame FROM platform_archive_frames WHERE id=? ORDER BY rev DESC LIMIT 1", id).Scan(&raw)
 		if errors.Is(err, sql.ErrNoRows) {
 			var doc []byte
@@ -186,16 +205,34 @@ func recordHeroStats(tx *sql.Tx, id, mode string, at int64, f balanceFrame) erro
 		return err
 	}
 	inserted, err := res.RowsAffected()
-	if err != nil || inserted == 0 {
+	if err != nil {
 		return err
 	}
+	res, err = tx.Exec("INSERT OR IGNORE INTO platform_balance_editions VALUES(?,?,?)", id, f.Edition, f.RuleVersion)
+	if err != nil {
+		return err
+	}
+	printed, err := res.RowsAffected()
+	if err != nil || (inserted == 0 && printed == 0) {
+		return err
+	}
+	// A legacy name carries no evidence of a particular printed edition.
+	keepPrints := printed != 0 && f.Edition != ""
+	type appearance struct{ hero, id, slot string }
 	for _, player := range f.Players {
-		roster := []string{player.Hero}
+		roster := []appearance{{player.Hero, player.HeroID, "hero"}}
 		if len(player.Deployed) > 0 {
-			roster = player.Deployed
+			roster = nil
+			for _, hero := range player.Deployed {
+				entry := appearance{hero: hero, slot: "hero"}
+				if hero == player.Hero {
+					entry.id = player.HeroID
+				}
+				roster = append(roster, entry)
+			}
 		}
-		if player.Kingdom != nil {
-			roster = []string{player.Kingdom.Head, player.Kingdom.Deputy}
+		if k := player.Kingdom; k != nil {
+			roster = []appearance{{k.Head, k.HeadID, "head"}, {k.Deputy, k.DeputyID, "deputy"}}
 		}
 		side := player.Role
 		if side == "忠臣" || side == "主公" {
@@ -203,31 +240,45 @@ func recordHeroStats(tx *sql.Tx, id, mode string, at int64, f balanceFrame) erro
 		}
 		win := side != "" && side == strings.TrimSuffix(f.Winner, "胜利")
 		seen := map[string]bool{}
-		for _, hero := range roster {
-			if hero == "" || seen[hero] {
+		for _, entry := range roster {
+			if entry.hero == "" {
 				continue
 			}
-			seen[hero] = true
-			if _, err = tx.Exec(`INSERT INTO platform_hero_hours VALUES(?,?,?,?,?,1,?) ON CONFLICT(hour,mode,size,role,hero) DO UPDATE SET plays=plays+1,wins=wins+excluded.wins`, hour, mode, len(f.Players), player.Role, hero, win); err != nil {
-				return err
+			if inserted != 0 && !seen[entry.hero] {
+				if _, err = tx.Exec(`INSERT INTO platform_hero_hours VALUES(?,?,?,?,?,1,?) ON CONFLICT(hour,mode,size,role,hero) DO UPDATE SET plays=plays+1,wins=wins+excluded.wins`, hour, mode, len(f.Players), player.Role, entry.hero, win); err != nil {
+					return err
+				}
 			}
+			if keepPrints && (!seen[entry.hero] || player.Kingdom != nil) {
+				if _, err = tx.Exec(`INSERT INTO platform_hero_print_hours VALUES(?,?,?,?,?,?,?,?,?,1,?)
+ ON CONFLICT DO UPDATE SET plays=plays+1,wins=wins+excluded.wins`, hour, mode, len(f.Players), player.Role,
+					entry.hero, f.Edition, f.RuleVersion, entry.id, entry.slot, win); err != nil {
+					return err
+				}
+			}
+			seen[entry.hero] = true
 		}
 	}
 	return nil
 }
 
 type heroStat struct {
-	Mode  string  `json:"mode"`
-	Size  int     `json:"size"`
-	Role  string  `json:"role"`
-	Hero  string  `json:"hero"`
-	Plays int     `json:"plays"`
-	Wins  int     `json:"wins"`
-	Games int     `json:"games"`
-	Rate  float64 `json:"rate"`
-	Pick  float64 `json:"pick"`
-	Low   float64 `json:"low"`
-	High  float64 `json:"high"`
+	Mode        string  `json:"mode"`
+	Size        int     `json:"size"`
+	Role        string  `json:"role"`
+	Hero        string  `json:"hero"`
+	HeroID      string  `json:"heroId,omitempty"`
+	Edition     string  `json:"edition,omitempty"`
+	RuleVersion string  `json:"ruleVersion,omitempty"`
+	HeadPlays   int     `json:"headPlays,omitempty"`
+	DeputyPlays int     `json:"deputyPlays,omitempty"`
+	Plays       int     `json:"plays"`
+	Wins        int     `json:"wins"`
+	Games       int     `json:"games"`
+	Rate        float64 `json:"rate"`
+	Pick        float64 `json:"pick"`
+	Low         float64 `json:"low"`
+	High        float64 `json:"high"`
 }
 
 func (p *platform) heroStats(w http.ResponseWriter, r *http.Request) {
@@ -254,10 +305,29 @@ func (p *platform) heroStats(w http.ResponseWriter, r *http.Request) {
 		platformFailure(w)
 		return
 	}
-	rows, err := p.db.QueryContext(r.Context(), `WITH modes AS (SELECT mode,size,count(*) games FROM platform_balance_games WHERE hour>=?1 GROUP BY mode,size)
+	heroID, edition, version := query.Get("heroId"), query.Get("edition"), query.Get("ruleVersion")
+	versioned := heroID != "" || edition != "" || version != ""
+	args := []any{time.Now().UnixMilli()/3600000 - int64(hours-1), query.Get("mode"), query.Get("role"), query.Get("hero"), size}
+	statement := `WITH modes AS (SELECT mode,size,count(*) games FROM platform_balance_games WHERE hour>=?1 GROUP BY mode,size)
  SELECT h.mode,h.size,h.role,h.hero,sum(h.plays) p,sum(h.wins),m.games FROM platform_hero_hours h JOIN modes m USING(mode,size)
  WHERE h.hour>=?1 AND (?2='' OR h.mode=?2) AND (?3='' OR h.role=?3) AND (?4='' OR h.hero=?4) AND (?5=0 OR h.size=?5)
- GROUP BY h.mode,h.size,h.role,h.hero ORDER BY p DESC,h.mode,h.role,h.hero LIMIT 500`, time.Now().UnixMilli()/3600000-int64(hours-1), query.Get("mode"), query.Get("role"), query.Get("hero"), size)
+ GROUP BY h.mode,h.size,h.role,h.hero ORDER BY p DESC,h.mode,h.role,h.hero LIMIT 500`
+	if versioned {
+		// Pick rate uses all games on the matching rules, not just those in
+		// which this print was chosen. Keep old callers on the original query.
+		statement = `WITH modes AS (
+ SELECT mode,size,edition,rule_version,count(*) games FROM platform_balance_games JOIN platform_balance_editions USING(id)
+ WHERE hour>=?1 AND (?7='' OR edition=?7) AND (?8='' OR rule_version=?8) GROUP BY mode,size,edition,rule_version)
+ SELECT h.mode,h.size,h.role,h.hero,sum(h.plays) p,sum(h.wins),m.games,h.hero_id,h.edition,h.rule_version,
+ sum(iif(h.slot='head',h.plays,0)),sum(iif(h.slot='deputy',h.plays,0))
+ FROM platform_hero_print_hours h JOIN modes m USING(mode,size,edition,rule_version)
+ WHERE h.hour>=?1 AND (?2='' OR h.mode=?2) AND (?3='' OR h.role=?3) AND (?4='' OR h.hero=?4)
+ AND (?5=0 OR h.size=?5) AND (?6='' OR h.hero_id=?6)
+ GROUP BY h.mode,h.size,h.role,h.hero,h.hero_id,h.edition,h.rule_version
+ ORDER BY p DESC,h.mode,h.role,h.hero,h.hero_id,h.edition,h.rule_version LIMIT 500`
+		args = append(args, heroID, edition, version)
+	}
+	rows, err := p.db.QueryContext(r.Context(), statement, args...)
 	if err != nil {
 		platformFailure(w)
 		return
@@ -267,7 +337,11 @@ func (p *platform) heroStats(w http.ResponseWriter, r *http.Request) {
 	const z = 1.959963984540054
 	for rows.Next() {
 		var h heroStat
-		if err = rows.Scan(&h.Mode, &h.Size, &h.Role, &h.Hero, &h.Plays, &h.Wins, &h.Games); err != nil {
+		fields := []any{&h.Mode, &h.Size, &h.Role, &h.Hero, &h.Plays, &h.Wins, &h.Games}
+		if versioned {
+			fields = append(fields, &h.HeroID, &h.Edition, &h.RuleVersion, &h.HeadPlays, &h.DeputyPlays)
+		}
+		if err = rows.Scan(fields...); err != nil {
 			platformFailure(w)
 			return
 		}

@@ -17,6 +17,22 @@
 
 ## 启动自托管版
 
+Linux 服务器也可使用 Docker Compose。先在项目根目录运行
+`python deploy/stage.py <新目录>` 生成部署目录。同级的 `ink-sanguosha-ai`
+提供 ONNX 模型文件，也可用 `--ai` 指定它的位置。部署目录包含游戏源码和推理资源。
+数据库、账号密钥和 SMTP 配置留在原环境。
+
+在部署目录运行 `docker compose --profile ai --profile tunnel up -d --build --wait`
+启动完整游戏、ONNX 推理和临时 HTTPS 入口。用 `docker compose logs tunnel`
+查看临时网址。若直接使用服务器公网 IP，可在环境变量 `INK_PUBLIC_IP` 中设置该地址，
+并用 `docker compose -f compose.yaml -f compose.https.yaml --profile ai up -d --build --wait`
+启动带自动续期证书的反向代理。证书验证要求公网能访问 80 和 443 端口。
+域名的 DNS 记录指向同一服务器后，可设置
+`INK_HTTPS_ALIASES=', https://你的域名'`，让同一反向代理签发域名证书。
+
+数据库和游戏密钥写入 `game-data` 卷。更新容器时保留该卷。
+新部署从空数据库开始，使用邮件验证码前需另外配置 SMTP。
+
 在项目根目录安装依赖后运行 `npm run start:go`，访问 `http://127.0.0.1:3180`。需要 Node.js 22.13+ 和 Go 1.26+；启动器首次构建 UI，Go 同时提供页面与牌桌 API。备份、局域网监听及纯 API 模式见[性能与运维](07-capacity-ops.md)。
 
 ## 交付边界

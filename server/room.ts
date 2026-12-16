@@ -1,3 +1,5 @@
+import { inverseModel, inverseProvider, supportsInverse } from '../lib/inverse-model';
+import type { InverseState } from './inverse';
 import {getDecision,view,type Game} from "../game/engine";
 import {ruleTransition,type Actor,type RuleSlot} from './rule-transition';
 import {currentStargaze,humanDecision} from "../game/skill-ui";
@@ -19,6 +21,8 @@ import { changeDeathWatch, deathWatchView, expireDeathWatches, type StoredDeathW
 export interface Seat { chatGeneration?:string; kind:"empty"|"human"|"model"; name:string; owner:string; ai?:ModelSeat; trustee?:boolean; missedDecisions?:number; timeoutCount?:number; }
 export interface Room {
  ruleJournal?:RuleSlot;
+ // Saved privately per seat so reconnects and rule-worker handoffs preserve the observation.
+ inverseState?: Record<number, InverseState>;
  seasonPool?:Game['seasonPool'];
  platformMatchId?:string;
  autoTurn?:{turn:number;seat:number;actions:number};
@@ -29,6 +33,7 @@ export interface Room {
  chatJobs?:ChatJob[]; chatCursor?:number; nextChatAt?:Record<number,number>; chatAmbient?:'armed'|'done';
  chat?: ChatMessage[]; chatReceipts?:Record<string,ChatReceipt>; lobbyHistory?:MatchMemory;
  agentVision?:'seat'|'omniscient';
+ edition?:import('../game/editions').Edition;
  ruleset?:Ruleset;
  mode?:TableMode;
  // Earlier rooms already used mode "identity" for lobbies with the 108-card deck.
@@ -60,12 +65,14 @@ export function makeRoom(code:string,uid:string,data:Data,now:number):Room {
  if(typeof mode!=='string'||!Object.hasOwn(tableModes,mode))fail('未知的对战玩法。');
  const size=integer(data.size,2,8,'请选择有效的牌桌人数。');
  if(!validModeSize(mode,size))fail('该玩法不支持所选人数。');
- const ruleset=data.ruleset??'standard';
- if(!validRuleset(ruleset))fail('未知的武将包。');
+ const edition=isCompetitive(mode)&&mode!=='team3v3'?'classic':data.edition??'mobile';
+ if(edition!=='classic'&&edition!=='mobile')fail('未知的武将版本。');
+ const ruleset=data.ruleset??(mode==='team3v3'&&edition==='mobile'?'all':'standard');
+ if(!validRuleset(ruleset,edition))fail('未知的武将包。');
  const draftMode=data.draftMode??'random';
  if(draftMode!=='free'&&draftMode!=='random')fail('未知的选将方式。');
  const agentVision=data.agentVision??'seat';if(agentVision!=='seat'&&agentVision!=='omniscient')fail('未知的模型视角。');
- return {code,size,mode,...(mode==='team3v3'&&data.dualCommand===true?{dualCommand:true}:{}),...(mode==='identity'?{identityDeck:'military' as const}:{}),ruleset:mode==='duel1v1'?'standard':draftMode==='free'&&!isCompetitive(mode)&&ruleset!=='all'?'expansion':ruleset,draftMode:mode==='kingdoms'||isCompetitive(mode)?'random':draftMode,agentVision:mode==='kingdoms'?'seat':agentVision,host:uid,members:{[uid]:name},seats:Array.from({length:size},blank),phase:"lobby",game:null,paused:null,blocked:null,lease:null,retry:null,watch:now,notice:""};
+ return {code,size,mode,edition,...(mode==='team3v3'&&data.dualCommand===true?{dualCommand:true}:{}),...(mode==='identity'?{identityDeck:'military' as const}:{}),ruleset:mode==='duel1v1'?'standard':draftMode==='free'&&!isCompetitive(mode)&&ruleset!=='all'?'expansion':ruleset,draftMode:mode==='kingdoms'||isCompetitive(mode)?'random':draftMode,agentVision:mode==='kingdoms'?'seat':agentVision,host:uid,members:{[uid]:name},seats:Array.from({length:size},blank),phase:"lobby",game:null,paused:null,blocked:null,lease:null,retry:null,watch:now,notice:""};
 }
 function controlledSeat(r:Room,uid:string,id?:string){
  const mine=r.seats.map((s,i)=>s.owner===uid&&s.kind==='human'?i:-1).filter(i=>i>=0);
@@ -99,7 +106,7 @@ export function project(r:Room,uid:string,as:unknown,now=Date.now()) {
  // During a private response, polling permission must not identify which seat holds a playable card.
  const schedulerSeat=r.game?.decision?.seat??d?.seat;
  const modelPending=!!(d&&schedulerSeat!==undefined&&r.phase==='playing'&&!r.paused&&(
-   hiddenResponse?r.seats.some(s=>s.kind==='model'):r.seats[schedulerSeat]?.kind==='model'
+   hiddenResponse?r.seats.some(s=>s.kind==='model'||s.trustee):r.seats[schedulerSeat]?.kind==='model'||r.seats[schedulerSeat]?.trustee
  ));
  const deathWatch=r.dualCommand?undefined:deathWatchView(r,uid);
  const game=r.game?view(r.game,pov,seeAll):null;
@@ -111,7 +118,7 @@ export function project(r:Room,uid:string,as:unknown,now=Date.now()) {
    const target=watching.target, {cards,players}=r.game;
    game.players[target].hand=players[target].hand.map(id=>({...cards[id]}));
  }
- return {code:r.code,matchNumber:r.matchNumber??1,size:r.size,mode,roleCounts:mode==='kingdoms'||isCompetitive(mode)?undefined:roleCounts(r.size),draftMode:r.draftMode??'random',agentVision:r.agentVision??'seat',ruleset:r.ruleset??'standard',host:r.host===uid,me:r.members[uid]??"",phase:r.phase,pureAI,paused:r.paused,notice:r.notice,blockedSeat:r.blocked,
+ return {code:r.code,edition:r.edition??'classic',matchNumber:r.matchNumber??1,size:r.size,mode,roleCounts:mode==='kingdoms'||isCompetitive(mode)?undefined:roleCounts(r.size),draftMode:r.draftMode??'random',agentVision:r.agentVision??'seat',ruleset:r.ruleset??'standard',host:r.host===uid,me:r.members[uid]??"",phase:r.phase,pureAI,paused:r.paused,notice:r.notice,blockedSeat:r.blocked,
    ...(r.platformMatchId&&owned>=0?{platformMatchId:r.platformMatchId}:{}),
    ...(r.phase==='ended'&&r.ruleJournal&&r.seats.some(s=>s.owner===uid)?{hasRuleJournal:true}:{}),
    ...(r.dualCommand?{dualCommand:true,controlledSeat:owned}:{}),chat:publicChatMessages(r.chat??[]),chatMembers:chatMembers(r),...chatStatuses(r),emotes:publicEmotes(r,now),
@@ -119,10 +126,10 @@ export function project(r:Room,uid:string,as:unknown,now=Date.now()) {
    decisionDeadline:r.paused||hiddenResponse?null:(rawDecision?.seat===owned?r.draftDeadline:undefined)??r.timer?.expires??null,serverNow:now,
    seats:r.seats.map((s,index)=>({index,kind:s.kind,name:s.name,ownerName:r.members[s.owner]??"",mine:s.owner===uid,provider:s.ai?.provider,model:s.ai?.model,effort:s.ai?(s.ai.effort??defaultEffort(s.ai.provider)):undefined,limit:s.ai?.limit,
      ...(s.trustee?{trustee:true}:{}),
-     ...(s.ai?{keepForRematch:s.ai.keepForRematch===true,needsKey:r.phase==='lobby'&&!s.ai.cipher}:{}),
+     ...(s.ai?{keepForRematch:s.ai.keepForRematch===true,needsKey:r.phase==='lobby'&&s.ai.provider!==inverseProvider&&!s.ai.cipher}:{}),
      ...(s.ai?.provider==='custom'&&s.owner===uid?{endpoint:s.ai.endpoint}:{}),
      ...(s.ai?.provider==='localrl'&&s.owner===uid?{endpoint:s.ai.endpoint}:{}),
-     ...(s.ai&&(r.phase!=='playing'||s.owner===uid||seeAll||spectatorView===index)?{calls:s.ai.calls}:{})})),
+     ...(s.ai&&(r.phase!=='playing'||(s.owner===uid&&s.ai.provider!==inverseProvider)||seeAll||spectatorView===index)?{calls:s.ai.calls}:{})})),
    ...(deathWatch?{deathWatch}:{}),game,pendingSeat,modelPending,decision:visibleDecision};
 }
 export function modelScope(r:Room,i:number){return seatKeyScope(r.code,i,r.seats[i].owner);}
@@ -144,6 +151,7 @@ export function syncTimer(r:Room,now:number){
 export function endIfWon(r:Room){
  expireDeathWatches(r);
  if(r.game?.winner){
+   delete r.inverseState;delete r.autoTurn;
    invalidateChat(r,'牌局已结束。');r.phase="ended";r.paused=null;r.blocked=null;r.lease=null;r.retry=null;
    for(const seat of r.seats)if(seat.ai&&!seat.ai.keepForRematch)seat.ai.cipher="";
  }
@@ -197,7 +205,7 @@ export async function change(r:Room,uid:string,b:Data,master:string,now:number){
    r.matchNumber=match+1;
    r.decisionBase=r.game.counter;
    r.historyBase=(r.historyBase??0)+(r.game.memory?.archived??0);
-   delete r.draftDeadline;delete r.ruleJournal;r.phase='lobby';r.game=null;r.paused=null;r.blocked=null;r.timer=null;
+   delete r.inverseState;delete r.autoTurn;delete r.draftDeadline;delete r.ruleJournal;r.phase='lobby';r.game=null;r.paused=null;r.blocked=null;r.timer=null;
    r.notice='';r.watch=now;resetLease(r);
    delete r.lobbyHistory;delete r.emoteFeed;delete r.deathWatch;delete r.chat;delete r.teamChat;delete r.chatReceipts;
    delete r.chatJobs;delete r.chatCursor;delete r.nextChatAt;delete r.chatAmbient;
@@ -212,6 +220,7 @@ export async function change(r:Room,uid:string,b:Data,master:string,now:number){
  if(op==="close"){
    if(!host)fail("仅房主可关闭房间。",403);
    for(const s of r.seats)if(s.ai)s.ai.cipher="";
+   delete r.inverseState;delete r.autoTurn;
    invalidateChat(r,'房间已关闭。');r.phase="closed";r.game=null;r.lease=null;return;
  }
  if(op==="leave"){
@@ -225,6 +234,7 @@ export async function change(r:Room,uid:string,b:Data,master:string,now:number){
  if(op==="seat"||op==="revoke"){
    const i=integer(b.index,0,r.size-1,"无效座位。"), seat=r.seats[i];
    if(op==="revoke"){
+     if(seat.ai?.provider===inverseProvider&&r.phase!=='lobby')fail('墨阵 V16 仅能在准备阶段离座。',409);
      if(seat.owner!==uid||!seat.ai)fail("只能撤销自己提供的模型。",403);
      invalidateChat(r,'模型凭据已撤销。',i);
      if(r.phase==="lobby")r.seats[i]=blank();
@@ -251,7 +261,15 @@ export async function change(r:Room,uid:string,b:Data,master:string,now:number){
       invalidateChat(r,"模型席位已更换。",i);r.seats[i]={kind:"human",owner:uid,name:r.members[uid]};return;
    }
    if(b.kind!=="model")fail("请选择座位类型。");
-   const provider=str(b.provider);const preset=Object.hasOwn(presets,provider)?presets[provider]:null;
+   const provider=b.provider===undefined&&seat.kind==='empty'?inverseProvider:str(b.provider);const preset=Object.hasOwn(presets,provider)?presets[provider]:null;
+   if(provider===inverseProvider){
+     if(!supportsInverse(r))fail('该牌桌的模式或人数不支持墨阵 V16。');
+     if(r.phase!=='lobby'||seat.kind!=='empty')fail('请在准备阶段选择一个空席。',409);
+     invalidateChat(r,'模型席位已更换。',i);
+     r.seats[i]={kind:'model',owner:uid,name:'墨阵 AI '+(i+1),
+       ai:{provider,model:inverseModel,endpoint:'',cipher:'',calls:0,limit:10000,keepForRematch:true}};
+     return;
+   }
    if(!preset&&provider!=="custom"&&provider!=="localrl")fail("请选择模型平台。");
    const base=provider==="localrl"?(str(b.endpoint,512)||DEFAULT_LOCAL_RL_URL):(preset?.url??str(b.endpoint,512));
    const endpoint=provider==="localrl"?localEndpointURL(base):endpointURL(base);
@@ -274,13 +292,15 @@ export async function change(r:Room,uid:string,b:Data,master:string,now:number){
    if(!host)fail("仅房主可开局。",403);
    if((b.matchNumber??1)!==(r.matchNumber??1))fail('牌局已更新，请刷新牌桌。',409);
    if(r.phase!=="lobby"||r.seats.some(s=>s.kind==="empty"))fail("请先坐满所选人数。",409);
-   const blocked=r.seats.findIndex(s=>s.ai&&(!s.ai.cipher||s.ai.calls>=s.ai.limit));
+   const blocked=r.seats.findIndex(s=>s.ai&&s.ai.provider!==inverseProvider&&(!s.ai.cipher||s.ai.calls>=s.ai.limit));
    if(blocked>=0)fail((blocked+1)+'号模型席需要提供者补充凭据或提高调用上限。',409);
-   r.game=ruleTransition(r,{op:'start',names:r.seats.map(s=>s.name),ruleset:r.ruleset??'standard',draft:r.draftMode??'random',mode:roomMode(r),counter:r.decisionBase??0,pool:r.seasonPool},'automatic')!;if(r.lobbyHistory&&r.game.memory){
+   delete r.inverseState;delete r.autoTurn;
+   for(const seat of r.seats)if(seat.ai?.provider===inverseProvider)seat.ai.calls=0;
+   r.game=ruleTransition(r,{op:'start',edition:r.edition,names:r.seats.map(s=>s.name),ruleset:r.ruleset??'standard',draft:r.draftMode??'random',mode:roomMode(r),counter:r.decisionBase??0,pool:r.seasonPool},'automatic')!;if(r.lobbyHistory&&r.game.memory){
      r.game.memory.archived=r.lobbyHistory.archived;
      r.game.memory.rows.unshift(...r.lobbyHistory.rows);delete r.lobbyHistory;
    }
-   if(pure(r))r.chatAmbient='armed';
+   if(pure(r)&&r.seats.some(s=>s.ai?.provider!==inverseProvider))r.chatAmbient='armed';
    r.replayFromStart=true;r.phase="playing";r.watch=now;return;
  }
  if(op==="resume"){

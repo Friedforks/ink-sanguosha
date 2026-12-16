@@ -1,4 +1,4 @@
-import {heroesForRuleset} from './catalog'
+import {heroesForRuleset,team3v3Heroes} from './catalog'
 import {kingdomHeroes} from './kingdoms-catalog'
 import {competitiveSizes,type TableMode} from './room-rules'
 
@@ -7,7 +7,7 @@ export const duelHeroes=()=>heroesForRuleset('standard').filter(h=>!['刘备','�
 export type SeasonPool={season:number;heroes:string[]}
 export function checkedBans(mode:TableMode,value:unknown){
   if(!Array.isArray(value)||value.length>160||!value.every(v=>typeof v==='string'&&v.length<=32))throw Error('无效的禁将表')
-  const candidates=mode==='duel1v1'?duelHeroes():mode==='kingdoms'?kingdomHeroes:heroesForRuleset('all')
+  const candidates=mode==='duel1v1'?duelHeroes():mode==='kingdoms'?kingdomHeroes:mode==='team3v3'?team3v3Heroes('all','mobile'):heroesForRuleset('all')
   const names=new Set(candidates.map(h=>h.name)),banned=new Set<string>(value)
   if(value.length!==banned.size||value.some(v=>!names.has(v)))throw Error('禁将表中存在重复或该玩法无效的武将')
   const remaining=candidates.filter(h=>!banned.has(h.name))

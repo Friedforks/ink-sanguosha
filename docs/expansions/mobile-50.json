@@ -1,0 +1,3699 @@
+{
+  "baseline": {
+    "release": "mobile174",
+    "source": "mobile-coverage.json",
+    "identity": 174,
+    "kingdoms": 36,
+    "rows": 709
+  },
+  "target": {
+    "identity": 47,
+    "kingdoms": 3,
+    "batchSize": 10
+  },
+  "statusMeaning": {
+    "published": "已发布并完成线上抽检",
+    "local_candidate": "本地候选，待整批验收与发布",
+    "planned": "入选，待逐页核对规则和实现",
+    "deferred": "本轮暂缓"
+  },
+  "batches": [
+    {
+      "batch": 1,
+      "focus": "身份支援、觉醒和国战标准场修订",
+      "versions": [
+        {
+          "mode": "identity",
+          "id": 126,
+          "heroId": "mobile:identity:126",
+          "name": "关平",
+          "faction": "蜀",
+          "skills": [
+            "龙吟"
+          ],
+          "reason": "让队友能支援连续出杀，也能比较红杀与黑杀的收益。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-126.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile181"
+        },
+        {
+          "mode": "identity",
+          "id": 321,
+          "heroId": "mobile:identity:321",
+          "name": "臧霸",
+          "faction": "魏",
+          "skills": [
+            "横江"
+          ],
+          "reason": "以受伤换取对行动者手牌上限的压制，考验弃牌规划。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-321.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile181"
+        },
+        {
+          "mode": "identity",
+          "id": 70,
+          "heroId": "mobile:identity:70",
+          "name": "SP赵云",
+          "faction": "群",
+          "skills": [
+            "龙胆",
+            "冲阵"
+          ],
+          "reason": "让龙胆的攻防转换兼有夺牌选择，适合对比普通赵云。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-70.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile181"
+        },
+        {
+          "mode": "identity",
+          "id": 99,
+          "heroId": "mobile:identity:99",
+          "name": "SP姜维",
+          "faction": "魏",
+          "skills": [
+            "困奋",
+            "逢亮"
+          ],
+          "reason": "把结束阶段失去体力、濒死与觉醒串成一次可观察的决策。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-99.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile181"
+        },
+        {
+          "mode": "identity",
+          "id": 68,
+          "heroId": "mobile:identity:68",
+          "name": "SP关羽",
+          "faction": "魏",
+          "skills": [
+            "武圣",
+            "单骑"
+          ],
+          "reason": "把主公身份、手牌储备与锦囊或装备转杀联系起来。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-68.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile181"
+        },
+        {
+          "mode": "identity",
+          "id": 137,
+          "heroId": "mobile:identity:137",
+          "name": "界·关兴张苞",
+          "faction": "蜀",
+          "skills": [
+            "父魂"
+          ],
+          "reason": "突出两张手牌转杀及命中后的连续出牌机会。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-137.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile181"
+        },
+        {
+          "mode": "kingdoms",
+          "id": 2,
+          "heroId": "mobile:kingdoms:2",
+          "name": "关羽",
+          "faction": "蜀",
+          "skills": [
+            "武圣"
+          ],
+          "reason": "补充国战蜀将远距离进攻，区分方块杀与其他红杀。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-2.html",
+          "notice": "https://www.sanguosha.cn/pc/news-detail-2152.html",
+          "hpSource": "local_only",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile181"
+        },
+        {
+          "mode": "kingdoms",
+          "id": 7,
+          "heroId": "mobile:kingdoms:7",
+          "name": "黄月英",
+          "faction": "蜀",
+          "skills": [
+            "集智",
+            "奇才"
+          ],
+          "reason": "用实体延时锦囊验证国战新集智的适用范围。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-7.html",
+          "notice": "https://www.sanguosha.cn/pc/news-detail-2152.html",
+          "hpSource": "local_only",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile181"
+        },
+        {
+          "mode": "kingdoms",
+          "id": 19,
+          "heroId": "mobile:kingdoms:19",
+          "name": "许褚",
+          "faction": "魏",
+          "skills": [
+            "裸衣"
+          ],
+          "reason": "让国战魏将摸牌后再决定是否支付增伤代价。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-19.html",
+          "notice": "https://www.sanguosha.cn/pc/news-detail-2152.html",
+          "hpSource": "local_only",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile181"
+        },
+        {
+          "mode": "identity",
+          "id": 287,
+          "heroId": "mobile:identity:287",
+          "name": "刘繇",
+          "faction": "群",
+          "skills": [
+            "戡难"
+          ],
+          "reason": "用多次拼点和下一张杀的增伤检验跨行动状态。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-287.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile181"
+        }
+      ]
+    },
+    {
+      "batch": 2,
+      "focus": "进攻、装备和回合中的应答",
+      "versions": [
+        {
+          "mode": "identity",
+          "id": 60,
+          "heroId": "mobile:identity:60",
+          "name": "伏完",
+          "faction": "群",
+          "skills": [
+            "谋溃"
+          ],
+          "reason": "给出杀后的取舍增加目标反制，检验后续闪避的影响。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-60.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile191"
+        },
+        {
+          "mode": "identity",
+          "id": 76,
+          "heroId": "mobile:identity:76",
+          "name": "曹洪",
+          "faction": "魏",
+          "skills": [
+            "援护"
+          ],
+          "reason": "让装备流转同时涉及距离、牌区和队友支援。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-76.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile191"
+        },
+        {
+          "mode": "identity",
+          "id": 71,
+          "heroId": "mobile:identity:71",
+          "name": "SP貂蝉",
+          "faction": "群",
+          "skills": [
+            "离魂",
+            "闭月"
+          ],
+          "reason": "加入暂取手牌与归还的管理，检验阶段结束时的清算。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-71.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile191"
+        },
+        {
+          "mode": "identity",
+          "id": 100,
+          "heroId": "mobile:identity:100",
+          "name": "兀突骨",
+          "faction": "群",
+          "skills": [
+            "燃殇",
+            "悍勇"
+          ],
+          "reason": "引入高体力与持续损耗的权衡，观察长期生存决策。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-100.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile191"
+        },
+        {
+          "mode": "identity",
+          "id": 178,
+          "heroId": "mobile:identity:178",
+          "name": "周仓",
+          "faction": "蜀",
+          "skills": [
+            "忠勇"
+          ],
+          "reason": "考验杀与闪结算后的牌去向和转赠选择。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-178.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile191"
+        },
+        {
+          "mode": "identity",
+          "id": 211,
+          "heroId": "mobile:identity:211",
+          "name": "马忠",
+          "faction": "蜀",
+          "skills": [
+            "抚蛮"
+          ],
+          "reason": "把交牌支援和后续用牌收益联系起来。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-211.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile191"
+        },
+        {
+          "mode": "identity",
+          "id": 214,
+          "heroId": "mobile:identity:214",
+          "name": "麹义",
+          "faction": "群",
+          "skills": [
+            "伏骑",
+            "骄恣"
+          ],
+          "reason": "为距离、响应限制和伤害修正提供交互场景。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-214.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile191"
+        },
+        {
+          "mode": "identity",
+          "id": 247,
+          "heroId": "mobile:identity:247",
+          "name": "马云騄",
+          "faction": "蜀",
+          "skills": [
+            "凤魄",
+            "马术"
+          ],
+          "reason": "考察首张进攻牌的目标选择与收益估计。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-247.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile191"
+        },
+        {
+          "mode": "identity",
+          "id": 317,
+          "heroId": "mobile:identity:317",
+          "name": "纪灵",
+          "faction": "群",
+          "skills": [
+            "双刃"
+          ],
+          "reason": "补充出牌阶段开始时的拼点及后续进攻。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-317.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile191"
+        },
+        {
+          "mode": "identity",
+          "id": 354,
+          "heroId": "mobile:identity:354",
+          "name": "张翼",
+          "faction": "蜀",
+          "skills": [
+            "执义"
+          ],
+          "reason": "让玩家在回合末回顾已用基本牌并决定如何获益。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-354.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile191"
+        }
+      ]
+    },
+    {
+      "batch": 3,
+      "focus": "牌区管理、改判和支援",
+      "versions": [
+        {
+          "mode": "identity",
+          "id": 66,
+          "heroId": "mobile:identity:66",
+          "name": "杨修",
+          "faction": "魏",
+          "skills": [
+            "啖酪",
+            "鸡肋"
+          ],
+          "reason": "增加多目标锦囊与受伤后限制用牌的应对。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-66.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile201"
+        },
+        {
+          "mode": "identity",
+          "id": 84,
+          "heroId": "mobile:identity:84",
+          "name": "诸葛瑾",
+          "faction": "吴",
+          "skills": [
+            "缓释",
+            "弘援",
+            "明哲"
+          ],
+          "reason": "结合改判、摸牌支援和回合外行动。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-84.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile201"
+        },
+        {
+          "mode": "identity",
+          "id": 89,
+          "heroId": "mobile:identity:89",
+          "name": "马良",
+          "faction": "蜀",
+          "skills": [
+            "自书",
+            "应援"
+          ],
+          "reason": "验证回合内外获得牌的不同处理及锦囊支援。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-89.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile201"
+        },
+        {
+          "mode": "identity",
+          "id": 94,
+          "heroId": "mobile:identity:94",
+          "name": "李丰",
+          "faction": "蜀",
+          "skills": [
+            "屯储",
+            "输粮"
+          ],
+          "reason": "加入储牌和输送，考察额外牌区的长期管理。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-94.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile201"
+        },
+        {
+          "mode": "identity",
+          "id": 123,
+          "heroId": "mobile:identity:123",
+          "name": "曹冲",
+          "faction": "魏",
+          "skills": [
+            "称象",
+            "仁心"
+          ],
+          "reason": "让点数搭配和濒死救援都成为实际操作。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-123.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile201"
+        },
+        {
+          "mode": "identity",
+          "id": 125,
+          "heroId": "mobile:identity:125",
+          "name": "满宠",
+          "faction": "魏",
+          "skills": [
+            "峻刑",
+            "御策"
+          ],
+          "reason": "考验弃牌类别选择及受伤后的防御博弈。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-125.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile201"
+        },
+        {
+          "mode": "identity",
+          "id": 176,
+          "heroId": "mobile:identity:176",
+          "name": "陈群",
+          "faction": "魏",
+          "skills": [
+            "定品",
+            "法恩"
+          ],
+          "reason": "引入按牌类别支付以及翻面、横置相关联动。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-176.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile201"
+        },
+        {
+          "mode": "identity",
+          "id": 182,
+          "heroId": "mobile:identity:182",
+          "name": "顾雍",
+          "faction": "吴",
+          "skills": [
+            "慎行",
+            "秉壹"
+          ],
+          "reason": "用主动换牌与手牌颜色管理考察分配策略。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-182.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile201"
+        },
+        {
+          "mode": "identity",
+          "id": 183,
+          "heroId": "mobile:identity:183",
+          "name": "沮授",
+          "faction": "群",
+          "skills": [
+            "渐营",
+            "矢北"
+          ],
+          "reason": "将连续用牌的顺序与多次受伤的风险放到同一局。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-183.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile201"
+        },
+        {
+          "mode": "identity",
+          "id": 207,
+          "heroId": "mobile:identity:207",
+          "name": "糜竺",
+          "faction": "蜀",
+          "skills": [
+            "资援",
+            "巨贾"
+          ],
+          "reason": "加入点数合计与手牌分配问题，适合验证多选界面。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-207.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile201"
+        }
+      ]
+    },
+    {
+      "batch": 4,
+      "focus": "跨回合状态与资源积累",
+      "versions": [
+        {
+          "mode": "identity",
+          "id": 90,
+          "heroId": "mobile:identity:90",
+          "name": "诸葛诞",
+          "faction": "魏",
+          "skills": [
+            "功獒",
+            "举义"
+          ],
+          "reason": "观察体力上限增长、觉醒及后续技能的衔接。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-90.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile211"
+        },
+        {
+          "mode": "identity",
+          "id": 92,
+          "heroId": "mobile:identity:92",
+          "name": "何太后",
+          "faction": "群",
+          "skills": [
+            "鸩毒",
+            "戚乱"
+          ],
+          "reason": "增加他人回合开端的干预与击杀收益取舍。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-92.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile211"
+        },
+        {
+          "mode": "identity",
+          "id": 129,
+          "heroId": "mobile:identity:129",
+          "name": "潘璋马忠",
+          "faction": "吴",
+          "skills": [
+            "夺刀",
+            "暗箭"
+          ],
+          "reason": "把受伤后的武器转移与进攻距离联系起来。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-129.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile211"
+        },
+        {
+          "mode": "identity",
+          "id": 177,
+          "heroId": "mobile:identity:177",
+          "name": "吴懿",
+          "faction": "蜀",
+          "skills": [
+            "奔袭"
+          ],
+          "reason": "验证连续用牌引起的距离变化和目标选择。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-177.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile211"
+        },
+        {
+          "mode": "identity",
+          "id": 206,
+          "heroId": "mobile:identity:206",
+          "name": "李通",
+          "faction": "魏",
+          "skills": [
+            "推锋"
+          ],
+          "reason": "考察受伤蓄牌、额外摸牌与后续连续出杀。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-206.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile211"
+        },
+        {
+          "mode": "identity",
+          "id": 219,
+          "heroId": "mobile:identity:219",
+          "name": "孙登",
+          "faction": "吴",
+          "skills": [
+            "匡弼"
+          ],
+          "reason": "加入跨回合寄存牌及支援者补牌选择。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-219.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile211"
+        },
+        {
+          "mode": "identity",
+          "id": 232,
+          "heroId": "mobile:identity:232",
+          "name": "蔡邕",
+          "faction": "群",
+          "skills": [
+            "辟撰",
+            "通博"
+          ],
+          "reason": "用不同花色的收藏考察专属牌区与换牌。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-232.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile211"
+        },
+        {
+          "mode": "identity",
+          "id": 239,
+          "heroId": "mobile:identity:239",
+          "name": "刘焉",
+          "faction": "群",
+          "skills": [
+            "图射",
+            "立牧"
+          ],
+          "reason": "考察判定区、手牌结构与锦囊使用的相互影响。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-239.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile211"
+        },
+        {
+          "mode": "identity",
+          "id": 259,
+          "heroId": "mobile:identity:259",
+          "name": "李傕",
+          "faction": "群",
+          "skills": [
+            "狼袭",
+            "亦算"
+          ],
+          "reason": "覆盖随机伤害和使用过的锦囊回收。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-259.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile211"
+        },
+        {
+          "mode": "identity",
+          "id": 286,
+          "heroId": "mobile:identity:286",
+          "name": "周鲂",
+          "faction": "吴",
+          "skills": [
+            "断发",
+            "诱敌"
+          ],
+          "reason": "结合黑牌换牌和结束阶段的诱导弃牌。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-286.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile211"
+        }
+      ]
+    },
+    {
+      "batch": 5,
+      "focus": "隐藏信息、多人结算和技能变化",
+      "versions": [
+        {
+          "mode": "identity",
+          "id": 65,
+          "heroId": "mobile:identity:65",
+          "name": "SP孙尚香",
+          "faction": "蜀",
+          "skills": [
+            "良助",
+            "返乡"
+          ],
+          "reason": "引入治疗支援与觉醒后技能变更。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-65.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile221"
+        },
+        {
+          "mode": "identity",
+          "id": 80,
+          "heroId": "mobile:identity:80",
+          "name": "诸葛恪",
+          "faction": "吴",
+          "skills": [
+            "傲才",
+            "黩武"
+          ],
+          "reason": "考察回合外查看牌堆和按代价造成伤害的选择。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-80.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile221"
+        },
+        {
+          "mode": "identity",
+          "id": 81,
+          "heroId": "mobile:identity:81",
+          "name": "张宝",
+          "faction": "群",
+          "skills": [
+            "咒缚",
+            "影兵"
+          ],
+          "reason": "增加预置判定牌及后续牌区联动。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-81.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile221"
+        },
+        {
+          "mode": "identity",
+          "id": 91,
+          "heroId": "mobile:identity:91",
+          "name": "程昱",
+          "faction": "魏",
+          "skills": [
+            "设伏",
+            "贲育"
+          ],
+          "reason": "验证暗置牌的隐私边界和反制时点。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-91.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile221"
+        },
+        {
+          "mode": "identity",
+          "id": 133,
+          "heroId": "mobile:identity:133",
+          "name": "李儒",
+          "faction": "群",
+          "skills": [
+            "绝策",
+            "灭计",
+            "焚城"
+          ],
+          "reason": "让多人按顺序作出弃牌或承伤选择。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-133.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile221"
+        },
+        {
+          "mode": "identity",
+          "id": 215,
+          "heroId": "mobile:identity:215",
+          "name": "戏志才",
+          "faction": "魏",
+          "skills": [
+            "天妒",
+            "先辅",
+            "筹策"
+          ],
+          "reason": "引入两名角色间的伤害、回复和判定联动。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-215.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile221"
+        },
+        {
+          "mode": "identity",
+          "id": 230,
+          "heroId": "mobile:identity:230",
+          "name": "秦宓",
+          "faction": "蜀",
+          "skills": [
+            "谏征",
+            "专对",
+            "天辩"
+          ],
+          "reason": "补充转移攻击目标与拼点干预。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-230.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile221"
+        },
+        {
+          "mode": "identity",
+          "id": 258,
+          "heroId": "mobile:identity:258",
+          "name": "马钧",
+          "faction": "魏",
+          "skills": [
+            "精械",
+            "巧思"
+          ],
+          "reason": "考察装备改造和特殊选牌交互的可用性。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-258.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "localAdaptation": "巧思的三次注水、基本池一滴、锦囊池两滴、装备池三滴、满池随机取一张对应牌后清空该池均为墨阵原创参数。",
+          "release": "mobile221"
+        },
+        {
+          "mode": "identity",
+          "id": 288,
+          "heroId": "mobile:identity:288",
+          "name": "曹婴",
+          "faction": "魏",
+          "skills": [
+            "凌人",
+            "伏间"
+          ],
+          "reason": "检验隐藏手牌推断、伤害变化及临时技能。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-288.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "release": "mobile221"
+        },
+        {
+          "mode": "identity",
+          "id": 336,
+          "heroId": "mobile:identity:336",
+          "name": "神郭嘉",
+          "faction": "神",
+          "skills": [
+            "慧识",
+            "天翊",
+            "辉逝"
+          ],
+          "reason": "为神将补充复杂觉醒和向他人授予技能的场景。",
+          "official": "https://www.sanguosha.cn/pc/hero-detail-336.html",
+          "verification": "rules_checked",
+          "status": "published",
+          "notice": "https://www.sanguosha.cn/pc/news-detail-1243.html",
+          "ruleNote": "天翊授予的佐幸采用 2022 年 6 月 23 日改版，出牌阶段限一次，发动时扣减授予者一点体力上限。",
+          "release": "mobile221"
+        }
+      ]
+    }
+  ],
+  "deferred": [
+    {
+      "mode": "identity",
+      "id": 58,
+      "name": "孙茹",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 61,
+      "name": "刘协",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 62,
+      "name": "灵雎",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 63,
+      "name": "界·袁术",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 67,
+      "name": "SP庞德",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 69,
+      "name": "SP马超",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 72,
+      "name": "SP贾诩",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 73,
+      "name": "SP曹仁",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 74,
+      "name": "SP蔡文姬",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 77,
+      "name": "关银屏",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 79,
+      "name": "大乔小乔",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 85,
+      "name": "张星彩",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 86,
+      "name": "祖茂",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 95,
+      "name": "朱灵",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 96,
+      "name": "孙鲁育",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 97,
+      "name": "文聘",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 98,
+      "name": "孙皓",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 116,
+      "name": "界·马岱",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 127,
+      "name": "简雍",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 128,
+      "name": "刘封",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 130,
+      "name": "虞翻",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 131,
+      "name": "朱然",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 132,
+      "name": "伏皇后",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 136,
+      "name": "界·王异",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 147,
+      "name": "界·周泰",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 148,
+      "name": "界·于吉",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 149,
+      "name": "界·张角",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 151,
+      "name": "袁术",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 152,
+      "name": "界·刘备",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 174,
+      "name": "曹真",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 175,
+      "name": "韩浩史涣",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 179,
+      "name": "张松",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 180,
+      "name": "孙鲁班",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 181,
+      "name": "朱桓",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 184,
+      "name": "蔡夫人",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 196,
+      "name": "张鲁",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 197,
+      "name": "士燮",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 198,
+      "name": "蹋顿",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 199,
+      "name": "严白虎",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 200,
+      "name": "关索",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 201,
+      "name": "王朗",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 202,
+      "name": "司马朗",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 203,
+      "name": "SP黄月英",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 205,
+      "name": "步骘",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 208,
+      "name": "董白",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 209,
+      "name": "赵襄",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 210,
+      "name": "贺齐",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 212,
+      "name": "阚泽",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 213,
+      "name": "王允",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 216,
+      "name": "孙乾",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 217,
+      "name": "郭皇后",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 218,
+      "name": "李严",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 220,
+      "name": "刘虞",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 221,
+      "name": "岑昏",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 222,
+      "name": "孙资刘放",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 223,
+      "name": "黄皓",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 224,
+      "name": "张让",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 225,
+      "name": "辛宪英",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 226,
+      "name": "吴苋",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 227,
+      "name": "徐氏",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 228,
+      "name": "曹节",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 229,
+      "name": "嵇康",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 231,
+      "name": "薛综",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 233,
+      "name": "界·黄月英",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 235,
+      "name": "界·孙权",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 236,
+      "name": "界·孙尚香",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 240,
+      "name": "潘濬",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 241,
+      "name": "赵统赵广",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 242,
+      "name": "董允",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 243,
+      "name": "吕虔",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 244,
+      "name": "sp庞统",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 245,
+      "name": "sp太史慈",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 246,
+      "name": "鲁芝",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 248,
+      "name": "张梁",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 256,
+      "name": "刘琦",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 257,
+      "name": "界·伊籍",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 260,
+      "name": "郭汜",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 261,
+      "name": "徐荣",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 265,
+      "name": "SP司马昭",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 266,
+      "name": "王元姬",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 267,
+      "name": "界·庞德",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 268,
+      "name": "界·庞统",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 269,
+      "name": "界·颜良文丑",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 270,
+      "name": "界·袁绍",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 273,
+      "name": "张济",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 275,
+      "name": "界·徐晃",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 276,
+      "name": "界·孟获",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 277,
+      "name": "界·祝融",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 278,
+      "name": "严畯",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 279,
+      "name": "杜畿",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 280,
+      "name": "鲍三娘",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 281,
+      "name": "卑弥呼",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 282,
+      "name": "界·曹丕",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 283,
+      "name": "界·孙坚",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 285,
+      "name": "吕岱",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 289,
+      "name": "审配",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 291,
+      "name": "界·姜维",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 292,
+      "name": "界·蔡文姬",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 294,
+      "name": "界·左慈",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 295,
+      "name": "界·孙策",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 296,
+      "name": "界·张昭张纮",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 297,
+      "name": "界·刘禅",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 298,
+      "name": "胡金定",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 299,
+      "name": "何进",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 300,
+      "name": "牛金",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 301,
+      "name": "韩遂",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 302,
+      "name": "诸葛果",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 303,
+      "name": "曹纯",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 304,
+      "name": "祢衡",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 305,
+      "name": "陶谦",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 306,
+      "name": "刘晔",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 307,
+      "name": "界·黄忠",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 308,
+      "name": "界·魏延",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 309,
+      "name": "界·夏侯渊",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 310,
+      "name": "界·曹仁",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 311,
+      "name": "界·小乔",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 312,
+      "name": "庞德公",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 313,
+      "name": "司马徽",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 316,
+      "name": "孔融",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 318,
+      "name": "田丰",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 319,
+      "name": "邹氏",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 320,
+      "name": "蒋琬费祎",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 322,
+      "name": "糜夫人",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 323,
+      "name": "陈武董袭",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 324,
+      "name": "张任",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 325,
+      "name": "蒋钦",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 326,
+      "name": "李傕郭汜",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 327,
+      "name": "吕范",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 332,
+      "name": "神太史慈",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 333,
+      "name": "王凌",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 334,
+      "name": "卞夫人",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 335,
+      "name": "孔融",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 337,
+      "name": "神荀彧",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 338,
+      "name": "神孙策",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 349,
+      "name": "张琪瑛",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 350,
+      "name": "许贡",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 351,
+      "name": "张恭",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 352,
+      "name": "吕凯",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 353,
+      "name": "卫温诸葛直",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 355,
+      "name": "贾逵",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 359,
+      "name": "杨彪",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 360,
+      "name": "陈登",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 361,
+      "name": "董承",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 362,
+      "name": "杨仪",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 366,
+      "name": "界·韩当",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 367,
+      "name": "界·程普",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 368,
+      "name": "界·钟会",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 369,
+      "name": "界·曹彰",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 371,
+      "name": "界·步练师",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 373,
+      "name": "邓芝",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 374,
+      "name": "郑玄",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 375,
+      "name": "星·张辽",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 376,
+      "name": "星·甘宁",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 377,
+      "name": "星·徐晃",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 378,
+      "name": "星·张郃",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 379,
+      "name": "苏飞",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 380,
+      "name": "傅肜",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 381,
+      "name": "界·公孙瓒",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 382,
+      "name": "丁原",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 383,
+      "name": "界·李儒",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 384,
+      "name": "界·满宠",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 385,
+      "name": "界·简雍",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 386,
+      "name": "界·虞翻",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 387,
+      "name": "司马师",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 388,
+      "name": "羊徽瑜",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 389,
+      "name": "界·朱然",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 390,
+      "name": "胡车儿",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 391,
+      "name": "公孙康",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 392,
+      "name": "界·郭淮",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 393,
+      "name": "界·潘璋马忠",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 394,
+      "name": "界·伏皇后",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 395,
+      "name": "王粲",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 397,
+      "name": "孙邵",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 398,
+      "name": "荀谌",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 399,
+      "name": "南华老仙",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 400,
+      "name": "费祎",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 402,
+      "name": "杜预",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 403,
+      "name": "辛毗",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 404,
+      "name": "吴景",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 405,
+      "name": "糜夫人",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 406,
+      "name": "界·陈群",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 407,
+      "name": "王甫赵累",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 408,
+      "name": "周处",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 409,
+      "name": "周群",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 410,
+      "name": "界·周仓",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 411,
+      "name": "羊祜",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 412,
+      "name": "华歆",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 413,
+      "name": "许靖",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 414,
+      "name": "蔡贞姬",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 415,
+      "name": "向宠",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 416,
+      "name": "刘璋",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 417,
+      "name": "张仲景",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 418,
+      "name": "张温",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 419,
+      "name": "谯周",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 420,
+      "name": "文鸯",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 421,
+      "name": "袁涣",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 422,
+      "name": "宗预",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 423,
+      "name": "陈武董袭",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 424,
+      "name": "花鬘",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 425,
+      "name": "孙翊",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 426,
+      "name": "高览",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 427,
+      "name": "马元义",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 428,
+      "name": "崔琰",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 429,
+      "name": "蒋琬·改",
+      "status": "deferred",
+      "baselineIssues": [
+        "duplicate_identity_skill"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 430,
+      "name": "蒋钦",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 431,
+      "name": "阎圃",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 432,
+      "name": "界·顾雍",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 433,
+      "name": "界·蔡夫人",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 434,
+      "name": "界·孙鲁班",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 435,
+      "name": "界·曹真",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 436,
+      "name": "星·黄忠",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 437,
+      "name": "毛玠",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 438,
+      "name": "王双",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 439,
+      "name": "孙寒华",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 440,
+      "name": "谋·刘赪",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 441,
+      "name": "谋·徐晃",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 442,
+      "name": "谋·吕蒙",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 443,
+      "name": "谋·于禁",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 444,
+      "name": "谋·黄忠",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 445,
+      "name": "界·孙休",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 446,
+      "name": "谋·华雄",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 447,
+      "name": "桥公",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 448,
+      "name": "张昌蒲",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 449,
+      "name": "皇甫嵩",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 450,
+      "name": "吕范",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 451,
+      "name": "朱儁",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 452,
+      "name": "谋·杨婉",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 453,
+      "name": "谋·马超",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 454,
+      "name": "谋·张飞",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 455,
+      "name": "谋·赵云",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 472,
+      "name": "傅佥",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 473,
+      "name": "阮慧",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 492,
+      "name": "界·沮授",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 493,
+      "name": "谋·孙尚香",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 494,
+      "name": "马日磾",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 495,
+      "name": "王濬",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 496,
+      "name": "界·全琮",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 497,
+      "name": "谋·夏侯氏",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 498,
+      "name": "谋·曹操",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 499,
+      "name": "谋·曹仁",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 500,
+      "name": "谋·周瑜",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 501,
+      "name": "谋·甄姬",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 502,
+      "name": "曹嵩",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 503,
+      "name": "界·吴懿",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 504,
+      "name": "裴秀",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 505,
+      "name": "界·朱治",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 506,
+      "name": "谋·貂蝉",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 507,
+      "name": "谋·袁绍",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 508,
+      "name": "谋·庞统",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 509,
+      "name": "谋·刘备",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 510,
+      "name": "谋·姜维",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 511,
+      "name": "谋·法正",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 512,
+      "name": "谋·陈宫",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 513,
+      "name": "谋·甘宁",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 514,
+      "name": "谋·黄盖",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 552,
+      "name": "谋·孙权",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 553,
+      "name": "界·张嶷",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 554,
+      "name": "十常侍",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 555,
+      "name": "杨阜",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 556,
+      "name": "谋·大乔",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 557,
+      "name": "谋·孟获",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 558,
+      "name": "牵招",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 559,
+      "name": "濮阳兴",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 561,
+      "name": "谋·孙策",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 562,
+      "name": "郭女王",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 563,
+      "name": "星·魏延",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 564,
+      "name": "界·朱桓",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 565,
+      "name": "谋·祝融",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 566,
+      "name": "阎象",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 567,
+      "name": "星·周不疑",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 568,
+      "name": "神华佗",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 569,
+      "name": "谋·卢植",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 570,
+      "name": "鲍信",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 571,
+      "name": "谋·诸葛亮",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 572,
+      "name": "谋·关羽",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 573,
+      "name": "胡班",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 574,
+      "name": "陈珪",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 576,
+      "name": "谋·曹丕",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 577,
+      "name": "谋·黄月英",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 578,
+      "name": "谋·小乔",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 579,
+      "name": "木鹿大王",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 580,
+      "name": "霍峻",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 581,
+      "name": "神鲁肃",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 583,
+      "name": "谋·夏侯惇",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 584,
+      "name": "曹髦",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 587,
+      "name": "谋·公孙瓒",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 588,
+      "name": "司马孚",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 589,
+      "name": "谋·韩当",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 590,
+      "name": "谋·陆逊",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 591,
+      "name": "来敏",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 593,
+      "name": "张奋",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 594,
+      "name": "文钦",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 595,
+      "name": "SP甄姬",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 596,
+      "name": "贾充",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 597,
+      "name": "谋·贾诩",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 598,
+      "name": "谋·诸葛瑾",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 599,
+      "name": "司马昭",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 600,
+      "name": "势·太史慈",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 601,
+      "name": "星·董卓",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 602,
+      "name": "势·董昭",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 603,
+      "name": "王经",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 604,
+      "name": "友·诸葛亮",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 605,
+      "name": "友·庞统",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 606,
+      "name": "友·徐庶",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 607,
+      "name": "谋·郭淮",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 608,
+      "name": "清河公主",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 609,
+      "name": "娄圭",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 610,
+      "name": "势·于吉",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 611,
+      "name": "杨弘",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 612,
+      "name": "张布",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 613,
+      "name": "谋·吕布",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 614,
+      "name": "吴珂",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 615,
+      "name": "势·魏延",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 616,
+      "name": "孙韶",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 617,
+      "name": "势·陈到",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 618,
+      "name": "庞羲",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 619,
+      "name": "势·陆郁生",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 620,
+      "name": "势·黄祖",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 621,
+      "name": "笮融",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 622,
+      "name": "势·张燕",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 623,
+      "name": "势·田丰",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 630,
+      "name": "乐就",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 631,
+      "name": "势·国渊",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 632,
+      "name": "SP曹操",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 633,
+      "name": "势·辛宪英",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 634,
+      "name": "孟达",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 635,
+      "name": "蒋济",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 636,
+      "name": "玄·毌丘俭",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 637,
+      "name": "崔芙",
+      "status": "deferred",
+      "baselineIssues": [
+        "duplicate_identity_skill"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 638,
+      "name": "势·鲁肃",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 639,
+      "name": "势·陈祗",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 640,
+      "name": "势·钟会",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 641,
+      "name": "势·王昶",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 642,
+      "name": "SP于禁",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 643,
+      "name": "势·邓艾",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 644,
+      "name": "势·桓阶",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 645,
+      "name": "神姜维",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 646,
+      "name": "张既",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 647,
+      "name": "骥·张辽",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 648,
+      "name": "骥·李典",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 649,
+      "name": "骥·乐进",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 650,
+      "name": "星·法正",
+      "status": "deferred",
+      "baselineIssues": [
+        "shared_skill_list_pending_review"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 651,
+      "name": "阳球",
+      "status": "deferred",
+      "baselineIssues": [
+        "shared_skill_list_pending_review"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 652,
+      "name": "谋·朱然",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 654,
+      "name": "谋·张郃",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 655,
+      "name": "国战于禁",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 656,
+      "name": "谋·田豫",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 657,
+      "name": "神马超",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 658,
+      "name": "彻里吉",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 660,
+      "name": "势·孙綝",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 661,
+      "name": "势·孙峻",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 662,
+      "name": "势·周瑜",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 663,
+      "name": "界周妃",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 664,
+      "name": "星王朗",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 665,
+      "name": "势·曹真",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 666,
+      "name": "势·小乔",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 667,
+      "name": "界严颜",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 668,
+      "name": "崔琰毛玠",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 669,
+      "name": "司马伷",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 670,
+      "name": "势·贺齐",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 671,
+      "name": "界王基",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 672,
+      "name": "势·赵云",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 673,
+      "name": "势·陈群",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 674,
+      "name": "谋郭攸之",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 675,
+      "name": "邴原",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 691,
+      "name": "苏越",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 692,
+      "name": "星马岱",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 693,
+      "name": "界郭皇后",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 698,
+      "name": "魔曹植",
+      "status": "deferred"
+    },
+    {
+      "mode": "identity",
+      "id": 699,
+      "name": "丁姝",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 9,
+      "name": "甘宁",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_notice_conflict",
+        "kingdoms_hold"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 26,
+      "name": "黄忠",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_notice_conflict",
+        "kingdoms_hold"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 28,
+      "name": "夏侯渊",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_notice_conflict",
+        "kingdoms_hold"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 34,
+      "name": "典韦",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_notice_conflict",
+        "kingdoms_hold"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 43,
+      "name": "曹丕",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_notice_conflict",
+        "kingdoms_hold"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 51,
+      "name": "邓艾",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 52,
+      "name": "姜维",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_notice_conflict",
+        "kingdoms_hold"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 54,
+      "name": "孙策",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 67,
+      "name": "SP庞德",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 68,
+      "name": "SP关羽",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 71,
+      "name": "SP貂蝉",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 87,
+      "name": "丁奉",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_notice_conflict",
+        "kingdoms_hold"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 88,
+      "name": "潘凤",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_notice_conflict",
+        "kingdoms_hold"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 92,
+      "name": "何太后",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 106,
+      "name": "马谡",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 113,
+      "name": "荀攸",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 138,
+      "name": "马岱",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 147,
+      "name": "界·周泰",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 149,
+      "name": "界·张角",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 152,
+      "name": "界·刘备",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 156,
+      "name": "界·马超",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 158,
+      "name": "界·甘宁",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 161,
+      "name": "界·周瑜",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 162,
+      "name": "界·大乔",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 165,
+      "name": "界·司马懿",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 166,
+      "name": "界·夏侯惇",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 169,
+      "name": "界·郭嘉",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 170,
+      "name": "李典",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 171,
+      "name": "界·华佗",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 172,
+      "name": "界·吕布",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 215,
+      "name": "戏志才",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 236,
+      "name": "界·孙尚香",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 237,
+      "name": "界·甄姬",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 238,
+      "name": "界·貂蝉",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 247,
+      "name": "马云騄",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 257,
+      "name": "界·伊籍",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_label_conflict"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 262,
+      "name": "界·卧龙诸葛",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 264,
+      "name": "界·荀彧",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 267,
+      "name": "界·庞德",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 276,
+      "name": "界·孟获",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 277,
+      "name": "界·祝融",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 283,
+      "name": "界·孙坚",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 292,
+      "name": "界·蔡文姬",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 293,
+      "name": "沙摩柯",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 295,
+      "name": "界·孙策",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 296,
+      "name": "界·张昭张纮",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 297,
+      "name": "界·刘禅",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 308,
+      "name": "界·魏延",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 311,
+      "name": "界·小乔",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 314,
+      "name": "甘夫人",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_notice_conflict",
+        "kingdoms_hold"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 317,
+      "name": "纪灵",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_notice_conflict",
+        "kingdoms_hold"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 318,
+      "name": "田丰",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_notice_conflict",
+        "kingdoms_hold"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 320,
+      "name": "蒋琬费祎",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 321,
+      "name": "臧霸",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_notice_conflict",
+        "kingdoms_hold"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 322,
+      "name": "糜夫人",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_notice_conflict",
+        "kingdoms_hold"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 323,
+      "name": "陈武董袭",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 324,
+      "name": "张任",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_notice_conflict",
+        "kingdoms_hold"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 325,
+      "name": "蒋钦",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_notice_conflict",
+        "kingdoms_hold"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 326,
+      "name": "李傕郭汜",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 327,
+      "name": "吕范",
+      "status": "deferred"
+    },
+    {
+      "mode": "kingdoms",
+      "id": 472,
+      "name": "傅佥",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_label_conflict"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 473,
+      "name": "阮慧",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_label_conflict"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 494,
+      "name": "马日磾",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_label_conflict"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 495,
+      "name": "王濬",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_label_conflict"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 498,
+      "name": "谋·曹操",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_label_conflict"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 499,
+      "name": "谋·曹仁",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_label_conflict"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 500,
+      "name": "谋·周瑜",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_label_conflict"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 501,
+      "name": "谋·甄姬",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_label_conflict"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 502,
+      "name": "曹嵩",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_label_conflict"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 503,
+      "name": "界·吴懿",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_label_conflict"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 504,
+      "name": "裴秀",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_label_conflict"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 505,
+      "name": "界·朱治",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_label_conflict"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 555,
+      "name": "杨阜",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_label_conflict"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 556,
+      "name": "谋·大乔",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_label_conflict"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 562,
+      "name": "郭女王",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_label_conflict"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 563,
+      "name": "星·魏延",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_label_conflict"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 564,
+      "name": "界·朱桓",
+      "status": "deferred",
+      "baselineIssues": [
+        "kingdoms_label_conflict"
+      ]
+    },
+    {
+      "mode": "unknown",
+      "id": 653,
+      "name": "朱绩",
+      "status": "deferred",
+      "baselineIssues": [
+        "missing_detail",
+        "missing_api"
+      ]
+    },
+    {
+      "mode": "unknown",
+      "id": 659,
+      "name": "马腾",
+      "status": "deferred",
+      "baselineIssues": [
+        "missing_detail",
+        "missing_api"
+      ]
+    }
+  ],
+  "releaseSummary": {
+    "release": "mobile221",
+    "date": "2026-12-14",
+    "published": 50,
+    "identity": 221,
+    "kingdoms": 39,
+    "deferred": 449,
+    "coverageSource": "mobile-coverage.json",
+    "printedSkills": 90,
+    "enginePassed": 90,
+    "modelPassed": 72,
+    "simulationObserved": 90,
+    "gamesPerVersion": {
+      "min": 182,
+      "max": 986
+    },
+    "onlineScope": "第五批正式服两间八人房覆盖十将，实测马钧操作。未对每个技能逐一做联机验证。"
+  }
+}

@@ -1,3 +1,4 @@
+import '../backend/public-placeholders.mjs'
 import {spawnSync} from 'node:child_process';
 import {readdirSync} from 'node:fs';
 const files=['game','tests'].flatMap(dir=>readdirSync(dir,{recursive:true}).filter(f=>f.endsWith('.test.ts')).map(f=>dir+'/'+f));

@@ -1,0 +1,36 @@
+services:
+  https:
+    image: registry-1.docker.io/library/caddy:2.11-alpine
+    restart: unless-stopped
+    depends_on:
+      game:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+    volumes:
+      - https-data:/data
+      - https-config:/config
+configs:
+  caddyfile:
+    content: |
+      {
+        default_sni ${INK_PUBLIC_IP:?Set INK_PUBLIC_IP to the public server address}
+      }
+      https://${INK_PUBLIC_IP:?Set INK_PUBLIC_IP to the public server address}${INK_HTTPS_ALIASES:-} {
+        tls force_automate {
+          issuer acme {
+            dir https://acme-v02.api.letsencrypt.org/directory
+            profile shortlived
+          }
+        }
+        @private path /internal /internal/* /api/admin /api/admin/*
+        respond @private 404
+        reverse_proxy game:3180
+      }
+volumes:
+  https-data:
+  https-config:

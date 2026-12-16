@@ -1,11 +1,87 @@
 package main
 
 import (
+	"context"
 	"encoding/base32"
 	"strings"
 	"testing"
 	"time"
 )
+
+func TestBalancePrintsBackfillAndKingdomSlots(t *testing.T) {
+	h := platformHTTPTest(t)
+	now := time.Now().UnixMilli()
+	exec := func(stmt string, args ...any) {
+		t.Helper()
+		if _, err := h.p.db.Exec(stmt, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	seed := func(id, meta, frame string) {
+		t.Helper()
+		exec(`INSERT INTO platform_archive VALUES(?1,?1,'BATTLE',1,?2,?3,json_extract(?4,'$.winner'))`, id, meta, now, frame)
+		exec(`INSERT INTO platform_archive_frames VALUES(?,1,'{"players":[]}'),(?,2,?)`, id, id, frame)
+	}
+	const identity = `{"mode":"经典身份","edition":"mobile","ruleVersion":"mobile-1"}`
+	const legacy = `{"winner":"主公与忠臣","players":[{"hero":"曹操","role":"主公"},{"hero":"刘备","role":"反贼"},{},{},{}]}`
+	const mobile = `{"winner":"主公与忠臣","players":[{"hero":"曹操","role":"主公","heroId":"mobile:identity:15"},{"hero":"刘备","role":"反贼","heroId":"mobile:identity:1"},{},{},{}]}`
+	seed("legacy", `{"mode":"经典身份"}`, legacy)
+	seed("classic", `{"mode":"经典身份","edition":"classic","ruleVersion":"classic-1"}`, legacy)
+	seed("m1", identity, mobile)
+	seed("m2", identity, `{"winner":"反贼","players":[{"hero":"刘备","role":"主公","heroId":"mobile:identity:1"},{"hero":"关羽","role":"反贼","heroId":"mobile:identity:2"},{},{},{}]}`)
+	seed("m3", strings.Replace(identity, "mobile-1", "mobile-2", 1), mobile)
+	// The previous collector already counted both games by name. Only m1
+	// carries print information, and its replay is now in cold storage.
+	exec(`INSERT INTO platform_balance_games VALUES('legacy',?1,'identity',5),('m1',?1,'identity',5)`, now/3600000)
+	exec(`INSERT INTO platform_hero_hours VALUES(?1,'identity',5,'主公','曹操',2,2),(?1,'identity',5,'反贼','刘备',2,0)`, now/3600000)
+	if err := h.p.compressReplay(context.Background(), "m1"); err != nil {
+		t.Fatal(err)
+	}
+	exec(balanceSchema)
+	exec(balanceSchema)
+	var skipped string
+	if err := h.p.db.QueryRow("SELECT group_concat(id) FROM platform_balance_editions").Scan(&skipped); err != nil || skipped != "legacy" {
+		t.Fatal("unexpected pre-migration ledger", skipped, err)
+	}
+	const kg = `{"mode":"经典国战","edition":"mobile","ruleVersion":"mobile-1"}`
+	seed("kg1", kg, `{"winner":"蜀","players":[{"role":"蜀","kingdom":{"head":"刘备","headId":"mobile:kingdoms:1","deputy":"关羽","deputyId":"mobile:kingdoms:2"}},{},{},{}]}`)
+	seed("kg2", kg, `{"winner":"魏","players":[{"role":"蜀","kingdom":{"head":"关羽","headId":"mobile:kingdoms:2","deputy":"刘备","deputyId":"mobile:kingdoms:1"}},{},{},{}]}`)
+	browser := newBrowser(t)
+	rows := func(filters string) []any {
+		t.Helper()
+		return h.call(browser, "GET", "/api/balance?"+filters, nil, 200)["rows"].([]any)
+	}
+	one := func(filters string) map[string]any {
+		t.Helper()
+		result := rows(filters)
+		if len(result) != 1 {
+			t.Fatal(filters, result)
+		}
+		return result[0].(map[string]any)
+	}
+	for i := 0; i < 2; i++ {
+		old := one("mode=identity&hero=曹操")
+		if old["plays"] != float64(4) || old["games"] != float64(5) || old["heroId"] != nil || old["edition"] != nil {
+			t.Fatal(old)
+		}
+		print := one("heroId=mobile:identity:15&role=主公&size=5&ruleVersion=mobile-1")
+		if print["hero"] != "曹操" || print["edition"] != "mobile" || print["ruleVersion"] != "mobile-1" ||
+			print["games"] != float64(2) || print["wins"] != float64(1) || print["pick"] != 0.5 {
+			t.Fatal(print)
+		}
+		if len(rows("heroId=mobile:identity:15")) != 2 || len(rows("heroId=mobile:identity:15&edition=classic")) != 0 {
+			t.Fatal("edition or rule versions were merged")
+		}
+		if c := one("edition=classic&hero=曹操"); c["games"] != float64(1) || c["heroId"] != nil {
+			t.Fatal("legacy names must not be assigned to a print", c)
+		}
+		pair := one("heroId=mobile:kingdoms:1")
+		if pair["hero"] != "刘备" || pair["mode"] != "kingdoms" || pair["plays"] != float64(2) ||
+			pair["wins"] != float64(1) || pair["headPlays"] != float64(1) || pair["deputyPlays"] != float64(1) {
+			t.Fatal(pair)
+		}
+	}
+}
 
 func TestBalanceStatsBansAndRealRankedDraft(t *testing.T) {
 	h := platformHTTPTest(t)

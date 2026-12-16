@@ -4,6 +4,19 @@ import { hiddenKingdomSlot } from './kingdoms'
 import { order, push } from './shared'
 import type { Game, Task } from './types'
 
+/** Use the same eligibility check before revealing a hidden general and at resolution. */
+export function kingdomJizhi(g:Game,t:Task) {
+  const response=t.k==='payResponse'
+  const name=response?t.req.name:t.name
+  if(response ? name!=='无懈可击'||t.skill : t.conversion)return false
+  const type=cardMeta[name]?.type
+  if(g.edition!=='mobile')return type==='锦囊'
+  const ids=response?t.ids:t.costs
+  if(ids?.length!==1)return false
+  const physical=g.cards[ids[0]]?.name
+  return (type==='锦囊'||type==='延时') && (physical===name || response&&physical==='无懈可击·国')
+}
+
 /** A hidden skill is offered only to its owner, before the matching native event is evaluated. */
 export function kingdomTiming(g: Game, t: Task) {
   const key = t.k==='cardPrepareStrikes' ? t.k+t.ready.length : t.k
@@ -52,14 +65,13 @@ export function kingdomTiming(g: Game, t: Task) {
       if(t.name==='杀'&&t.from!=null&&g.players[t.from].hand.length&&g.players[t.to].hand.length&&g.players[t.to].alive)offer(t.from,'烈刃')
       break
     case 'cardCommit':{
-      const meta=cardMeta[t.name]
-      if(meta?.type==='锦囊'&&!t.conversion)offer(t.from,'集智')
+      if(kingdomJizhi(g,t))offer(t.from,'集智')
       if(t.name==='南蛮入侵')for(const i of order(g,g.active))if(i!==t.from)offer(i,'祸首','巨象')
       break
     }
     case 'payResponse':
       if(t.req.name==='闪')offer(t.req.seat,'雷击')
-      if(t.req.name==='无懈可击'&&!t.skill)offer(t.req.seat,'集智')
+      if(kingdomJizhi(g,t))offer(t.req.seat,'集智')
       break
     case 'judged':offer(t.seat,'天妒');if(g.cards[t.card]?.suit==='黑桃')offer(t.seat,'红颜');break
     default:return false

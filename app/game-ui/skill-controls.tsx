@@ -4,7 +4,7 @@ import { seatHero } from '../../game/seat-skills'
 import { offeredSkillText } from '../../game/skill-references'
 import { RelatedSkills, SkillReferenceLinks } from './skill-references'
 import {
-  skillClasses,
+  printedSkillClass,
   type DecisionOption,
   type DecisionView,
   type Layout,
@@ -455,7 +455,7 @@ function SkillBar({ player, decision, batch, tablePlayers, busy, act, commitOrde
                   <b>{s.name}</b>
                   <small>
                     {disabled ? '失效 · ' : gained ? '获得 · ' : ''}{sovereign ? '主公 · ' : ''}
-                    {skillClasses[s.name]}
+                    {printedSkillClass(player?.hero,s.name)}
                   </small>
                   <span>{canUse ? choices.every(o=>o.cardId!==undefined) ? '选牌' : '发动' : expanded ? '收起' : '说明'}</span>
                 </button>

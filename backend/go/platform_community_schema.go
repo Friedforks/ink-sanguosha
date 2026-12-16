@@ -32,7 +32,10 @@ CREATE TRIGGER IF NOT EXISTS community_account_removed AFTER UPDATE OF deleted O
  DELETE FROM platform_worn WHERE uid=NEW.uid;
  DELETE FROM platform_cosmetics WHERE uid=NEW.uid;
 END;
-CREATE VIEW IF NOT EXISTS platform_growth_source AS
+-- Refresh the derived view for existing installations without rewriting earned XP.
+DROP TRIGGER IF EXISTS platform_record_growth;
+DROP VIEW IF EXISTS platform_growth_source;
+CREATE VIEW platform_growth_source AS
 WITH facts AS (
  SELECT a.id, s.uid, s.seat, coalesce(g.gid,'') gid, a.ended, coalesce(m.queue,'custom') queue, s.hero, s.stats, r.payload, s.role, a.winner,
  CASE WHEN s.role IN ('主公','忠臣') THEN '主公与忠臣' ELSE s.role END camp,
@@ -55,7 +58,11 @@ SELECT id,uid,gid,ended,queue,hero,won,coalesce(mvp,0) mvp,
  coalesce(json_extract(stats,'$.kills'),0) kills, coalesce(json_extract(stats,'$.healed'),0) heal, coalesce(json_extract(stats,'$.dealt'),0) damage,
  coalesce(json_extract(stats,'$.maxTurnKills'),0)>=3 triple,
  (won AND role='内奸' AND coalesce(json_extract(stats,'$.wonLordDuel'),0)) duelist,
- (won AND json_extract(payload,'$.game.mode')='duel1v1' AND json_array_length(payload,'$.game.competition.fallen['||seat||']')=0 AND json_array_length(payload,'$.game.competition.fallen['||(1-seat)||']')=3) IS TRUE sweep,
+ -- SQLite AND does not short-circuit JSON path evaluation. Only a duel has an opponent at 1-seat.
+ CASE WHEN won AND json_extract(payload,'$.game.mode')='duel1v1' AND seat IN (0,1)
+ THEN (json_array_length(payload,'$.game.competition.fallen['||seat||']')=0
+   AND json_array_length(payload,'$.game.competition.fallen['||(1-seat)||']')=3) IS TRUE
+ ELSE 0 END sweep,
  (won AND json_extract(payload,'$.game.mode')='team3v3' AND (SELECT count(*) FROM json_each(payload,'$.game.players') pl WHERE pl.key NOT IN(1,4) AND json_extract(pl.value,'$.role')=role AND json_extract(pl.value,'$.alive')=1)=2) IS TRUE vanguard
 FROM scores;
 CREATE TRIGGER IF NOT EXISTS platform_record_growth AFTER INSERT ON platform_results BEGIN
@@ -64,7 +71,15 @@ END;
 `
 
 func (p *platform) communityRoutes(mux *http.ServeMux) error {
-	if _, err := p.db.Exec(communitySchema); err != nil {
+	tx, err := p.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.Exec(communitySchema); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
 		return err
 	}
 	// Older archives can only be scored while the exact terminal room is still available.

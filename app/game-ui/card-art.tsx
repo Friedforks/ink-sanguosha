@@ -1,6 +1,8 @@
 import './card-art.css'
 
 const artwork: Record<string, string> = {
+  元戎精械弩:'repeating-crossbow',先天八卦阵:'eight-trigrams',仁王金刚盾:'guardian-shield',
+  照月狮子盔:'silver-lion',桐油百韧甲:'rattan-armor',
   '火杀':'flame-strike-v2',
   '雷杀':'thunder-strike-v2',
   '古锭刀':'ancient-saber',

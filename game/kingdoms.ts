@@ -1,4 +1,4 @@
-import { isKingdomPair, isPerfectPair, kingdomHero, kingdomHeroes } from './kingdoms-catalog'
+import { isKingdomPair, isPerfectPair, kingdomHero, kingdomHeroesForEdition } from './kingdoms-catalog'
 import { ask, discard, draw, emit, log, opt, order, push, random, shuffled } from './shared'
 import {targetResult} from './resolution'
 import {skill} from './shared'
@@ -16,19 +16,22 @@ const shown = (p:Player, slot:Slot) => slot === 'head' ? p.kingdom?.headShown : 
 
 export function kingdomSkills(p: Player, onlyShown = true) {
   if (!p.kingdom) return []
-  return slots.flatMap(slot => !p.flags.kgDisabledSlots?.includes(slot)&&(!onlyShown || shown(p,slot)) ? kingdomHero(p.kingdom![slot])?.skills ?? [] : [])
+  return slots.flatMap(slot => !p.flags.kgDisabledSlots?.includes(slot)&&(!onlyShown || shown(p,slot)) ? kingdomHero(p.kingdom![slot],p.kingdom!.edition)?.skills ?? [] : [])
 }
 
 export function hiddenKingdomSlot(g:Game,seat:number,name:string) {
   const p=g.players[seat],k=p?.kingdom
   if(!k||!p.alive||p.flags.silenced||!kingdomCanShow(g,seat))return undefined
-  return slots.find(slot=>!shown(p,slot)&&!p.flags.kgDisabledSlots?.includes(slot)&&kingdomHero(k[slot])?.skills.some(s=>s.name===name))
+  return slots.find(slot=>!shown(p,slot)&&!p.flags.kgDisabledSlots?.includes(slot)&&kingdomHero(k[slot],k.edition)?.skills.some(s=>s.name===name))
 }
 
 export function kingdomView(p:Player, known:boolean) {
   const pair=p.kingdom
   if(!pair)return undefined
-  return {head:known||pair.headShown?pair.head:null, deputy:known||pair.deputyShown?pair.deputy:null,
+  return {...(pair.edition?{edition:pair.edition,
+      ...(known||pair.headShown?{headId:kingdomHero(pair.head,pair.edition)?.heroId}:{}),
+      ...(known||pair.deputyShown?{deputyId:kingdomHero(pair.deputy,pair.edition)?.heroId}:{})}:{}),
+    head:known||pair.headShown?pair.head:null, deputy:known||pair.deputyShown?pair.deputy:null,
     headShown:pair.headShown,deputyShown:pair.deputyShown}
 }
 
@@ -46,9 +49,9 @@ export function bindKingdomDeclaration(g:Game,seat:number,name:string,accept:(o:
 
 export function startKingdomDraft(g:Game) {
   // The classic online draft gives each seat four private candidates, including a legal pair.
-  const pool=shuffled(g,kingdomHeroes.filter(h=>!g.seasonPool?.heroes.includes(h.name)))
+  const pool=shuffled(g,kingdomHeroesForEdition(g.edition).filter(h=>!g.seasonPool?.heroes.includes(h.name)))
   const pairs:typeof pool[]=[]
-  if(g.seasonPool?.heroes.length){
+  if(g.seasonPool?.heroes.length||g.edition==='mobile'){
     // Reserve a legal pair for every seat before dealing filler candidates.
     for(let i=0;i<g.players.length;i++){
       const index=pool.findIndex(a=>pool.some(b=>isKingdomPair(a.name,b.name)))
@@ -76,7 +79,7 @@ function draft(g:Game,seat:number,head?:string) {
   const candidates:string[]=g.players[seat].flags.kingdomDraft
   const legal=candidates.filter(name=>head?isKingdomPair(head,name):candidates.some(b=>isKingdomPair(name,b)))
   ask(g,seat,head?'国战 · 为'+head+'选择同势力副将':'国战 · 选择主将',legal.map(name=>{
-    const h=kingdomHero(name)!
+    const h=kingdomHero(name,g.edition)!
     return opt('kgHero:'+name,name+' · '+h.faction+' · '+h.skills.map(s=>s.name).join('、'),head?
       {k:'kgPair',seat,head,deputy:name}:{k:'kgDraft',seat,head:name})
   }))
@@ -91,7 +94,7 @@ export function kingdomWinner(g:Game) {
 export function kingdomSideOnShow(g:Game,seat:number,slot:Slot) {
   const p=g.players[seat]
   if(p.role)return p.role
-  const side=kingdomHero(p.kingdom![slot])!.faction
+  const side=kingdomHero(p.kingdom![slot],p.kingdom!.edition)!.faction
   return g.players.filter(other=>other.role===side).length+1>g.players.length/2?'野心家·'+(seat+1)+'号':side
 }
 
@@ -105,7 +108,7 @@ export function showKingdom(g:Game,seat:number,revealSlots:Slot[],death=false) {
     if(slot==='head')k.headShown=true;else k.deputyShown=true
     emit(g,{type:'skill',from:seat,label:'明置'+slotName[slot]+' · '+k[slot]})
   }
-  const principal=kingdomHero(k.headShown?k.head:k.deputy)!
+  const principal=kingdomHero(k.headShown?k.head:k.deputy,k.edition)!
   if(first) {
     p.role=kingdomSideOnShow(g,seat,k.headShown?'head':'deputy')
     p.faction=p.role.startsWith('野心家')?'野心家':p.role
@@ -118,7 +121,7 @@ export function showKingdom(g:Game,seat:number,revealSlots:Slot[],death=false) {
   if(!g.kingdomFirstReveal){g.kingdomFirstReveal=true;rewards.push({k:'kgReward',seat,reason:'首亮',n:2})}
   if(k.headShown&&k.deputyShown&&!p.flags.kgBothRewarded){
     p.flags.kgBothRewarded=true
-    if((kingdomHero(k.head)!.hp+kingdomHero(k.deputy)!.hp)%1)
+    if((kingdomHero(k.head,k.edition)!.hp+kingdomHero(k.deputy,k.edition)!.hp)%1)
       rewards.push({k:'kgReward',seat,reason:'半阴阳鱼',n:1})
     if(isPerfectPair(k.head,k.deputy))rewards.push({k:'kgReward',seat,reason:'珠联璧合',n:2})
   }
@@ -151,9 +154,11 @@ export function kingdomRevealOptions(g:Game, seat:number, visible:Option[], buil
     let extra:Option[]
     k[flag]=true
     try { extra=build() } finally { k[flag]=false }
-    const names=kingdomHero(k[slot])!.skills.map(s=>s.name)
+    const names=kingdomHero(k[slot],k.edition)!.skills.map(s=>s.name)
     for(const o of extra){
-      const name=names.find(name=>o.label.includes(name))??(o.next[0]?.k==='cardSelect'?names.find(s=>['咆哮','马术','奇才','红颜','断粮'].includes(s)):undefined)
+      const action=o.next[0]
+      const rangeAction=action?.k==='cardSelect'||g.edition==='mobile'&&action?.k==='payResponse'&&action.req?.useSlashTo!=null
+      const name=names.find(name=>o.label.includes(name))??(rangeAction?names.find(s=>['咆哮','马术','奇才','红颜','断粮','武圣'].includes(s)):undefined)
       if(!name||granted.has(o.id))continue
       result.push(opt('kg:'+slot+':'+o.id,'明置'+slotName[slot]+' · '+(o.label.includes(name)?o.label:name+' · '+o.label),{k:'kgShow',seat,slots:[slot]},...o.next))
     }
@@ -165,10 +170,10 @@ export function kingdomRevealOptions(g:Game, seat:number, visible:Option[], buil
 export function kingdomRangeOptions(g:Game,t:Task,visible:number[],potential:()=>number[]) {
   const options:Option[]=[], p=g.players[t.from], pair=p.kingdom
   if(!pair||p.flags.silenced||!kingdomCanShow(g,t.from))return options
-  const names=t.name==='杀'?['马术']:t.name==='顺手牵羊'?['马术','奇才']:t.name==='兵粮寸断'?['马术','奇才','断粮']:[]
+  const names=t.name==='杀'?['马术','武圣']:t.name==='顺手牵羊'?['马术','奇才']:t.name==='兵粮寸断'?['马术','奇才','断粮']:[]
   for(const slot of slots){
     if(shown(p,slot)||p.flags.kgDisabledSlots?.includes(slot))continue
-    const name=kingdomHero(pair[slot])!.skills.find(s=>names.includes(s.name))?.name
+    const name=kingdomHero(pair[slot],pair.edition)!.skills.find(s=>names.includes(s.name))?.name
     if(!name)continue
     const flag=slot==='head'?'headShown':'deputyShown'
     pair[flag]=true
@@ -188,8 +193,8 @@ export function handleKingdom(g:Game,t:Task):boolean {
     case 'kgPair':{
       const p=g.players[seat]
       if(!isKingdomPair(t.head,t.deputy))throw new Error('主副将配对不合法')
-      p.kingdom={head:t.head,deputy:t.deputy,headShown:false,deputyShown:false}
-      p.hp=p.maxHp=Math.floor(kingdomHero(t.head)!.hp+kingdomHero(t.deputy)!.hp)
+      p.kingdom={...(g.edition?{edition:g.edition}:{}),head:t.head,deputy:t.deputy,headShown:false,deputyShown:false}
+      p.hp=p.maxHp=Math.floor(kingdomHero(t.head,g.edition)!.hp+kingdomHero(t.deputy,g.edition)!.hp)
       rememberLook(g,seat,[t.head,t.deputy],'国战主副将');delete p.flags.kingdomDraft
       break
     }
@@ -221,7 +226,7 @@ export function handleKingdom(g:Game,t:Task):boolean {
       if(!p?.alive||!kingdomCanShow(g,seat)||!p.kingdom||p.flags.silenced)break
       const choices=slots.flatMap(slot=>{
         if(shown(p,slot)||p.flags.kgDisabledSlots?.includes(slot))return []
-        const h=kingdomHero(p.kingdom![slot])!
+        const h=kingdomHero(p.kingdom![slot],p.kingdom!.edition)!
         const names=h.skills.filter(s=>t.skills.includes(s.name)).map(s=>s.name)
         return names.length?[opt(slot,'明置'+slotName[slot]+' · '+names.join('、'),{k:'kgShow',seat,slots:[slot]})]:[]
       })
@@ -234,6 +239,13 @@ export function handleKingdom(g:Game,t:Task):boolean {
     case 'kgSever':{
       const target=g.players[t.to]
       if(!target?.alive||!target.kingdom)break
+      if(g.edition==='mobile'){
+        target.flags.kgDisabledSlots=[...slots]
+        target.flags.silenced=true
+        target.flags.gainedSkills=[]
+        emit(g,{type:'skill',from:seat,to:t.to,label:'断肠 · 失去所有武将技能'})
+        break
+      }
       const labels=slots.filter(slot=>!target.flags.kgDisabledSlots?.includes(slot)).map(slot=>
         opt(slot,slotName[slot]+(shown(target,slot)?' · '+target.kingdom![slot]:''),{k:'kgSeverSlot',seat,to:t.to,slot}))
       if(labels.length)ask(g,seat,'断肠 · 选择凶手失去技能的一张武将牌',labels,{skill:'断肠'})

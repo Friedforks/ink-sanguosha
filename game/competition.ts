@@ -1,11 +1,11 @@
-import {heroesForRuleset} from './catalog'
+import {heroesForRuleset,identityHero,team3v3Heroes} from './catalog'
 import {duelHeroes} from './ranked-pool'
 import {ask, discard, draw, log, opt, push, random, shuffled} from './shared'
 import {closePlay} from './resolution'
 import type {Game,Task} from './types'
 
 type Decision = NonNullable<Game['decision']>
-type Slot = {hero:string; open:boolean; owner?:number}
+type Slot = {hero:string; heroId?:string; open:boolean; owner?:number}
 export interface Competition {
   version:1
   first:number
@@ -31,13 +31,17 @@ export function startCompetition(g:Game) {
     const warm=duel?i!==first:pairs?i===0||i===3:i>=3
     p.role=warm?'暖色':'冷色'
   })
-  const eligible=duel?duelHeroes():heroesForRuleset(g.ruleset)
+  const eligible=duel?duelHeroes():pairs?heroesForRuleset(g.ruleset,g.edition):team3v3Heroes(g.ruleset,g.edition)
   const names=shuffled(g,eligible.filter(h=>!g.seasonPool?.heroes.includes(h.name)).map(h=>h.name))
   if(pairs){
     g.players.forEach((_,i)=>c.picks[i]=names.slice(5*i,5*i+5))
     openLineups(g,[0,1,2,3])
   }else{
-    c.pool=names.slice(0,duel?10:16).map((hero,i)=>({hero,open:!duel||i<6}))
+    if(!duel&&names.length<16)throw Error('统率三军需要至少十六名未禁用的武将')
+    c.pool=names.slice(0,duel?10:16).map((hero,i)=>({
+      hero,open:!duel||i<6,
+      ...(!duel&&g.edition==='mobile'?{heroId:identityHero(hero,g.edition)?.heroId}:{}),
+    }))
     if(duel)push(g,{k:'competitionPick',first:1-first})
     else ask(g,4,'暖色主帅 · 选择轮选先后',[opt('draft:first','我方先选',{k:'competitionPick',first:4}),opt('draft:second','对方先选',{k:'competitionPick',first:1})])
   }
@@ -58,7 +62,13 @@ export function seatDecision(g:Game,seat?:number|null) {
   return seat!=null&&g.competition?.pending[seat] || g.decision
 }
 function assignHero(g:Game,seat:number,hero:string) {
-  const p=g.players[seat],h=heroesForRuleset(g.ruleset).find(v=>v.name===hero)!
+  const p=g.players[seat]
+  // Pre-expansion saves store only the original name in picks and lineups.
+  const mobileCommand=g.mode==='team3v3'&&g.edition==='mobile'
+  const h=mobileCommand?identityHero(hero,g.edition,g.competition!.pool.find(s=>s.hero===hero)?.heroId)
+    :heroesForRuleset(g.ruleset,g.edition).find(v=>v.name===hero)
+  if(!h||h.name!==hero)throw Error('布阵武将版本无效')
+  if(mobileCommand){p.heroId=h.heroId;p.edition=g.edition}
   p.hero=h.name;p.faction=h.faction;p.gender=h.gender;p.maxHp=h.hp+Number(g.mode==='team3v3'&&commanders.includes(seat))
   p.hp=p.maxHp-(h.name==='神甘宁'?3:0)
 }
@@ -105,7 +115,10 @@ export function competitionTask(g:Game,t:Task):boolean {
     case 'competitionFirstTurn':
       c.first=t.seat;g.active=t.seat
       if(g.mode==='team3v3'){g.round=1;c.acted=[t.seat]}
-      push(g,{k:'deal'},{k:'startTurn',seat:t.seat})
+      push(g,{k:'deal'},{k:'startTurn',seat:t.seat,...(g.mode==='team3v3'&&g.edition==='mobile'?{commandRound:true}:{})})
+      return true
+    case 'competitionResume':
+      nextTeamTurn(g,t.previous)
       return true
     case 'competitionUnit': {
       c.partner=undefined
@@ -114,7 +127,7 @@ export function competitionTask(g:Game,t:Task):boolean {
         if(c.partner<0)delete c.partner
       }
       c.acted.push(t.seat)
-      push(g,{k:'startTurn',seat:t.seat})
+      push(g,{k:'startTurn',seat:t.seat,...(g.edition==='mobile'&&c.acted.length===1?{commandRound:true}:{})})
       return true
     }
     default:return false
@@ -131,6 +144,13 @@ export function nextTeamTurn(g:Game,previous:number) {
   if(!available.length){
     if(g.round>=120){g.winner='和局';return}
     g.round++;c.acted=[];available=living
+    // 回天 expires before an order can be assigned to the returning general.
+    // Resolve death and victory first, then recompute eligible living units.
+    const expired=g.edition==='mobile'?living.filter(i=>g.players[i].flags.huitianUsed):[]
+    if(expired.length){
+      push(g,...expired.map(to=>({k:'forestDeath',to,from:null,direct:true})),{k:'competitionResume',previous})
+      return
+    }
   }
   const other=available.filter(i=>g.players[i].role!==g.players[previous].role)
   const choices=other.length?other:available
@@ -170,6 +190,9 @@ export function competitionView(g:Game,viewer:number|null,all:boolean) {
   if(!c)return undefined
   const canSee=(seat:number)=>all||!!g.winner||viewer===seat||teammateHand(g,viewer,seat)
   return {version:c.version,first:c.first,acted:[...c.acted],
-    pool:c.pool.map(s=>({owner:s.owner,hero:s.open||all||g.winner||s.owner!==undefined&&canSee(s.owner)?s.hero:null})),
+    pool:c.pool.map(s=>{
+      const visible=s.open||all||g.winner||s.owner!==undefined&&canSee(s.owner)
+      return {owner:s.owner,hero:visible?s.hero:null,...(visible&&s.heroId?{heroId:s.heroId}:{})}
+    }),
     rosters:c.lineup.map((q,i)=>({remaining:g.phase==='选将'&&!canSee(i)?0:q.length,fallen:[...c.fallen[i]],...(canSee(i)?{lineup:[...q],picks:[...c.picks[i]],intent:g.phase==='选将'?c.intents?.[i]:undefined}:{})}))}
 }

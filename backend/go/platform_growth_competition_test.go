@@ -78,7 +78,7 @@ func TestGrowthDuelAndVanguardGuildWeek(t *testing.T) {
 		t.Fatal(err)
 	}
 	finishCompetitionFixture(t, db, "ZXA678", "duel1v1", []string{"暖色", "冷色"}, []bool{true, false}, [][]string{{}, {"甲", "乙", "丙"}}, true, now)
-	finishCompetitionFixture(t, db, "ZXC678", "team3v3", []string{"冷色", "冷色", "冷色", "暖色", "暖色", "暖色"}, []bool{true, false, true, true, true, true}, nil, true, now)
+	finishCompetitionFixture(t, db, "ZXC678", "team3v3", []string{"冷色", "冷色", "冷色", "暖色", "暖色", "暖色"}, []bool{true, false, true, true, true, true}, [][]string{{}, {"乙"}, {}, {}, {}, {}}, true, now)
 	finishCompetitionFixture(t, db, "ZXD678", "team3v3", []string{"冷色", "冷色", "冷色", "暖色", "暖色", "暖色"}, []bool{true, false, true, false, true, true}, nil, true, now)
 	var sweep, wins, points int
 	var gid string
@@ -87,6 +87,10 @@ func TestGrowthDuelAndVanguardGuildWeek(t *testing.T) {
 	}
 	if err := db.QueryRow("SELECT sum(vanguard) FROM platform_growth WHERE queue='ranked:team3v3' AND uid='person4'").Scan(&wins); err != nil || wins != 1 {
 		t.Fatal("vanguard", err, wins)
+	}
+	var teamRows int
+	if err := db.QueryRow("SELECT count(*),sum(sweep) FROM platform_growth WHERE queue='ranked:team3v3'").Scan(&teamRows, &sweep); err != nil || teamRows != 12 || sweep != 0 {
+		t.Fatal("team seat was evaluated as a duel", err, teamRows, sweep)
 	}
 	if _, err := db.Exec("DELETE FROM platform_guild_members WHERE uid='person0'"); err != nil {
 		t.Fatal(err)

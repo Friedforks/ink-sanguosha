@@ -19,20 +19,22 @@ import {
   PHASES,
   SEAT_FLOAT_DIM,
   SEAT_INT_DIM,
-  cardNameToId,
+  practiceCardToId as cardNameToId,
   cardTypeToId,
   classifyKingdomPrompt,
   classifyPrompt,
   eventStageToId,
   eventTypeToId,
   factionToId,
-  heroToId,
+  practiceHeroToId as heroToId,
   isCompetitiveMode,
   kgFactionToId,
   kgHeroToId,
   kgPrefixToId,
   kgTrueFactionToIndex,
   lookupKgSymbolId,
+  lookupCommandSymbolId,
+  commandHeroToId,
   lookupSymbolId,
   prefixToId,
   roleToIndex,
@@ -168,7 +170,7 @@ function fillHandAndEvents(
       ei[base + 0] = eventTypeToId.get(ev.type) ?? 0;
       ei[base + 1] = relSeat(ev.from, seat, n);
       ei[base + 2] = relSeat(ev.to, seat, n);
-      ei[base + 3] = isKg ? lookupKgSymbolId(ev.label) : lookupSymbolId(ev.label);
+      ei[base + 3] = isKg ? lookupKgSymbolId(ev.label) : g.mode==='team3v3' ? lookupCommandSymbolId(ev.label) : lookupSymbolId(ev.label);
       ei[base + 4] = eventStageToId.get(ev.stage ?? 'none') ?? 0;
       const amt = ev.amount ?? 0;
       ei[base + 5] = amt < 0 ? 0 : amt > 5 ? 5 : amt;
@@ -242,7 +244,7 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
   let hasCrossbow = selfP.hero === '张飞';
   if (!hasCrossbow) {
     for (let i = 0; i < selfP.equip.length; i++) {
-      if (g.cards[selfP.equip[i]].name === '诸葛连弩') { hasCrossbow = true; break; }
+      if (['诸葛连弩', '元戎精械弩'].includes(g.cards[selfP.equip[i]].name)) { hasCrossbow = true; break; }
     }
   }
 
@@ -396,6 +398,8 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
     const comp = g.competition;
     const isDuel = g.mode === 'duel1v1';
     const is3v3 = g.mode === 'team3v3';
+    const symbols = is3v3 ? lookupCommandSymbolId : lookupSymbolId;
+    const seatHeroes = is3v3 ? commandHeroToId : heroToId;
     const isCommander = (idx: number) => is3v3 && (idx === 1 || idx === 4);
     const actedSet = new Set(comp?.acted ?? []);
     let aliveCount = 0, allyHpSum = 0, enemyHpSum = 0, unactedAllies = 0, aliveAllies = 0;
@@ -440,7 +444,7 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
       const visHp = showHero ? gp.hp : 0;
       const visMax = showHero ? gp.maxHp : 0;
       const iBase = rel * SEAT_INT_DIM, fBase = rel * COMP_SEAT_FLOAT_DIM;
-      si[iBase + 0] = heroToId.get(visHero) ?? 0;
+      si[iBase + 0] = seatHeroes.get(visHero) ?? 0;
       si[iBase + 1] = factionToId.get(visFac) ?? 0;
       si[iBase + 2] = gp.role === '暖色' ? 1 : gp.role === '冷色' ? 2 : 0;
       fillEquipAndJudge(g, gp, si, iBase);
@@ -493,12 +497,12 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
         ? g.cards[cId] : undefined;
       const targetAbs = targetSeatFromOption(o.id, o.label, n, g.players);
       let symId = 0, isOpenPool = false;
-      if (prefix === 'hero') symId = lookupSymbolId(o.id.slice(5));
+      if (prefix === 'hero') symId = symbols(o.id.slice(5));
       else if (prefix === 'pick-general') {
-        if (!o.label.startsWith('暗将')) { symId = lookupSymbolId(o.label.trim()); isOpenPool = true; }
-      } else if (prefix === 'skill') symId = lookupSymbolId(o.id.slice(6));
-      else if (cardObj) symId = lookupSymbolId(cardObj.name);
-      else symId = lookupSymbolId(o.label.split(/[ ·：（(]/)[0]);
+        if (!o.label.startsWith('暗将')) { symId = symbols(o.label.trim()); isOpenPool = true; }
+      } else if (prefix === 'skill') symId = symbols(o.id.slice(6));
+      else if (cardObj) symId = symbols(cardObj.name);
+      else symId = symbols(o.label.split(/[ ·：（(]/)[0]);
 
       const iBase = k * OPT_INT_DIM, fBase = k * OPT_FLOAT_DIM;
       oi[iBase + 0] = pId;
@@ -557,7 +561,7 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
       const concealedFac = isDraft && freeDraft && !known && !!gp.hero;
       let visFaction = showHero ? gp.faction : '';
       if (concealedFac) {
-        rulesetHeroes ??= heroesForRuleset(g.ruleset);
+        rulesetHeroes ??= heroesForRuleset(g.ruleset,g.edition);
         visFaction = rulesetHeroes.find((h) => h.name === gp.hero)?.faction ?? '';
       }
       const visHero = showHero ? gp.hero : '';

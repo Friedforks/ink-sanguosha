@@ -1,7 +1,8 @@
+import { inverseProvider, supportsInverse } from '../lib/inverse-model';
+import { chooseInverse } from './inverse';
 import type {MemoryRow} from '../game/match-memory';
 import {modelTable} from './model-context';
 import {modelDefaultOption} from './kingdom-model-actions';
-import {chooseHeuristicOption} from '../game/practice/bot';
 import {modelDecision} from './model-decision';
 import {pendingJudgment} from '../game/reveals';
 import {replayCursor,replayWrite} from './replay';
@@ -16,6 +17,15 @@ import {callModel,fail,type ModelResult} from "./models";
 import {callLocalRL} from "./local-rl";
 import {type Room,type Data,makeRoom,project,change,pure,str,advance,advanceBatch,defaultOption,modelScope,syncTimer} from "./room";
 import {modelWaitMs} from "../lib/model-config";
+
+// The observation and action commit together under the room revision guard.
+function inverseMove(r:Room,seat:number){
+  const {id,state}=chooseInverse(r.game!,r.inverseState?.[seat]);
+  (r.inverseState??={})[seat]=state;
+  const ai=r.seats[seat].ai;
+  if(ai)ai.calls++;
+  return id;
+}
 
 export interface ChatRequest {member:string;id:string}
 export interface Store {
@@ -178,13 +188,13 @@ export async function handleTable(db:Store,uid:string,b:Data,opts:Options) {
    }
    const d=r.game?getDecision(r.game):null;
    if(r.platformMatchId && r.phase==='playing' && r.game && d && !r.paused && b.visible!==false
-       && (r.seats[d.seat].trustee || r.seats[d.seat].ai?.provider==='matchbot')){
+       && (r.seats[d.seat].trustee || r.seats[d.seat].ai?.provider==='matchbot' || r.seats[d.seat].ai?.provider===inverseProvider)){
      // Some optional skills can cancel back to the same legal menu. Bound
      // repeated choices across persisted decisions so an unattended turn ends.
      const previous=r.autoTurn;
      const actions=previous?.turn===r.game.turns && previous.seat===d.seat ? previous.actions+1 : 1;
      r.autoTurn={turn:r.game.turns,seat:d.seat,actions};
-     advance(r,d.seat,d.id,actions>30?defaultOption(d):chooseHeuristicOption(r.game),r.seats[d.seat].trustee?'trustee':'bot');
+     advance(r,d.seat,d.id,actions>30?defaultOption(d):inverseMove(r,d.seat),r.seats[d.seat].trustee?'trustee':'bot');
      if(!await commit(r,rev,current))continue;
      return resultFor(r);
    }
@@ -207,6 +217,16 @@ export async function handleTable(db:Store,uid:string,b:Data,opts:Options) {
    if(d.options.length===1 && !cardBatch(r.game)){
      advance(r,d.seat,d.id,d.options[0].id,'automatic');r.notice='';r.watch=current;
      if(!await commit(r,rev,current))continue;return resultFor(r);
+   }
+   if(ai.provider===inverseProvider){
+     if(!supportsInverse(r))fail('该牌桌不支持墨阵 V16。',409);
+     // One revision-guarded transaction owns both the observation and the move.
+     // Never build a cloud prompt, fetch a key, or pass an all-hands view.
+     const id=inverseMove(r,d.seat);
+     r.watch=current;r.notice='';
+     advance(r,d.seat,d.id,id,'model');
+     if(!await commit(r,rev,current))continue;
+     return resultFor(r);
    }
    if(!ai.cipher||ai.calls>=ai.limit){
      r.paused=!ai.cipher?"请提供者重新连接模型。":"该模型席已达到调用上限。";r.blocked=d.seat;

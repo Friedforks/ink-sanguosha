@@ -3,7 +3,7 @@
 // (gitignored). Never prints the key and never reads ~/.claude/settings.json.
 //
 // Usage:  node scripts/agent-api-monitor.mjs [--quiet]
-// Exit:   0 ok · 2 below warn threshold · 3 API/config error
+// Requires DEEPSEEK_API_KEY. Exit: 0 ok · 2 warn · 3 stop or API/config error
 import { appendFileSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -13,9 +13,9 @@ const quiet = process.argv.includes('--quiet')
 const warnThreshold = Number(process.env.AGENT_BALANCE_WARN_CNY || 20)
 const stopThreshold = Number(process.env.AGENT_BALANCE_STOP_CNY || 5)
 
-const key = process.env.DEEPSEEK_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN || ''
+const key = process.env.DEEPSEEK_API_KEY?.trim()
 if (!key) {
-  console.error('agent-api-monitor: 未设置 DEEPSEEK_API_KEY 或 ANTHROPIC_AUTH_TOKEN')
+  console.error('agent-api-monitor: 未设置 DEEPSEEK_API_KEY')
   process.exit(3)
 }
 

@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import {isCompetitive,tableModes} from '../../game/room-rules'
-import { heroes } from '../../game/catalog'
+import { identityHero } from '../../game/catalog'
 import { sideOf, type MatchStats } from '../../game/match-report'
 import type { Game, Player } from './types'
-import { heroAsset, Icon, Portrait } from './visuals'
+import { heroImage, Icon, Portrait } from './visuals'
 import { RevealTray } from './reveal-tray'
 import './endgame.css'
 
@@ -69,7 +69,7 @@ export function Endgame({ game, personal, code, back, inspect, children }: {
       </div>
       {!draw && victors.length > 0 && <div className="folio-victors" aria-hidden="true">
         {victors.filter(p=>p.hero).slice(0,4).map(p=>
-          <span key={p.seat} style={{ backgroundImage:'url("'+heroAsset(p.hero)+'.webp")' }}/>)}
+          <span key={p.seat} style={{ backgroundImage:'url("'+heroImage(p.hero)+'")' }}/>)}
       </div>}
       <span className="folio-seal" aria-hidden="true">{draw?'和':'胜'}</span>
     </header>
@@ -92,7 +92,7 @@ export function Endgame({ game, personal, code, back, inspect, children }: {
         </article>
       })}</div></section>
       <section className="folio-section"><h2>{game.mode==='kingdoms'?'主副将与势力揭晓':competitive?'阵容':'身份揭晓'}</h2><div className="folio-roster">{game.players.map(p=>{
-        const h=heroes.find(h=>h.name===p.hero), s=stats?.seats[p.seat]
+        const h=identityHero(p.hero, p.edition, p.heroId), s=stats?.seats[p.seat]
         return <article key={p.seat} className="folio-player" data-report-seat={p.seat}>
           <button className="folio-person" type="button" onClick={()=>inspect(p)} aria-label={'查看'+p.name+'的终局角色详情'}>
             {h && <Portrait index={h.portrait}/>}<span><small>第 {p.seat+1} 席 · {p.name}</small>

@@ -7,7 +7,7 @@ import { cardOrigin } from './card-sources'
 import { cardMeta } from '../../game/catalog'
 import { militaryRules } from '../../game/derived-card-rules'
 import { seatHero } from '../../game/seat-skills'
-import { skillClasses } from '../../game/skill-ui'
+import { printedSkillClass } from '../../game/skill-ui'
 import CardArt from './card-art'
 import type { CardBatch } from './multi-card-picker'
 import { Camp } from './library'
@@ -417,7 +417,7 @@ export function PlayerDetail({
         {hero ? (
           hero.skills.map((s) => (
             <div className="skill" key={s.name}>
-              <h4>{s.name}{(player.silenced || player.disabledSkills?.includes(s.name)) ? ' · 失效' : player.extraSkills?.includes(s.name) ? ' · 获得' : ''}{skillClasses[s.name] && <small className="dossier-skill-class">{skillClasses[s.name]}</small>}</h4>
+              <h4>{s.name}{(player.silenced || player.disabledSkills?.includes(s.name)) ? ' · 失效' : player.extraSkills?.includes(s.name) ? ' · 获得' : ''}{printedSkillClass(player?.hero,s.name) && <small className="dossier-skill-class">{printedSkillClass(player?.hero,s.name)}</small>}</h4>
               <p>{s.description}</p>
               {s.description.startsWith('主公技') && player.role && player.role !== '主公' && !(room.mode==='team3v3'&&(seat===1||seat===4)) && <p>本局身份为{player.role}，无法发动主公技。</p>}
               <RelatedSkills name={s.name} context={{heroName:player.hero,kingdoms:!!player.kingdom,edition:player.godZhaoyunEdition}}/>

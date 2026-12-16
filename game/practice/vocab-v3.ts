@@ -1,5 +1,7 @@
-import { cardMeta, heroes } from '../catalog';
-import { kingdomHeroes } from '../kingdoms-catalog';
+import mobile from './mobile-vocab.json';
+import commanders from './team3v3-vocab.json';
+import trained from './trained-vocab.json';
+import kingdoms from './vocab-v3-kingdoms.json';
 
 export const MAX_SEATS = 8;
 export const MAX_HAND = 16;
@@ -93,25 +95,35 @@ export const ACTION_PREFIXES = [
   'draft',
 ] as const;
 
-const heroNames = Array.from(new Set(heroes.map((h) => h.name))).sort();
-const cardNames = Array.from(new Set(Object.keys(cardMeta))).sort();
-const skillNames = Array.from(new Set(heroes.flatMap((h) => h.skills.map((s) => s.name)))).sort();
+export const heroToId = new Map<string, number>(Object.entries(trained.heroToId));
+export const cardNameToId = new Map<string, number>(Object.entries(trained.cardNameToId));
+export const skillToId = new Map<string, number>(Object.entries(trained.skillToId));
 
-export const heroToId = new Map<string, number>(heroNames.map((n, i) => [n, i + 1]));
-export const cardNameToId = new Map<string, number>(cardNames.map((n, i) => [n, i + 1]));
-export const skillToId = new Map<string, number>(skillNames.map((n, i) => [n, i + 1]));
+// Append mobile IDs only for v3 action models. Review-v2 retains the frozen maps.
+export const practiceHeroToId = new Map([...heroToId, ...Object.entries(mobile.heroToId)]);
+export const practiceCardToId = new Map([...cardNameToId, ...Object.entries(mobile.cardNameToId)]);
+const practiceSkillToId = new Map([...skillToId, ...Object.entries(mobile.skillToId)]);
 
-const CARD_OFFSET = 1;
-const HERO_OFFSET = CARD_OFFSET + cardNames.length;
-const SKILL_OFFSET = HERO_OFFSET + heroNames.length;
+const HERO_OFFSET = trained.heroOffset;
+const SKILL_OFFSET = trained.skillOffset;
+
+// Only team3v3.onnx has the additional rows. In particular, the three
+// exposed kingdom prints are distinct from both base heroes and dual slots.
+export const commandHeroToId = new Map([...practiceHeroToId, ...Object.entries(commanders.heroToId)]);
+const commandSymbols = new Map<string, number>();
+for(const [name,id] of Object.entries(commanders.heroToId))commandSymbols.set(name,HERO_OFFSET+id-1);
+for(const [name,id] of Object.entries(commanders.skillToId))commandSymbols.set(name,SKILL_OFFSET+id-1);
+export function lookupCommandSymbolId(name:string|undefined){
+  return name ? commandSymbols.get(name) ?? lookupSymbolId(name) : 0;
+}
 
 export function lookupSymbolId(name: string | undefined): number {
   if (!name) return 0;
-  const c = cardNameToId.get(name);
+  const c = practiceCardToId.get(name);
   if (c !== undefined) return c;
-  const h = heroToId.get(name);
+  const h = practiceHeroToId.get(name);
   if (h !== undefined) return HERO_OFFSET + h - 1;
-  const s = skillToId.get(name);
+  const s = practiceSkillToId.get(name);
   if (s !== undefined) return SKILL_OFFSET + s - 1;
   return 0;
 }
@@ -173,17 +185,14 @@ export const KINGDOM_ACTION_PREFIXES = [
   'heal',
 ] as const;
 
-const kgHeroNames = Array.from(new Set(kingdomHeroes.map((h) => h.name))).sort();
-const kgSkillNames = Array.from(new Set(kingdomHeroes.flatMap((h) => h.skills.map((s) => s.name)))).sort();
-
-export const kgHeroToId = new Map<string, number>(kgHeroNames.map((n, i) => [n, i + 1]));
-export const kgSkillToId = new Map<string, number>(kgSkillNames.map((n, i) => [n, i + 1]));
+export const kgHeroToId = new Map<string, number>(Object.entries(kingdoms.heroToId));
+export const kgSkillToId = new Map<string, number>(Object.entries(kingdoms.skillToId));
 export const kgFactionToId = new Map<string, number>(KINGDOM_FACTIONS.map((f, i) => [f, i]));
 export const kgTrueFactionToIndex = new Map<string, number>(KINGDOM_TRUE_FACTIONS.map((f, i) => [f, i]));
 export const kgPrefixToId = new Map<string, number>(KINGDOM_ACTION_PREFIXES.map((p, i) => [p, i]));
 
-const KG_HERO_OFFSET = CARD_OFFSET + cardNames.length;
-const KG_SKILL_OFFSET = KG_HERO_OFFSET + kgHeroNames.length;
+const KG_HERO_OFFSET = kingdoms.heroOffset;
+const KG_SKILL_OFFSET = kingdoms.skillOffset;
 
 export function lookupKgSymbolId(name: string | undefined): number {
   if (!name) return 0;

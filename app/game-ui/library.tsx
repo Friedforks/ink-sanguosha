@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { RelatedSkills } from './skill-references'
 import {godZhaoyunSources,heroInEdition,type GodZhaoyunEdition} from '../../game/god-zhaoyun-version'
-import { cardMeta, heroes, expansionNames, rulesetName, type Ruleset } from '../../game/catalog'
-import { kingdomHeroes, type KingdomHero } from '../../game/kingdoms-catalog'
+import { cardMeta, heroes, playableMobileHeroes, heroesForRuleset, expansionNamesFor, rulesetName, type Ruleset } from '../../game/catalog'
+import { kingdomHeroesForEdition, type KingdomHero } from '../../game/kingdoms-catalog'
 import { mobileIdentityRoster } from '../../game/expansions/identity-mobile.roster'
 import { Heading, Icon, Portrait } from './visuals'
 import CardArt from './card-art'
@@ -12,8 +12,14 @@ import type { Dialog } from './types'
 
 type Open = (value: Dialog) => void
 const packSources = {
+  mou:'https://www.sanguosha.cn/pc/hero-detail-571.html',
+  shi:'https://www.sanguosha.cn/pc/hero-detail-643.html',
+  fame2016:'https://www.sanguosha.com/news/20161221_7708_5617',
+  fame2014:'https://www.sanguosha.com/news/20140304_7596_4122',
+  fame2013:'https://www.sanguosha.com/news/20161102_6337_2211',
   fame2011:'https://www.sanguosha.com/news/20150423_2773_1118',
   fame2011Jie:'https://www.sanguosha.cn/pc/hero-list.html',
+  fame2015:'https://www.sanguosha.cn/news-detail-185.html',
   fame2012:'https://www.sanguosha.com/news/20150723_5319_3515',
   breakthrough:'https://www.sanguosha.cn/hero-list.html',
   sp:'https://www.sanguosha.cn/hero-list.html',
@@ -54,7 +60,7 @@ function GeneralCard({
   return (
     <button
       className="general-card"
-      onClick={() => open({ type: 'hero', index: hero.portrait, kingdomName: kingdoms ? hero.name : undefined })}
+      onClick={() => open({ type: 'hero', edition:hero.edition??'classic', index: hero.portrait, kingdomName: kingdoms ? hero.name : undefined })}
       aria-label={'查看' + (kingdoms ? '国战' : '') + hero.name + '的技能'}
     >
       <Portrait index={hero.portrait} />
@@ -66,7 +72,7 @@ function GeneralCard({
       <span className="general-caption">
         <span className="general-name">{hero.name}</span>
         <span className="general-title">
-          {kingdoms ? hero.hp + ' 阴阳鱼 · ' + hero.skills.map(s=>s.name).join(' · ') : titles[hero.name] || hero.skills.map((s) => s.name).join(' · ')}
+          {hero.heroId?.startsWith('ink:identity:')?'墨阵原创 · ':''}{kingdoms ? hero.hp + ' 阴阳鱼 · ' + hero.skills.map(s=>s.name).join(' · ') : titles[hero.name] || hero.skills.map((s) => s.name).join(' · ')}
         </span>
       </span>
     </button>
@@ -137,7 +143,7 @@ export function Home({
         <i />
         <span>
           <Icon name="fan" />
-          <strong>{heroes.length}</strong> 位身份武将
+          <strong>{playableMobileHeroes.length}</strong> 位身份武将
         </span>
         <i />
         <span>
@@ -169,12 +175,13 @@ export function Library({ open }: { open: Open }) {
   const [faction, setFaction] = useState('全势力')
   const [pack, setPack] = useState<Ruleset | 'kingdoms'>('all')
   const [query, setQuery] = useState('')
+  const [edition,setEdition]=useState<'mobile'|'classic'>('mobile')
   const kingdoms = pack === 'kingdoms'
-  const pool = kingdoms ? kingdomHeroes : heroes.filter(h => pack === 'all' || h.pack === pack)
+  const pool = kingdoms ? kingdomHeroesForEdition(edition) : heroesForRuleset('all',edition).filter(h => pack === 'all' || h.pack === pack)
   const matches = pool.filter(
     (h) =>
       (faction === '全势力' || faction === h.faction) &&
-      (h.name + h.skills.map((s) => s.name).join('')).includes(query.trim()),
+      (h.name + (h.officialId===253?'蒯越蒯良':'') + h.skills.map((s) => s.name+s.description).join('')).includes(query.trim()),
   )
   return (
     <div className="library-page page-in">
@@ -187,15 +194,23 @@ export function Library({ open }: { open: Open }) {
       </div>
       <div className="library-tools">
         <label className="pack-filter">
+          <select aria-label="图鉴规则版本" value={edition} onChange={e=>{
+            setEdition(e.target.value as 'classic'|'mobile')
+            if(pack==='fame2015'||pack==='fame2013'||pack==='fame2014'||pack==='fame2016'||pack==='mou'||pack==='shi')setPack('all')
+          }}>
+            <option value="mobile">移动版</option><option value="classic">经典版</option>
+          </select>
+        </label>
+        <label className="pack-filter">
           <select aria-label="筛选武将版本" value={pack} onChange={e => {
             const selected=e.target.value as Ruleset | 'kingdoms'
             setPack(selected)
             if(selected==='kingdoms' && faction==='神')setFaction('全势力')
           }}>
             <option value="all">全部身份武将</option>
-            <option value="kingdoms">经典国战 · 四势力基础版</option>
+            <option value="kingdoms">国战 · 四势力双将</option>
             <option value="standard">标准版</option>
-            {Object.keys(expansionNames).map(key => <option key={key} value={key}>{rulesetName(key as Ruleset)}</option>)}
+            {Object.entries(expansionNamesFor(edition)).map(([key,label]) => <option key={key} value={key}>{key==='fame2015'?label:rulesetName(key as Ruleset)}</option>)}
           </select>
         </label>
         <div className="filters">
@@ -222,7 +237,7 @@ export function Library({ open }: { open: Open }) {
       </div>
       <div className="feature-grid catalogue">
         {matches.map((hero) => (
-          <GeneralCard key={hero.name} hero={hero} open={open} kingdoms={kingdoms} />
+          <GeneralCard key={hero.heroId??hero.name} hero={hero} open={open} kingdoms={kingdoms} />
         ))}
       </div>
       {!matches.length && (
@@ -231,14 +246,15 @@ export function Library({ open }: { open: Open }) {
     </div>
   )
 }
-export function HeroDetail({ index, kingdomName, godZhaoyunEdition='mobile' }: { index: number; kingdomName?:string; godZhaoyunEdition?:GodZhaoyunEdition }) {
-  const identity = !kingdomName && heroes.find(hero=>hero.portrait===index)
-  const h = kingdomName ? kingdomHeroes.find(hero=>hero.name===kingdomName) : identity && heroInEdition(identity,godZhaoyunEdition)
+export function HeroDetail({ index, edition, kingdomName, godZhaoyunEdition='mobile' }: { index: number; edition?:'classic'|'mobile'; kingdomName?:string; godZhaoyunEdition?:GodZhaoyunEdition }) {
+  const identity = !kingdomName && heroesForRuleset('all',edition).find(hero=>hero.portrait===index)
+  const h = kingdomName ? kingdomHeroesForEdition(edition).find(hero=>hero.name===kingdomName) : identity && heroInEdition(identity,godZhaoyunEdition)
   if(!h)return null
   const identityPack = 'pack' in h ? h.pack : undefined
   const mobile = identityPack ? mobileIdentityRoster.find(row=>row.entry[1]===h.name) : undefined
   const dragon=h.name==='神赵云'
-  const source = dragon ? godZhaoyunSources[godZhaoyunEdition] : kingdomName ? 'https://guozhan.sanguosha.com/prince_brand/' : mobile ? 'https://www.sanguosha.cn/index.php/pc/hero-detail-'+mobile.id+'.html' : identityPack && identityPack!=='standard' ? packSources[identityPack] : undefined
+  const original=h.heroId?.startsWith('ink:identity:')
+  const source = original?undefined:h.officialId?'https://www.sanguosha.cn/hero-info.html?id='+h.officialId:dragon ? godZhaoyunSources[godZhaoyunEdition] : kingdomName ? 'https://guozhan.sanguosha.com/prince_brand/' : mobile ? 'https://www.sanguosha.cn/index.php/pc/hero-detail-'+mobile.id+'.html' : identityPack && identityPack!=='standard' ? packSources[identityPack] : undefined
   return (
     <div className="hero-detail">
       <div className="hero-art">
@@ -249,10 +265,10 @@ export function HeroDetail({ index, kingdomName, godZhaoyunEdition='mobile' }: {
           <Camp faction={h.faction} />
           {factionName[h.faction]}
           <span>·</span>
-          {h.hp} {kingdomName?'阴阳鱼':'点体力'} <span>·</span> {identityPack ? '身份 · '+rulesetName(identityPack) : '经典国战'}
+          {original?'墨阵原创':edition==='mobile'?'移动版':'经典版'} · {h.hp} {kingdomName?'阴阳鱼':'点体力'} <span>·</span> {identityPack ? '身份 · '+(identityPack==='fame2015'&&edition==='mobile'?'一将成名2015':rulesetName(identityPack)) : '国战'}
         </div>
         <h2 id="dialog-title">{h.name}</h2>
-        {source && <a className="rules-source" href={source} target="_blank" rel="noreferrer">{dragon?(godZhaoyunEdition==='mobile'?'移动版身份场武将图鉴':'原山包技能 · OL 2.83 说明'):kingdomName?'游卡国战武将图鉴':mobile?'移动版身份场武将图鉴':'查阅此包规则出处'} ↗</a>}
+        {source && <a className="rules-source" href={source} target="_blank" rel="noreferrer">{h.officialId?'官方图鉴 · '+h.officialId:dragon?(godZhaoyunEdition==='mobile'?'移动版身份场武将图鉴':'原山包技能 · OL 2.83 说明'):kingdomName?'游卡国战武将图鉴':mobile?'移动版身份场武将图鉴':'查阅此包规则出处'} ↗</a>}
         {h.skills.map((s) => (
           <div className="skill" key={s.name}>
             <h3>{s.name}</h3>
@@ -276,7 +292,7 @@ const guide = [
     text: '主公开局亮明身份，其他人阵亡时亮身份。反贼和内奸都阵亡，主公与忠臣获胜。主公阵亡时，如果只剩内奸一人存活，内奸获胜，否则反贼获胜。打满 120 轮仍未分胜负则和局。',
   },
   {
-    icon:'flag',title:'经典国战 · 四势力基础版',
+    icon:'flag',title:'国战 · 四势力双将',
     text:'4–8 人，每人私看四名候选，依次锁定同势力的主将和副将。两将均暗置开局，准备阶段或发动技能时可明置。先明置的一方决定势力，超过开局总人数一半时，后来明置者成为各自独立的野心家。场上已确定势力且只剩同一方存活时，该方获胜。',
   },
   {
@@ -382,7 +398,7 @@ export function Rulebook({open}: {open: Open}) {
             <button key={name} type="button" className="gallery-card"
               aria-label={'查看'+name+'的牌面与效果'} onClick={()=>open({type:'card',initial:name})}>
               <CardArt name={name} sizes="(max-width: 550px) 43vw, 170px" />
-              <span className="gallery-caption"><small>{cardMeta[name].type} · {skillsOnly?skills[0].skill:physical.map(s=>s.label).join(' / ')}</small><strong>{name}</strong></span>
+              <span className="gallery-caption"><small>{cardMeta[name].type} · {skillsOnly||!physical.length?skills[0]?.skill:physical.map(s=>s.label).join(' / ')}</small><strong>{name}</strong></span>
             </button>
           ))}
         </div>

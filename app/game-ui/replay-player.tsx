@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { downloadReplay, parseReplay, replayByteLimit, type ReplayFile, type ReplayFrame, type ReplayMeta } from '../../lib/replay'
-import { cardMeta, heroes } from '../../game/catalog'
+import { cardMeta, heroes,team3v3Heroes } from '../../game/catalog'
 import { kingdomHeroes } from '../../game/kingdoms-catalog'
 import { InkSheet } from './ink-sheet'
 import { Icon, Portrait } from './visuals'
@@ -13,7 +13,7 @@ type Card=NonNullable<ReplayFrame['last']>
 const suits:Record<string,string>={红桃:'♥',黑桃:'♠',梅花:'♣',方块:'♦'}
 function face(c:Card){return (suits[c.suit]??c.suit)+({1:'A',11:'J',12:'Q',13:'K'}[c.rank]??c.rank)+' '+c.name}
 const lineNames={log:'牌局',event:'结算',reveal:'亮牌',chat:'桌聊',emote:'表情',decision:'选择',look:'查看',hand:'手牌'}
-const keySkills=new Map([...heroes,...kingdomHeroes].map(h=>[h.name,h]))
+const keySkills=new Map([...heroes,...team3v3Heroes('all','mobile'),...kingdomHeroes].map(h=>[h.name,h]))
 async function online(room:RoomRef,match:number,signal:AbortSignal,progress:(n:number)=>void) {
   let after:number|null=-1,until:number|undefined,meta:ReplayMeta|undefined
   const frames:ReplayFrame[]=[]
@@ -51,7 +51,7 @@ function Viewer({file}:{file:ReplayFile}) {
   const shown=f.shown
   const affected=new Set(f.lines.flatMap(l=>l.kind==='event'?[...(l.targets??[]),...(l.target===undefined?[]:[l.target])]:[]))
   return <cardDetails.Provider value={{rules:file.meta.cardText,select:c=>{play(false);seeCard(c)}}}>
-    <div className="rp-info"><b>{file.meta.mode} · {f.players.length} 人</b><span>{file.meta.ruleset} · {file.meta.draft}</span>
+    <div className="rp-info"><b>{file.meta.mode} · {f.players.length} 人</b><span>{file.meta.edition==='mobile'?'移动版':'经典版'} · {file.meta.ruleset} · {file.meta.draft}</span>
       <span>{file.meta.scope==='full'?'终局全知回放':'公开视角'} · {file.meta.complete?'已结束':'截至保存时'}</span></div>
     {file.meta.origin==='partial'&&<p className="rp-note">这局在回放功能启用前已开始，时间线从可恢复的记录起显示。</p>}
     <div className="rp-console"><div className="rp-caption"><strong>第 {f.round} 轮 · {f.phase}</strong>

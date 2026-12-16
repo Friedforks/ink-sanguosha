@@ -3,7 +3,7 @@ import { heroes } from '../../game/catalog'
 import { BattleCanvas } from '../../components/battle/BattleCanvas'
 import type { PixiState } from '../../engine/PixiEngineHost'
 import { useCombatDirector } from './hooks/use-combat-director'
-import { heroAsset } from './public-portrait'
+import { heroImage } from './public-portrait'
 import { InkSheet } from './ink-sheet'
 import { MotionPreferenceControl, useMotionPreference } from './motion-preference'
 import { useTableGeometry } from './table-geometry'
@@ -117,7 +117,7 @@ export default function EffectsPreview({close}:{close:()=>void}) {
   },[beat,duration,ready,done,paused,reduced,visible])
   const actor=frame.from==null ? undefined : actors[frame.from]
   const director=useCombatDirector({scope:'preview/'+run,frame:!done && started ? frame : null,
-    actor:actor ? {name:actor.name,faction:actor.faction,portrait:heroAsset(actor.name)+'.webp'} : undefined})
+    actor:actor ? {name:actor.name,faction:actor.faction,portrait:heroImage(actor.name)} : undefined})
   function play(selected:PreviewCard) {
     setCard(selected)
     setPaused(false)

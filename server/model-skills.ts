@@ -64,7 +64,7 @@ export function modelSkillRoster(g: Game, players: BoardPlayer[], viewer: number
       for (const slot of slots) {
         const seen = remembered?.get(slot)
         const name = p.kingdom[slot] ?? seen?.name
-        const general = name && kingdomHero(name)
+        const general = name && kingdomHero(name,g.edition)
         if (!general) continue
         identified.add(general.name)
         const shown = slot === 'head' ? p.kingdom.headShown : p.kingdom.deputyShown
@@ -73,7 +73,7 @@ export function modelSkillRoster(g: Game, players: BoardPlayer[], viewer: number
       }
       for (const seen of remembered?.values() ?? []) {
         if (seen.slot || identified.has(seen.name)) continue
-        for (const ability of kingdomHero(seen.name)?.skills ?? [])
+        for (const ability of kingdomHero(seen.name,g.edition)?.skills ?? [])
           add(ability,'私看武将（部位未记录）',undefined,'私看·需明置')
       }
     } else {
@@ -81,7 +81,7 @@ export function modelSkillRoster(g: Game, players: BoardPlayer[], viewer: number
     }
     for (const name of p.extraSkills ?? []) {
       const temporary = g.active === p.seat && g.turn.granted?.includes(name)
-      add(acquiredSkillText(name,p.godZhaoyunEdition),temporary?'本回合获得':'获得')
+      add(acquiredSkillText(name,p.godZhaoyunEdition,p.extraSkillSources?.[name]),temporary?'本回合获得':'获得')
     }
     return skills
   })

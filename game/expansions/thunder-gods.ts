@@ -1,7 +1,7 @@
 import {rememberLook} from '../match-memory'
 import {reveal} from '../reveals'
-import { heroes } from '../catalog'
-import { attackRange, distance } from '../cards'
+import { identityHero } from '../catalog'
+import { inAttackRange } from '../cards'
 import {
   ask,
   discard,
@@ -57,8 +57,7 @@ export function stealAfterDamage(g: Game, s: number | null, to: number) {
     !slots.some((x) => !disabled(g, s, x))
   )
     return
-  const eligible = heroes
-    .find((h) => h.name === g.players[to].hero)
+  const eligible = identityHero(g.players[to].hero,g.edition,g.players[to].heroId)
     ?.skills.filter(
       (x) =>
         /出牌阶段.{0,4}限一次|每个出牌阶段限一次/.test(x.description) &&
@@ -80,7 +79,7 @@ export function recoverEquipment(g: Game, winner: number, loser: number) {
     closed = g.players[winner].flags.closedSlots
   if (
     p.hp < p.maxHp &&
-    distance(g, winner, loser) <= attackRange(g, winner) &&
+    inAttackRange(g, winner, loser) &&
     closed?.length
   )
     push(g, { k: 'tgRestore', seat: winner, to: loser })
@@ -183,6 +182,11 @@ export function handleGodThunder(g: Game, t: Task): boolean {
       closeSlot(g, s, t.slot)
       announce(g, s, '夺锐', to)
       p.flags.lastStealRound = g.round
+      if (g.edition==='mobile' && !g.turn.granted?.includes(t.name)) {
+        const source = identityHero(g.players[to].hero,g.edition,g.players[to].heroId)
+        if (source?.heroId && source.skills.some(s=>s.name===t.name))
+          (g.turn.grantedSources ??= {})[t.name] = source.heroId
+      }
       ;(g.turn.granted ??= []).push(t.name)
       ;(g.players[to].flags.stolenSilence ??= []).push(t.name)
       g.players[to].flags.releaseAfterTurn = g.turns

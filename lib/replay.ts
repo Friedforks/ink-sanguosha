@@ -11,22 +11,23 @@ export type ReviewObservation=z.infer<typeof review>
 const card=z.object({id:n,name:text,suit:text,rank:n,printedName:text.optional()})
 const cards=z.array(card).max(400)
 const status=z.object({label:text,detail:text,value:z.union([n,text]).optional(),sourceSeat:seat.optional()})
-const player=z.object({seat,name:text,hero:text,faction:text,role:text.optional(),hp:n,maxHp:n,alive:z.boolean(),
+const edition=z.enum(['mobile','classic']).optional()
+const player=z.object({seat,name:text,hero:text,heroId:text.optional(),skillIds:z.array(text).optional(),faction:text,role:text.optional(),hp:n,maxHp:n,alive:z.boolean(),
   deployed:z.array(text).max(3).optional(),
   flipped:z.boolean().optional(),chained:z.boolean().optional(),handCount:n.nonnegative(),hand:cards.optional(),
   equip:cards,judge:cards,statuses:z.array(status).optional(),skills:z.array(text),piles:z.array(z.object({name:text,cards})).optional(),
-  kingdom:z.object({head:text.nullable(),deputy:text.nullable(),headShown:z.boolean(),deputyShown:z.boolean()}).optional()})
+  kingdom:z.object({edition,headId:text.optional(),deputyId:text.optional(),head:text.nullable(),deputy:text.nullable(),headShown:z.boolean(),deputyShown:z.boolean()}).optional()})
 export const replayLine=z.object({kind:z.enum(['log','event','reveal','decision','hand','look','chat','emote']),text,
   seat:seat.optional(),target:seat.optional(),targets:z.array(seat).optional(),nature:text.optional(),
   action:text.optional(),label:text.optional(),amount:n.optional(),order:n.optional()})
 const frame=z.object({rev:n.nonnegative(),at:n.nonnegative(),round:n,phase:text,active:seat,winner:text.nullable(),
   deckCount:n.nonnegative(),discardCount:n.nonnegative(),pending:seat.nullable(),players:z.array(player).min(2).max(8),
-  choice:z.object({prompt:text,options:z.array(text).max(400),details:z.array(text).optional()}).optional(),
+  choice:z.object({prompt:text,options:z.array(text).max(1000),details:z.array(text).optional()}).optional(),
   zones:z.object({deck:cards,discard:cards,table:cards}).optional(),
   last:card.nullable(),resolution:z.array(text),lines:z.array(replayLine),
   shown:z.array(z.object({title:text,step:text,cards,seat:seat.optional(),note:text.optional(),captions:z.array(text).optional()})),
   score:z.array(text).optional(),review:review.optional()})
-const meta=z.object({code:z.string().regex(/^[A-Z2-9]{6}$/),match:n.positive(),mode:text,ruleset:text,draft:text,
+const meta=z.object({edition,ruleVersion:text.optional(),code:z.string().regex(/^[A-Z2-9]{6}$/),match:n.positive(),mode:text,ruleset:text,draft:text,
   seasonPool:z.object({season:n.positive(),heroes:z.array(text).max(160)}).optional(),
   cardText:z.record(text,text).optional(),scope:z.enum(['public','full']),origin:z.enum(['start','partial']),complete:z.boolean()})
 const replaySchema=z.object({format:z.literal('ink-sanguosha-replay'),version:z.literal(1),meta,frames:z.array(frame).min(1).max(100000)})

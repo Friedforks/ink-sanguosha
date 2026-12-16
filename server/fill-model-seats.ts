@@ -1,3 +1,4 @@
+import {inverseProvider} from '../lib/inverse-model'
 import { fail, seal, seatKeyScope, unseal } from './models'
 import type { Room, Seat } from './room'
 
@@ -38,7 +39,7 @@ export async function fillModelSeats(
   if (room.phase !== 'lobby') fail('开局后已锁定座位。', 409)
   const source = room.seats[index]
   const config = source.ai
-  if (source.kind !== 'model' || source.owner !== owner || !config?.cipher)
+  if (source.kind !== 'model' || source.owner !== owner || !config || (!config.cipher && config.provider!==inverseProvider))
     fail('请选择自己已连接的模型席位。', 403)
 
   const empty = room.seats.flatMap((s, i) => (s.kind === 'empty' ? [i] : []))
@@ -48,6 +49,12 @@ export async function fillModelSeats(
     ...room.seats.map((s) => s.name),
   ])
   const names = namesForSeats(source.name, empty.length, used)
+  if(config.provider===inverseProvider) {
+    empty.forEach(seat=>{
+      room.seats[seat]={kind:'model',owner,name:'墨阵 AI '+(seat+1),ai:{...config,calls:0}}
+    })
+    return
+  }
   const key = await unseal(
     master,
     seatKeyScope(room.code, index, owner),

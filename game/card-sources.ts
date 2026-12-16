@@ -1,4 +1,4 @@
-import { cardMeta, deck, heroes } from './catalog'
+import { cardMeta, deck, heroes, mobileHeroes } from './catalog'
 import { kingdomDeck, kingdomHeroes } from './kingdoms-catalog'
 import { militaryDeck } from './military-deck'
 import { qiceTricks } from './derived-card-rules'
@@ -21,6 +21,7 @@ const bluffCards=[...new Set([...deck,...militaryDeck].map(c=>c.name))].filter(n
 // The target names index the actual skill text. A conversion pays its cost in the current game.
 type Recipe = [hero:string, skill:string, cards:readonly string[]]
 const recipes:Recipe[] = [
+  ['马钧','精械',['元戎精械弩','先天八卦阵','仁王金刚盾','照月狮子盔','桐油百韧甲']],
   ['关羽','武圣',['杀']],['赵云','龙胆',['杀','闪']],['夏侯渊','神速',['杀']],
   ['陈宫','明策',['杀']],['甄姬','倾国',['闪']],['华佗','急救',['桃']],
   ['卧龙诸葛亮','火计',['火攻']],['卧龙诸葛亮','看破',['无懈可击']],
@@ -50,7 +51,7 @@ for(const name of Object.keys(cardMeta)) {
 }
 for(const [hero,printedSkill,cards] of recipes) {
   for(const [mode,roster] of [['身份',heroes],['国战',kingdomHeroes]] as const) {
-    const owner=roster.find(h=>h.name===hero)
+    const owner=roster.find(h=>h.name===hero)??(mode==='身份'&&hero==='马钧'?mobileHeroes.find(h=>h.name===hero):undefined)
     const text=owner?.skills.find(s=>s.name===printedSkill)?.description
     if(!text)continue
     const skill=printedSkill==='凿险'?'急袭（凿险觉醒）':printedSkill

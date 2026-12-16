@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type RefObject } from 'react'
-import { cardMeta, heroes } from '../../../game/catalog'
+import { cardMeta, identityHero } from '../../../game/catalog'
 import { kingdomHero } from '../../../game/kingdoms-catalog'
 import type { Card, Player } from '../types'
 
@@ -15,10 +15,10 @@ function visibleSkill(player: Player, name: string) {
       const hero = pair[slot]
       return hero && pair[slot === 'head' ? 'headShown' : 'deputyShown'] &&
         !player.statuses?.some(s => s.id === 'sever-' + slot) &&
-        kingdomHero(hero)?.skills.some(s => s.name === name)
+        kingdomHero(hero,player.kingdom?.edition)?.skills.some(s => s.name === name)
     })
   }
-  return !!heroes.find(h => h.name === player.hero)?.skills.some(s => s.name === name)
+  return !!identityHero(player.hero,player.edition,player.heroId)?.skills.some(s => s.name === name)
 }
 
 const equipment = (p: Player, type: string) => p.equip.find(c => cardMeta[c.name]?.type === type)
@@ -40,11 +40,13 @@ export function seatDistances(players: Player[], from: number | undefined, card:
   const swordBonus = Number(status(source, 'wu-sword')?.value) || 0
   const attack = (weapon ? cardMeta[weapon.name]?.range ?? 1 : 1) + swordBonus
   const infiniteAttack = status(source, 'tianyi')?.value === '赢' || !!status(source, 'gongqi')
-  const range = card === '杀' ? (infiniteAttack ? Infinity : attack)
-    : visibleSkill(source, '奇才') ? Infinity : card === '兵粮寸断' && visibleSkill(source, '断粮') ? 2 : 1
+  const attackRange = infiniteAttack ? Infinity : attack
+  const range = card === '杀' ? attackRange
+    : visibleSkill(source, '奇才') ? Infinity : Math.max(status(source, 'limu') ? attackRange : 1,
+      card === '兵粮寸断' && visibleSkill(source, '断粮') ? 2 : 1)
   const fieldCount = visibleSkill(source, '屯田') ? Number(status(source, 'fields')?.value) || 0 : 0
   const approach = Number(!!equipment(source, '-1马')) + Number(visibleSkill(source, '马术')) +
-    Number(visibleSkill(source, '义从') && source.hp > 2) + fieldCount
+    Number(visibleSkill(source, '义从') && source.hp > 2) + fieldCount + (Number(status(source, 'benxi')?.value) || 0)
   living.forEach((target, index) => {
     const gaps = Math.abs(index - start)
     const ring = Math.min(gaps, living.length - gaps)

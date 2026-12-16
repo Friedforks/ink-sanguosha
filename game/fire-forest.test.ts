@@ -38,7 +38,7 @@ test('火 · 太史慈天义拼点赢后增距、增目标和次数；平点禁�
   for(const won of [false,true]){
     const g=arena('太史慈'),a=rank(g,0,won?10:6),b=rank(g,1,6),s=give(g,0,'杀'),s2=give(g,0,'杀');start(g)
     choose(g,'skill:天义','target:1',c(a),c(b))
-    if(won){assert.equal(attackRange(g,0),Infinity);choose(g,c(s),'seat:2','seat:3',c(s2),'seat:2','confirm')
+    if(won){assert.equal(attackRange(g,0),g.edition==='mobile'?1:Infinity);choose(g,c(s),'seat:2','seat:3',c(s2),'seat:2','confirm')
       assert.equal(g.players[2].hp,2);assert.equal(g.players[3].hp,3);assert.ok(g.turn.tianyiBonusUsed)}
     else {assert.ok(!choices(g).includes(c(s)));g.decision=null;g.stack=[];run(g,{k:'response',seat:0,name:'杀',success:[],failure:[]});assert.ok(choices(g).includes(c(s)))}
   }
@@ -115,14 +115,30 @@ test('林 · 鲁肃好施强制赠半手且仅可选最少者；缔盟等价交�
   const was=[...g.players[1].hand];start(g);choose(g,'skill:缔盟','target:1','target:2',c(g.players[0].hand[0]))
   assert.deepEqual(g.players[1].hand,[a,b]);assert.deepEqual(g.players[2].hand,was);assert.ok(g.turn.dimeng);conserved(g)
 })
-test('林 · 董卓酒池自救和增伤、肉林两闪、崩坏二择、同势力暴虐黑桃回血',()=>{
+for (const breakthrough of [false,true]) test(breakthrough
+  ? '身份#284 酒池/肉林/崩坏/暴虐 · 酒杀命中免崩坏，保留两闪、主公回血和自救'
+  : '林 · 董卓酒池自救和增伤、肉林两闪、崩坏二择、同势力暴虐黑桃回血',()=>{
+  const print=(g:Game)=>{
+    if(breakthrough){
+      g.edition='mobile'
+      Object.assign(g.players[0], {hero:'界董卓',heroId:'mobile:identity:284'})
+    }
+  }
   const g=arena('董卓','大乔'),wine=give(g,0,'杀','hand','黑桃'),s=give(g,0,'杀'),d=give(g,1,'闪')
+  print(g)
   start(g);choose(g,'jiuchi:'+wine,c(s),'seat:1')
   if(getDecision(g)?.prompt.includes('流离'))choose(g,'pass')
   assert.match(getDecision(g)!.prompt,/2张闪/);choose(g,c(d));assert.equal(g.players[1].hp,1)
-  choose(g,'end');run(g,{k:'endPhase',seat:0});choose(g,'max');assert.equal(g.players[0].maxHp,7)
+  choose(g,'end');run(g,{k:'endPhase',seat:0})
+  if(breakthrough){
+    assert.equal(g.decision,null)
+    assert.equal(g.players[0].maxHp,8)
+    delete g.turn.jieJiuchiSafe
+    run(g,{k:'forestDecay',seat:0});choose(g,'max')
+  } else choose(g,'max')
+  assert.equal(g.players[0].maxHp,7)
   g.players[0].hp=5;g.players[2].faction='群';rig(g,'黑桃');run(g,damage(2,3));choose(g,'invoke');assert.equal(g.players[0].hp,6)
-  const h=arena('董卓');h.players[0].hp=1;const w=give(h,0,'决斗','hand','黑桃');run(h,damage(1,0));choose(h,'jiuchi:'+w);assert.equal(h.players[0].hp,1)
+  const h=arena('董卓');print(h);h.players[0].hp=1;const w=give(h,0,'决斗','hand','黑桃');run(h,damage(1,0));choose(h,'jiuchi:'+w);assert.equal(h.players[0].hp,1)
 })
 test('林 · 贾诩完杀隔离求桃、帷幕剔除黑锦囊目标、乱武限定且击杀归属正确',()=>{
   const g=arena('贾诩');const peach=give(g,2,'桃');g.players[1].hp=1;run(g,damage(0,1))

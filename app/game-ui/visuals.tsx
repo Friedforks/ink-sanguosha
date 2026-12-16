@@ -1,8 +1,8 @@
-import { heroAsset } from './public-portrait'
-export { heroAsset } from './public-portrait'
+import { heroImage } from './public-portrait'
+export { heroAsset,heroImage } from './public-portrait'
 import type { CSSProperties } from 'react'
 import { kingdomHeroes } from '../../game/kingdoms-catalog'
-import { heroes } from '../../game/catalog'
+import { heroes,team3v3Heroes } from '../../game/catalog'
 
 const paths = {
   hall: 'M3 9 12 3l9 6M5 10h14M6 11v8m4-8v8m4-8v8m4-8v8M3 21h18',
@@ -100,15 +100,15 @@ export function Portrait({
   className?: string
   style?: CSSProperties
 }) {
-  const hero = heroes.find(h => h.portrait === index)??kingdomHeroes.find(h=>h.portrait===index)
+  const hero = heroes.find(h => h.portrait === index)??team3v3Heroes('all','mobile').find(h=>h.portrait===index)??kingdomHeroes.find(h=>h.portrait===index)
   if (!hero) return null
-  const asset = heroAsset(hero.name)
+  const asset = heroImage(hero.name)
   return (
     <span
       aria-hidden="true"
       className={'portrait ' + className}
       style={{
-        backgroundImage: `url("${asset}.webp")`, backgroundSize: 'cover', backgroundPosition:'center',
+        backgroundImage: `url("${asset}")`, backgroundSize: 'cover', backgroundPosition:'center',
         ...style,
       }}
     />

@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { heroes } from '../../game/catalog'
+import { identityHero } from '../../game/catalog'
 import { KingdomPair } from '../../app/game-ui/kingdom-table'
 import { Icon, Portrait, type IconName } from '../../app/game-ui/visuals'
 import type { SeatMark } from '../../app/game-ui/targeting-view'
@@ -119,7 +119,7 @@ export function SeatCard({
   inspect?: () => void
   openZone: (zone:SeatZone, id?:number) => void
 }) {
-  const h = heroes.find((hero) => hero.name === player.hero)
+  const h = identityHero(player.hero, player.edition, player.heroId)
   const performer =
     event?.type === 'skill' || event?.type === 'equip' || event?.type === 'card'
   const seat = performer

@@ -32,7 +32,9 @@ export type PublicEvent = {
   swapCounts?: [number,number];
 };
 export interface Player {
-  kingdom?: {head:string; deputy:string; headShown:boolean; deputyShown:boolean}
+  heroId?:string;
+  edition?:import('./editions').Edition;
+  kingdom?: {edition?:import('./editions').Edition;head:string; deputy:string; headShown:boolean; deputyShown:boolean}
   name: string;
   hero: string;
   faction: string;
@@ -47,6 +49,8 @@ export interface Player {
   flags: Record<string, any>;
 }
 export interface Game {
+  edition?:import('./editions').Edition;
+  ruleVersion?:string;
   seasonPool?:import('./ranked-pool').SeasonPool;
   competition?:import('./competition').Competition;
   godZhaoyunVersion?:import('./god-zhaoyun-version').GodZhaoyunVersion;

@@ -54,7 +54,7 @@ test('自由选将从完整武将池顺次锁定、公布已确认武将但保�
   const room = makeRoom(
     'TESTAB',
     'host',
-    { size: 8, draftMode: 'free', ruleset: 'fire' },
+    { size: 8, draftMode: 'free', ruleset: 'fire', edition:'classic' },
     0,
   )
   assert.equal(room.ruleset, 'expansion')

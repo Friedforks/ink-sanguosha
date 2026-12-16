@@ -1,4 +1,4 @@
-import {heroes} from '../game/catalog'
+import {identityHero} from '../game/catalog'
 import {heroInEdition} from '../game/god-zhaoyun-version'
 import {kingdomHero} from '../game/kingdoms-catalog'
 import {modelSkillRoster} from './model-skills'
@@ -16,12 +16,15 @@ export function modelTable(g:Game,seat:number,all:boolean,archive:MemoryRow[]=[]
   const kingdom=kingdomPerspective(g,seat,timeline)
   const {events,log,reveals,resolution,resolutionStack,...board}=view(g,seat,all)
   const roster=modelSkillRoster(g,board.players,seat,timeline)
-  const decision=g.decision?.seat===seat ? getDecision(g) : null
+  const ownDecision=getDecision(g,seat)
+  const decision=ownDecision?.seat===seat ? ownDecision : null
   const current=decision ? humanDecision(g,decision).skillUI : undefined
-  const draft=g.decision?.seat===seat&&g.phase==='选将'
-    ? g.decision.options.flatMap(o=>{
-        const hero=o.id.startsWith('kgHero:')?kingdomHero(o.id.slice(7)):o.id.startsWith('hero:')?heroes.find(h=>h.name===o.id.slice(5)):undefined
-        return hero?[{name:hero.name,faction:hero.faction,hp:hero.hp,skills:heroInEdition(hero,board.godZhaoyunEdition).skills}]:[]
+  const draft=decision&&g.phase==='选将'
+    ? decision.options.flatMap(o=>{
+        const hero=o.id.startsWith('kgHero:')?kingdomHero(o.id.slice(7),g.edition)
+          :o.id.startsWith('hero:')?identityHero(o.id.slice(5),g.edition,o.heroId)
+          :g.mode==='team3v3'&&o.id.startsWith('pick-general:')&&o.heroId?identityHero(o.label,g.edition,o.heroId):undefined
+        return hero?[{...(hero.heroId?{heroId:hero.heroId}:{}),name:hero.name,faction:hero.faction,hp:hero.hp,skills:heroInEdition(hero,board.godZhaoyunEdition).skills}]:[]
       }) : []
   // Human UI buffers are bounded for animation. The model receives the complete
   // chronological journal instead, including public actions between two other seats.

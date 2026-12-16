@@ -3,13 +3,15 @@ export const effortLabels = {
 } as const;
 export type Effort = keyof typeof effortLabels;
 export type ModelChoice = { id:string; name:string; efforts:Effort[] };
+import {inverseModel, inverseProvider} from './inverse-model'
 export const defaultModels:Record<string,string> = {
+  [inverseProvider]:inverseModel,
   localrl:'ink-rl-v2',deepseek:'deepseek-flash',openai:'gpt-6-luna',openrouter:'openrouter/auto',gemini:'gemini-4-hydrogen',custom:'',
 };
-export const defaultEffort = (provider:string):Effort => provider === 'deepseek' || provider === 'localrl' ? 'none' : 'auto';
+export const defaultEffort = (provider:string):Effort => provider === inverseProvider || provider === 'deepseek' || provider === 'localrl' ? 'none' : 'auto';
 
 export function knownEfforts(provider:string, id:string):Effort[] {
-  if(provider==='localrl')return ['none'];
+  if(provider===inverseProvider||provider==='localrl')return ['none'];
   const model=id.toLowerCase().replace(/^models\//,'');
   if(provider==='deepseek')return ['none','auto','low','high','max'];
   if(provider==='gemini'){

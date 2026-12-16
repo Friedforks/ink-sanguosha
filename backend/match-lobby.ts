@@ -1,3 +1,4 @@
+import {inverseModel,inverseProvider} from '../lib/inverse-model'
 import {change, makeRoom, type Data} from '../server/room'
 import {TableError} from '../server/models'
 import {checkedBans} from '../game/ranked-pool'
@@ -12,7 +13,7 @@ export async function matchedLobby(input: Data) {
       || new Set(members.map(m => m.uid)).size !== members.length) throw new TableError('匹配名单无效。')
   const now = Date.now(), host = members[0].uid
   const ranked=input.ranked===true
-  const room = makeRoom(code, host, {mode, size: members.length, name: members[0].handle, ruleset:ranked?'all':'standard'}, now)
+  const room = makeRoom(code, host, {...(ranked&&mode!=='team3v3'?{edition:'classic'}:{}),mode, size: members.length, name: members[0].handle, ruleset:ranked||mode==='team3v3'?'all':'standard'}, now)
   if(ranked){
     if(typeof input.season!=='number'||!Number.isSafeInteger(input.season)||input.season<1)throw new TableError('赛季无效。')
     try{room.seasonPool={season:input.season,heroes:checkedBans(room.mode!,input.bans??[])}}catch(e){throw new TableError((e as Error).message)}
@@ -20,7 +21,7 @@ export async function matchedLobby(input: Data) {
   for (const [index, member] of members.entries()) {
     if (member.bot === true) {
       room.seats[index] = {kind:'model', owner:member.uid, name:member.handle, ai:{
-        provider:'matchbot',model:'内置策略',endpoint:'',cipher:'builtin',calls:0,limit:10000,
+        provider:inverseProvider,model:inverseModel,endpoint:'',cipher:'',calls:0,limit:10000,keepForRematch:true,
       }}
       continue
     }

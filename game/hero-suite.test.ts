@@ -8,6 +8,7 @@ import { push } from './shared';
 import type { Game, Task } from './types';
 
 // Each registration is a standalone rules scenario, indexed by its catalog owner and skill.
+const mobile=process.env.INK_TEST_PRINT==='mobile';
 const registered=new Set<string>();
 function check(hero:string,skill:string,scenario:string,verify:()=>void){
   const key=hero+' · '+skill;
@@ -16,7 +17,7 @@ function check(hero:string,skill:string,scenario:string,verify:()=>void){
   test(key+' · '+scenario,verify);
 }
 function arena(...names:string[]):Game {
-  const g=createGame(['甲','乙','丙','丁','戊'],71);
+  const g=createGame(['甲','乙','丙','丁','戊'],71,'standard','random','identity',0,undefined,mobile?'mobile':undefined);
   g.active=0;g.phase='出牌阶段';g.turn={slashes:0};g.stack=[];g.decision=null;
   g.players.forEach((p,i)=>{
     const h=heroes.find(v=>v.name===names[i]);
@@ -355,11 +356,18 @@ check('吕布','无双','杀需两闪、决斗须连出两杀，双方短缺第�
     }
   }
 });
-check('貂蝉','离间','选两名不同男性；空城不可为决斗目标，第二人发起决斗且无懈不能抵消',()=>{
+check('貂蝉','离间',mobile?'移动版发动决斗后可响应无懈':'选两名不同男性；空城不可为决斗目标，第二人发起决斗且无懈不能抵消',()=>{
   const g=arena('貂蝉','诸葛亮','大乔');const cost=deal(g,0,'仁王盾','equip'),counter=deal(g,4,'无懈可击');
   use(g,'skill:离间');pick(g,c(cost));assert.deepEqual(options(g),['target:3','target:4','cancel']);
   pick(g,'target:3');assert.ok(options(g).includes('target:1')&&!options(g).includes('target:3'));pick(g,'cancel');
   assert.ok(g.players[0].equip.includes(cost));use(g,'skill:离间');pick(g,c(cost),'target:3','target:1');
+  if(mobile){
+    assert.equal(getDecision(g)?.seat,4)
+    pick(g,c(counter))
+    assert.ok(g.discard.includes(counter))
+    assert.equal(g.players[3].hp,4)
+    return
+  }
   assert.equal(g.players[3].hp,3);assert.ok(g.players[4].hand.includes(counter));assert.ok(g.discard.includes(cost));
   assert.ok(view(g,null).events.some(e=>e.type==='damage'&&e.from===1&&e.to===3));deal(g,0,'闪');unavailable(g,'离间');
 });

@@ -12,6 +12,7 @@
   },
   "scripts": {
     "install:ci": "node scripts/install-ci.mjs",
+    "agent:workflow": "node scripts/agent-workflow/cli.mjs",
     "dev": "node scripts/run-framework.mjs dev",
     "build": "node scripts/run-framework.mjs build",
     "start": "node scripts/serve-local.mjs",
@@ -21,6 +22,9 @@
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "db:generate": "drizzle-kit generate",
     "test": "node scripts/test.mjs",
+    "test:mobile": "node --import tsx scripts/mobile-checks.ts",
+    "test:mobile:games": "node --import tsx scripts/simulate-mobile.ts --matches 20000 --write",
+    "report:mobile": "node --import tsx scripts/mobile-coverage.ts --write",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

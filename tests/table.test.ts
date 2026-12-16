@@ -129,7 +129,7 @@ test('重开后上一局在途的模型回复和过期轮询不会调用新席�
 });
 test('自由选将同一席的并发确认只生效一次，重新连接和下一席均以已提交结果为准',async()=>{
   const db=new Memory(), opts={master}
-  const created=await handleTable(db,'u0',{op:'create',size:5,draftMode:'free'},opts)
+  const created=await handleTable(db,'u0',{op:'create',size:5,draftMode:'free',edition:'classic'},opts)
   const op=(uid:string,action:string,data:Data={})=>handleTable(db,uid,{code:created.code,op:action,...data},opts)
   for(let i=0;i<5;i++){
     const uid='u'+i

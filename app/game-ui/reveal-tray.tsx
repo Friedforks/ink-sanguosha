@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { PublicReveal } from '../../game/reveals'
 import { revealStepName } from '../../game/reveal-steps'
-import { heroes } from '../../game/catalog'
+import { identityHero } from '../../game/catalog'
 import type { Player } from './types'
 import { Icon, Portrait } from './visuals'
 import CardArt from './card-art'
@@ -102,7 +102,10 @@ export function RevealTray({
         )
     }
   }
-  const hero = row.hero && heroes.find((h) => h.name === row.hero)
+  const actor = row.seat === undefined ? undefined : players[row.seat]
+  const hero = row.hero && identityHero(
+    row.hero, actor?.edition, actor?.hero === row.hero ? actor.heroId : undefined,
+  )
   const move = (n: number) => {
     setPaused(true)
     setSeq(rows[n].seq)

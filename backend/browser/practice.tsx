@@ -18,13 +18,16 @@ import '../../app/game-ui/ink-surface.css'
 import './practice.css'
 
 type Challenge = (typeof lessons)[number] | ReturnType<typeof weekly>
-type Run = { game: Game; challenge?: Challenge; week?: string; choices: string[]; mode: (typeof available)[number] }
+type Strategy = 'v16' | 'onnx' | 'heuristic'
+const strategyLabels: Record<Strategy,string> = { v16:'墨阵 V16 Inverse', onnx:'ONNX 模型', heuristic:'启发式智囊' }
+type Run = { game: Game; memoryKey?: object; challenge?: Challenge; week?: string; choices: string[]; mode: (typeof available)[number] }
 type Entry = { handle: string; turns: number; hpLoss: number; actions: number }
 
-const available = ['identity', 'military8', 'kingdoms', 'duel1v1', 'team2v2', 'team3v3'] as const
+const available = ['identity', 'standard', 'military8', 'kingdoms', 'duel1v1', 'team2v2', 'team3v3'] as const
 const names = ['你', '长明', '夕照', '飞白', '行舟', '灵均', '青崖', '疏影']
 const modeDescriptions: Record<(typeof available)[number], string> = {
-  identity: '标准五人身份局，包含主公、忠臣、反贼与内奸，适合日常节奏与身份推理练习。',
+  standard: '纯标准五人身份局，使用标准版与 EX 共 108 张牌。',
+  identity: '五人身份局，含军争篇，包含主公、忠臣、反贼与内奸，适合日常节奏与身份推理练习。',
   military8: '完整八人军争篇，启用全武将池与 160 张军争牌堆，考验大局控场与联动。',
   kingdoms: '六人经典国战，双将暗置与势力协同，注重亮将时机与珠联璧合。',
   duel1v1: '双人对决单挑模式，紧凑节奏下检验单将强度与手牌精算。',
@@ -47,7 +50,7 @@ function PracticeTableView({
   outcome,
   working,
   usedModel,
-  neural,
+  strategy,
   scoreState,
   dialog,
   setDialog,
@@ -68,7 +71,7 @@ function PracticeTableView({
   outcome: 'win' | 'lose' | null
   working: boolean
   usedModel: boolean
-  neural: boolean
+  strategy: Strategy
   scoreState: string
   dialog: Dialog | null
   setDialog: (d: Dialog | null) => void
@@ -112,7 +115,7 @@ function PracticeTableView({
                 <span>第 <b>{board.round}</b> 轮</span>
                 <span>{board.phase}</span>
                 <span>牌堆 <b>{board.deckCount}</b></span>
-                {usedModel && neural ? <span>ONNX 本地推理</span> : <span>{working ? '对手思考中' : '本地演武'}</span>}
+                {usedModel && strategy!=='heuristic' ? <span>{strategyLabels[strategy]} 本地推理</span> : <span>{working ? '对手思考中' : '本地演武'}</span>}
               </div>
             )}
             <div className="practice-hud-actions">
@@ -213,8 +216,9 @@ export default function Practice() {
   const bridge = useShellBridge()
   const [run, setRun] = useState<Run | null>(null),
     [version, update] = useState(0)
+  const [teamEdition,setTeamEdition]=useState<'classic'|'mobile'>('mobile')
   const [mode, setMode] = useState<(typeof available)[number]>('identity'),
-    [neural, setNeural] = useState(false)
+    [strategy, setStrategy] = useState<Strategy>('v16')
   const [working, setWorking] = useState(false),
     [usedModel, setUsedModel] = useState(false),
     [notice, setNotice] = useState(''),
@@ -239,10 +243,10 @@ export default function Practice() {
   }
 
   function playLocal() {
-    const size = mode === 'military8' ? 8 : mode === 'kingdoms' ? 6 : mode === 'identity' ? 5 : competitiveSizes[mode as CompetitiveMode]
-    const ruleset = mode === 'military8' ? 'all' : 'standard'
+    const size = mode === 'military8' ? 8 : mode === 'kingdoms' ? 6 : mode === 'identity' || mode === 'standard' ? 5 : competitiveSizes[mode as CompetitiveMode]
+    const ruleset = mode === 'military8' || mode==='team3v3'&&teamEdition==='mobile' ? 'all' : 'standard'
     const playerNames = [bridge?.authUser?.handle || '你', ...names.slice(1)]
-    reset({ game: createGame(playerNames.slice(0, size), undefined, ruleset, 'random', mode), choices: [], mode })
+    reset({ game: createGame(playerNames.slice(0, size), undefined, ruleset, 'random', mode,0,undefined,mode==='team3v3'?teamEdition:undefined), choices: [], memoryKey: {}, mode })
   }
 
   function lesson(challenge: Challenge, weeklyWeek?: string) {
@@ -279,14 +283,16 @@ export default function Practice() {
       setWorking(true)
       try {
         let choice: string
-        if (neural) {
+        if (strategy !== 'heuristic') {
           try {
-            choice = await (await import('./practice-inference')).neuralChoice(game)
+            choice = strategy === 'v16'
+              ? (await import('./practice-inverse')).inverseChoice(game,run.memoryKey)
+              : await (await import('./practice-inference')).neuralChoice(game)
             if (!cancelled) setUsedModel(true)
           } catch {
             if (cancelled) return
-            setNeural(false)
-            setNotice('本机未能加载推理模型，已使用本地策略继续。')
+            setStrategy('heuristic')
+            setNotice(strategyLabels[strategy]+' 暂不可用，已使用启发式策略继续。')
             choice = chooseHeuristicOption(game)
           }
         } else choice = chooseHeuristicOption(game)
@@ -303,7 +309,7 @@ export default function Practice() {
       cancelled = true
       clearTimeout(timer)
     }
-  }, [run, version, neural, isMine])
+  }, [run, version, strategy, isMine])
 
   const tableAction: Action = async (op, fields = {}) => {
     if (op === 'rematch') {
@@ -392,6 +398,7 @@ export default function Practice() {
       matchNumber: version,
       size: board.players.length,
       mode: modeVal,
+      edition:board.edition,
       roleCounts: modeVal === 'kingdoms' || isCompetitive(modeVal) ? undefined : roleCounts(board.players.length),
       draftMode: board.draftMode ?? 'random',
       agentVision: 'seat',
@@ -411,7 +418,7 @@ export default function Practice() {
         name: idx === 0 ? meName : p.name,
         ownerName: meName,
         mine: idx === 0,
-        ...(idx > 0 ? { model: usedModel && neural ? 'ONNX 模型' : '启发式智囊' } : {}),
+        ...(idx > 0 ? { model: run.challenge ? '教学策略' : strategyLabels[strategy] } : {}),
       })),
       game: board,
       pendingSeat: own ? own.seat : null,
@@ -431,7 +438,7 @@ export default function Practice() {
           outcome={outcome}
           working={working}
           usedModel={usedModel}
-          neural={neural}
+          strategy={strategy}
           scoreState={scoreState}
           dialog={dialog}
           setDialog={setDialog}
@@ -481,16 +488,27 @@ export default function Practice() {
                 ))}
               </div>
             </div>
+            {mode==='team3v3'&&<div className="practice-field-group">
+              <span className="practice-field-label">武将版本</span>
+              <div className="practice-ai">
+                <button type="button" aria-pressed={teamEdition==='mobile'} onClick={()=>setTeamEdition('mobile')}>移动版 · 全将池</button>
+                <button type="button" aria-pressed={teamEdition==='classic'} onClick={()=>setTeamEdition('classic')}>经典版 · 标准将</button>
+              </div>
+            </div>}
             <div className="practice-field-group">
               <span className="practice-field-label">敌阵智囊</span>
               <div className="practice-ai">
-                <button type="button" aria-pressed={!neural} onClick={() => setNeural(false)}>
+                <button type="button" aria-pressed={strategy==='v16'} onClick={() => setStrategy('v16')}>
+                  <span>墨阵 V16 Inverse</span>
+                  <small>默认 · 每席独立 · 本机推理</small>
+                </button>
+                <button type="button" aria-pressed={strategy==='heuristic'} onClick={() => setStrategy('heuristic')}>
                   <span>启发式策略</span>
                   <small>规则树 · 稳定</small>
                 </button>
-                <button type="button" aria-pressed={neural} onClick={() => setNeural(true)}>
+                <button type="button" aria-pressed={strategy==='onnx'} onClick={() => setStrategy('onnx')}>
                   <span>已训练 ONNX 模型</span>
-                  <small>v3 全模式专属 · 约 12-14 MB</small>
+                  <small>兼容旧版 · 按需加载</small>
                 </button>
               </div>
             </div>

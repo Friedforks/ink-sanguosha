@@ -1,4 +1,5 @@
 import {writeFileSync} from 'node:fs'
+import './public-placeholders.mjs'
 import {uiVersion} from './ui-version.mjs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -13,6 +14,9 @@ await build({
   root:path.join(root, 'backend/browser'),
   publicDir:path.join(root, 'public'),
   css:{postcss:root},
+  define:{
+    __INK_CANDIDATE_FAME2015__: JSON.stringify(process.env.INK_CANDIDATE_FAME2015 === '1'),
+  },
   plugins:[react()],
   build:{outDir:path.join(data, 'ui'), emptyOutDir:false},
 })

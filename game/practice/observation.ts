@@ -207,7 +207,7 @@ export function encodeDecisionInto(
     const concealedFaction = isDraft && freeDraft && !known && !!gp.hero;
     let visFaction = showHero ? gp.faction : '';
     if (concealedFaction) {
-      rulesetHeroes ??= heroesForRuleset(g.ruleset);
+      rulesetHeroes ??= heroesForRuleset(g.ruleset,g.edition);
       visFaction = rulesetHeroes.find((h) => h.name === gp.hero)?.faction ?? '';
     }
     const visHero = showHero ? gp.hero : '';

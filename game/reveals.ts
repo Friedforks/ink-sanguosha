@@ -107,6 +107,7 @@ const judges: Record<string, string> = {
   mountElegyResult: '悲歌',
   fameAmbushResult: '潜袭',
   fameSecretDraw: '秘计',
+  fameHuituoResult: '恢拓',
 }
 export function judgmentName(then: Task) {
   if (then.k === 'btIronSuit') return '界铁骑'
@@ -129,7 +130,10 @@ export function judgmentOutcome(g: Game, seat: number, id: number, then: Task) {
       suit === '黑桃' && card.rank >= 2 && card.rank <= 9
         ? '命中，结算三点雷电伤害'
         : '未命中，传递闪电',
+    定品: red ? '陈群翻面' : '受伤角色按已损体力摸牌',
     八卦阵: red ? '红色，视为打出闪' : '黑色，未打出闪',
+    先天八卦阵: suit!=='黑桃'?'非黑桃，视为闪':'黑桃，判定失败',
+    筹策: red?'令一人摸牌':'弃置一张牌',
     八阵: red ? '红色，视为打出闪' : '黑色，未打出闪',
     铁骑: red ? '红色，此杀不能用闪响应' : '黑色，可正常出闪',
     界铁骑: '目标须弃置一张' + suit + '牌才可使用闪',
@@ -137,6 +141,7 @@ export function judgmentOutcome(g: Game, seat: number, id: number, then: Task) {
     双雄: '本回合可用' + (red ? '黑' : '红') + '色手牌当决斗',
     洛神: red ? '红色，洛神结束' : '黑色，可获得判定牌并继续判定',
     刚烈: suit === '红桃' ? '红桃，刚烈未生效' : '刚烈生效',
+    恢拓: red ? '红色，判定角色回复一点体力' : '黑色，判定角色摸' + then.n + '张牌',
     雷击: suit === '黑桃' ? '黑桃，结算两点雷电伤害' : '雷击未命中',
     武魂: ['桃', '桃园结义'].includes(card.name)
       ? '逃过武魂'
