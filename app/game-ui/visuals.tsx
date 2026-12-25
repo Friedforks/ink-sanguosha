@@ -1,8 +1,6 @@
-import { heroImage } from './public-portrait'
+import { heroImage, portraitByIndex, portraitByName } from './public-portrait'
 export { heroAsset,heroImage } from './public-portrait'
 import type { CSSProperties } from 'react'
-import { kingdomHeroes } from '../../game/kingdoms-catalog'
-import { heroes,team3v3Heroes } from '../../game/catalog'
 
 const paths = {
   hall: 'M3 9 12 3l9 6M5 10h14M6 11v8m4-8v8m4-8v8m4-8v8M3 21h18',
@@ -100,19 +98,30 @@ export function Portrait({
   className?: string
   style?: CSSProperties
 }) {
-  const hero = heroes.find(h => h.portrait === index)??team3v3Heroes('all','mobile').find(h=>h.portrait===index)??kingdomHeroes.find(h=>h.portrait===index)
+  const hero = portraitByIndex(index)
   if (!hero) return null
-  const asset = heroImage(hero.name)
+  const asset = heroImage(hero.name,hero.faction)
   return (
     <span
       aria-hidden="true"
-      className={'portrait ' + className}
+      className={'portrait ' + (asset.startsWith('data:')?'portrait-nameplate ':'') + className}
       style={{
         backgroundImage: `url("${asset}")`, backgroundSize: 'cover', backgroundPosition:'center',
         ...style,
       }}
     />
   )
+}
+
+/** Compact portrait for summaries. Pass only names this viewer may see. */
+export function PortraitBadge({names}:{names:string[]}) {
+  const members=names.flatMap(name=>portraitByName(name)??[])
+  if (!members.length) return null
+  if (members.length===1) return <Portrait index={members[0].portrait}/>
+  return <span className="portrait" aria-hidden="true" style={{display:'flex',backgroundImage:'none'}}>
+    {members.map((h,i)=><span key={i} style={{flex:1,backgroundImage:`url("${heroImage(h.name,h.faction)}")`,
+      backgroundSize:'cover',backgroundPosition:'center'}}/>)}
+  </span>
 }
 
 export function Heading({

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {readFileSync} from 'node:fs'
 import {heroesForRuleset, identityHero, mobileHeroes} from '../game/catalog'
-import {kingdomHero,kingdomHeroesForEdition,mobileKingdomHolds} from '../game/kingdoms-catalog'
+import {kingdomHero,kingdomHeroesForEdition,mobileKingdomHolds,kingdomPairHp,kingdomSkillAt,isKingdomPair} from '../game/kingdoms-catalog'
 import {arrangeStargaze, createGame, getDecision, view} from '../game/engine'
 import {table, run, pick, give, conserved, find} from '../game/card-test-support'
 import {distance, cardOptions,attackRange,canSlash} from '../game/cards'
@@ -15,6 +15,8 @@ import type {Game} from '../game/types'
 import {modelTable} from '../server/model-context'
 import {makeRoom,project} from '../server/room'
 import {seatHero} from '../game/seat-skills'
+import {expectedMobileSkills,factualIssues,verifyNoticeHero} from '../scripts/mobile-coverage'
+import {mobileSkillForms} from '../scripts/mobile-skill-forms'
 
 function arena(hero:string){
   const g=table(5,'identity')
@@ -71,6 +73,17 @@ test('所有开放印次与两种官方技能名册一致，编号互异且属�
   for(const [mode,pool] of [['identity',mobileHeroes],['kingdoms',kingdomHeroesForEdition('mobile')]] as const){
     const portraits=new Set<number>()
     for(const h of pool){
+      if(mode==='kingdoms'&&'noticeKey' in h&&h.noticeKey){
+        const notice=verifyNoticeHero(h)
+        assert.equal(h.officialId,undefined)
+        assert.ok(!data.generals.some((v:{name:string;skills:{kingdoms?:string[]}})=>v.name===h.name&&v.skills.kingdoms))
+        assert.ok(!known.has(h.heroId!),h.name)
+        assert.ok(!portraits.has(h.portrait),h.name)
+        known.add(h.heroId!)
+        portraits.add(h.portrait)
+        assert.deepEqual(catalogueSkills(h).map(s=>s.name).sort(),[...notice.skills].sort())
+        continue
+      }
       const x=data.generals.find((v:{id:number})=>v.id===h.officialId)
       assert.ok(x,h.name)
       assert.equal(h.heroId,'mobile:'+mode+':'+x.id)
@@ -82,7 +95,11 @@ test('所有开放印次与两种官方技能名册一致，编号互异且属�
       assert.equal(x.gender,h.gender)
       if(mode==='identity')assert.equal(x.hp,h.hp,h.name)
       else assert.ok(!x.issues.includes('kingdoms_label_conflict'))
-      assert.deepEqual(catalogueSkills(h).map(s=>s.name).sort(),x.skills[mode].slice().sort(),h.name)
+      const expected=expectedMobileSkills(x,mode)
+      const forms=mobileSkillForms(x,mode,x.skills[mode])
+      if(forms)assert.deepEqual(forms.slots.flatMap((slots,i)=>slots.map(()=>expected[i])),x.skills[mode])
+      else assert.deepEqual(expected.slice(0,x.skills[mode].length),x.skills[mode])
+      assert.deepEqual(catalogueSkills(h).map(s=>s.name).sort(),expected.sort(),h.name)
       for(const s of catalogueSkills(h)){
         assert.equal(s.skillId,h.heroId+':'+s.name)
         assert.ok(s.description.trim())
@@ -90,6 +107,22 @@ test('所有开放印次与两种官方技能名册一致，编号互异且属�
     }
   }
 })
+test('身份#429 的两栏镇庭仅在完全匹配时作为一个技能，两态不会产生两个技能编号',()=>{
+  const raw=['镇庭','镇庭','尽瘁']
+  const print={id:429,name:'蒋琬·改',faction:'蜀',gender:'男',hp:3,skills:{identity:raw,kingdoms:raw},issues:['duplicate_identity_skill']}
+  const hero=mobileHeroes.find(h=>h.officialId===429)!
+  assert.deepEqual(expectedMobileSkills(print,'identity'),['镇庭','尽瘁'])
+  assert.deepEqual(factualIssues(print,'identity',hero),[])
+  assert.deepEqual(expectedMobileSkills(print,'kingdoms'),raw)
+  for(const broken of [{...print,id:428},{...print,name:'蒋琬'},{...print,faction:'魏'},
+    {...print,skills:{identity:['镇庭','尽瘁','镇庭']}},{...print,skills:{identity:['镇庭','镇庭','尽瘁','尽瘁']}}]){
+    assert.deepEqual(expectedMobileSkills(broken,'identity'),broken.skills.identity)
+    assert.ok(factualIssues(broken,'identity',hero).includes('duplicate_identity_skill'))
+    assert.ok(factualIssues(broken,'identity',hero).includes('skills'))
+  }
+  assert.deepEqual(raw,['镇庭','镇庭','尽瘁'])
+})
+
 test('移动国战暗将的编号、技能只投影给本人，明置一张只公开一张',()=>{
   const g=createGame(['甲','乙','丙','丁'],172,'standard','random','kingdoms',0,undefined,'mobile')
   const me=g.decision!.seat
@@ -369,8 +402,8 @@ test('国战 · 倾城只可弃黑牌，装备代价允许依次暗置两名不�
 test('每名移动国战将各作主副将，从四张私选候选进入真实选将，技能按槽明置与失效',()=>{
   const pool=kingdomHeroesForEdition('mobile')
   for(const h of pool)for(const slot of ['head','deputy'] as const){
-    const mate=pool.find(x=>x!==h&&x.faction===h.faction)!
-    const g=createGame(['甲','乙','丙','丁'],h.officialId,'standard','random','kingdoms',0,undefined,'mobile')
+    const mate=pool.find(x=>isKingdomPair(h.name,x.name))!
+    const g=createGame(['甲','乙','丙','丁'],h.officialId??h.portrait,'standard','random','kingdoms',0,undefined,'mobile')
     const i=g.decision!.seat,p=g.players[i]
     const head=slot==='head'?h:mate,deputy=slot==='head'?mate:h
     p.flags.kingdomDraft=[head.name,deputy.name,...pool.filter(v=>v.faction!==h.faction).slice(0,2).map(v=>v.name)]
@@ -378,11 +411,12 @@ test('每名移动国战将各作主副将，从四张私选候选进入真实�
     run(g,{k:'kgDraft',seat:i})
     pick(g,'kgHero:'+head.name)
     pick(g,'kgHero:'+deputy.name)
-    assert.equal(p.maxHp,Math.floor(head.hp+deputy.hp))
+    assert.equal(p.maxHp,Math.floor(kingdomPairHp(head.name,deputy.name,'mobile')))
     assert.deepEqual(kingdomSkills(p),[])
-    for(const s of h.skills)assert.equal(hiddenKingdomSlot(g,i,s.name),slot,h.name+s.name)
+    const active=h.skills.filter(s=>kingdomSkillAt(s,slot))
+    for(const s of h.skills)assert.equal(hiddenKingdomSlot(g,i,s.name),active.includes(s)?slot:undefined,h.name+s.name)
     run(g,{k:'kgShow',seat:i,slots:[slot]})
-    assert.deepEqual(kingdomSkills(p),h.skills)
+    assert.deepEqual(kingdomSkills(p),active)
     assert.equal(view(g,null).players[i].kingdom?.[slot==='head'?'headId':'deputyId'],h.heroId)
     p.flags.kgDisabledSlots=[slot]
     assert.deepEqual(kingdomSkills(p),[])
@@ -464,3 +498,13 @@ test('界荀彧 · 驱虎只允许体力较高者参与，未赢由对方造成�
   assert.ok(g.decision?.prompt.includes('节命'))
   conserved(g)
 })
+
+test('星法正官方传记只核准 #650 完整身份印次，不接受同技能的阳球、错版或错误模式',()=>{
+  const issue='shared_skill_list_pending_review'
+  const x={id:650,name:'星·法正',hp:3,gender:'男',faction:'群',skills:{identity:['藏铗','堕洄','跃渊']},issues:[issue]}
+  assert.deepEqual(factualIssues(x,'identity'),[])
+  for(const other of [{...x,id:651,name:'阳球',hp:4},{...x,id:651},{...x,name:'阳球'},{...x,faction:'魏'},
+    {...x,hp:4},{...x,gender:'女'},{...x,skills:{identity:['藏铗','堕洄']}}])assert.ok(factualIssues(other,'identity').includes(issue))
+  assert.ok(factualIssues(x,'kingdoms').includes(issue))
+})
+

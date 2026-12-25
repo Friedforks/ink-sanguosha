@@ -542,6 +542,11 @@ input {
   );
 }
 .portrait { overflow: hidden; }
+/* These thumbnails participate in a list row, unlike a full card background. */
+:is(.rp-seats, .kingdom-draft-card, .reveal-general, .death-watch-seats, .ink-platform) .portrait {
+  position: relative;
+  inset: auto;
+}
 .camp-神 { background: #655122; color: #fff1b3; }
 .general-card:hover {
   transform: translateY(-3px);

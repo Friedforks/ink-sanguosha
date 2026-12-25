@@ -92,6 +92,27 @@
   font-weight: 600;
   color: #c9be9e;
 }
+.arena-poster .practice-ai {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ink-platform .arena-poster .practice-ai button {
+  min-width: 0;
+  height: auto;
+  flex-wrap: wrap;
+  row-gap: 3px;
+}
+
+.arena-poster .practice-editions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ink-platform .arena-poster .practice-editions button {
+  flex-direction: column;
+  align-items: flex-start;
+  padding-block: 8px;
+}
+
 .practice-primary {
   width: 100%;
   justify-content: center !important;

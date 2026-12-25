@@ -1,42 +1,17 @@
 import type { view } from '../game/engine'
 import { awakenedSkillFlags, spentSkillFlags } from '../game/hero-statuses'
+import { kingdomSkillAt } from '../game/kingdoms'
 import { kingdomHero } from '../game/kingdoms-catalog'
 import type { MemoryRow } from '../game/match-memory'
 import { acquiredSkillText, seatHero } from '../game/seat-skills'
 import { skill } from '../game/shared'
 import type { Game } from '../game/types'
-import { surveyedGeneral } from './kingdom-perspective'
+import { knownGenerals } from './kingdom-perspective'
 
 type BoardPlayer = ReturnType<typeof view>['players'][number]
 type Slot = 'head' | 'deputy'
-type KnownGeneral = {name: string; slot?: Slot; public: boolean}
 type ModelSkill = {name: string; description: string; source?: string; status?: string}
 const slots = ['head','deputy'] as const
-
-// Seats retain public declarations after Qingcheng conceals a general again.
-// Private looks belong exclusively to the viewer. Never fill in missing names
-// from the server's secret pair, even if a survey record predates slot tracking.
-function knownGenerals(g: Game, viewer: number | null, timeline: readonly MemoryRow[]) {
-  const known = new Map<number,Map<string,KnownGeneral>>()
-  const record = (seat:number, general:KnownGeneral) => {
-    let pair=known.get(seat)
-    if (!pair) known.set(seat,pair=new Map())
-    const key=general.slot ?? general.name
-    if (!pair.get(key)?.public) pair.set(key,general)
-  }
-  for (const row of timeline) {
-    if (row[0] === -1 && row[1] === 'event') {
-      const event = row[2]
-      if (event.type !== 'skill' || event.from === undefined) continue
-      const show = /^明置(主|副)将 · (.+)$/u.exec(event.label)
-      if (show) record(event.from,{slot:show[1]==='主'?'head':'deputy', name:show[2],public:true})
-    } else {
-      const seen=surveyedGeneral(g,viewer,row)
-      if (seen) record(seen.seat,{name:seen.general.name,slot:seen.slot,public:false})
-    }
-  }
-  return known
-}
 
 function skillStatus(g: Game, p: BoardPlayer, ability: ModelSkill, slot?: Slot, concealed?: string) {
   const {name} = ability
@@ -46,7 +21,7 @@ function skillStatus(g: Game, p: BoardPlayer, ability: ModelSkill, slot?: Slot, 
   if (flags[spentSkillFlags[name]]) return '已使用'
   if (flags[awakenedSkillFlags[name]]) return '已觉醒'
   if (concealed) return concealed
-  if (!skill(g,p.seat,name)) return ability.description.includes('主公技') && p.role !== '主公' ? '非主公' : '已失效'
+  if (!skill(g,p.seat,name,true)) return ability.description.includes('主公技') && p.role !== '主公' ? '非主公' : '已失效'
 }
 
 /** One seat-indexed copy of each general's visible skill text for a model decision or public chat. */
@@ -62,6 +37,7 @@ export function modelSkillRoster(g: Game, players: BoardPlayer[], viewer: number
       const remembered = known?.get(p.seat)
       const identified = new Set<string>()
       for (const slot of slots) {
+        if (g.players[p.seat].flags.kgRemovedSlots?.includes(slot)) continue
         const seen = remembered?.get(slot)
         const name = p.kingdom[slot] ?? seen?.name
         const general = name && kingdomHero(name,g.edition)
@@ -69,12 +45,12 @@ export function modelSkillRoster(g: Game, players: BoardPlayer[], viewer: number
         identified.add(general.name)
         const shown = slot === 'head' ? p.kingdom.headShown : p.kingdom.deputyShown
         const concealed = !shown && (p.kingdom[slot] || seen?.public ? '需明置' : '私看·需明置')
-        for (const ability of general.skills) add(ability,slot==='head'?'主将':'副将',slot,concealed || undefined)
+        for (const ability of general.skills) if (kingdomSkillAt(ability,slot)) add(ability,slot==='head'?'主将':'副将',slot,concealed || undefined)
       }
       for (const seen of remembered?.values() ?? []) {
         if (seen.slot || identified.has(seen.name)) continue
         for (const ability of kingdomHero(seen.name,g.edition)?.skills ?? [])
-          add(ability,'私看武将（部位未记录）',undefined,'私看·需明置')
+          if(kingdomSkillAt(ability))add(ability,'私看武将（部位未记录）',undefined,'私看·需明置')
       }
     } else {
       for (const ability of seatHero({...p,extraSkills:undefined})?.skills ?? []) add(ability)

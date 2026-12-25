@@ -1,20 +1,15 @@
 import {useEffect,useMemo,useState} from 'react'
-import {heroes} from '../../game/catalog'
-import {kingdomHeroes} from '../../game/kingdoms-catalog'
+import type {Hero} from '../../game/catalog'
+import {portraitByName} from '../../app/game-ui/public-portrait'
 import {tableModes,type TableMode} from '../../game/room-rules'
 import {Portrait} from '../../app/game-ui/visuals'
 import {PlatformShell} from './platform-shell'
 
 type Stat={mode:TableMode;size:number;role:string;hero:string;plays:number;wins:number;games:number;rate:number;pick:number;low:number;high:number}
 type Pool={mode:TableMode;season:number;heroes:string[]}
-type Faction='魏'|'蜀'|'吴'|'群'|'神'
+type Faction=Hero['faction']
 
-const heroMeta=new Map<string,{faction:Faction;portrait:number}>()
-for(const h of heroes)heroMeta.set(h.name,{faction:h.faction,portrait:h.portrait})
-for(const h of kingdomHeroes){if(!heroMeta.has(h.name))heroMeta.set(h.name,{faction:h.faction,portrait:h.portrait})}
-
-const factionOf=(name:string):Faction|''=>heroMeta.get(name)?.faction??''
-const portraitOf=(name:string):number|undefined=>heroMeta.get(name)?.portrait
+const factionOf=(name:string):Faction|''=>portraitByName(name)?.faction??''
 const factionClass=(f:Faction|'')=>f==='魏'?'f-wei':f==='蜀'?'f-shu':f==='吴'?'f-wu':f==='群'?'f-qun':f==='神'?'f-shen':'f-other'
 const percent=(n:number)=>(100*n).toFixed(1)+'%'
 const windows:[number,string][]=[[24,'24h'],[168,'7 天'],[720,'30 天'],[2160,'90 天']]
@@ -78,7 +73,7 @@ export default function Balance(){
 
     {rows.length>=3&&<div className="podium-grid" aria-label="三甲名将">
       {podium.map((s,idx)=>{
-        const f=factionOf(s.hero),pIdx=portraitOf(s.hero)
+        const f=factionOf(s.hero),pIdx=portraitByName(s.hero)?.portrait
         return <article key={['pod',idx,s.hero,s.role].join('-')} className={'podium-card rank-'+(idx+1)}>
           <div className="podium-art">
             {pIdx!==undefined?<Portrait index={pIdx} className="podium-portrait"/>:<div className="podium-portrait fallback">{s.hero.slice(0,1)}</div>}

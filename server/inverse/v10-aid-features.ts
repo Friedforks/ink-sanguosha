@@ -1,3 +1,4 @@
+import { ringOffset } from '../../game/seat-order'
 /** Public response menus, shared resource pressure and pending-chain hazards. */
 import type {V8Context} from './v8-core';
 import {heroesForRuleset} from '../../game/catalog';
@@ -30,7 +31,7 @@ export function describe({b,d,rel}:V8Context,v9:string){
  const inverse=q.startsWith('是否无懈上一张'),dir=kind==='counter'?(beneficial?-1:1)*(inverse?-1:1):1;
  const relation=rel[t.seat],ally=relation*dir,source=rel[b.active];
  let later=0,pending=0,allies=0,pressure=0,backups=0,reserve=0,competition=0;
- const ord=(j:number)=>(j-b.active+8)%8;
+ const ord=(j:number)=>ringOffset(j,b.active,8,b.tableOrder);
  for(const p of alive){
    if(p===m)continue;
    const f=positive(rel[p.seat]),h=positive(-rel[p.seat]);

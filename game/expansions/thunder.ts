@@ -1,3 +1,5 @@
+import { addToDiscard, reduceMaxHp } from '../shared'
+import { offeredCards } from './choices'
 import {rememberLook} from '../match-memory'
 import {reveal} from '../reveals'
 import { cardMeta } from '../catalog'
@@ -123,10 +125,8 @@ function on(g: Game, seat: number, name: string, to?: number) {
 }
 
 function awaken(g: Game, s: number, n: string) {
-  const p = g.players[s]
-  p.maxHp--
-  p.hp = Math.min(p.hp, p.maxHp)
   on(g, s, n)
+  return reduceMaxHp(g, s)
 }
 export function prepThunder(g: Game, seat: number) {
   const p = g.players[seat]
@@ -142,10 +142,10 @@ export function prepThunder(g: Game, seat: number) {
     (p.flags.huishiReady==='破势'||p.hp === 1 || slots.every((x) => disabled(g, seat, x)))
   ) {
     p.flags.poshi = true
-    awaken(g, seat, '破势')
+    if (!awaken(g, seat, '破势')) return
     draw(g, seat, Math.max(0, p.maxHp - p.hand.length))
   }
-  if (skill(g, seat, '箜声') && (p.hand.length || p.equip.length))
+  if (skill(g, seat, '箜声') && offeredCards(g, seat).length)
     push(g, { k: 'tStore', seat })
 }
 export function extraEnd(g: Game, seat: number) {
@@ -373,7 +373,7 @@ export function handleThunder(g: Game, t: Task): boolean {
       chooseZone(g, s, to, '征荣', { k: 'tSetRong', seat: s }, 'he', true)
       break
     case 'tSetRong':
-      remove(g, t.card)
+      if (remove(g, t.card) === false) break
       ;(p.flags.rong ??= []).push(t.card)
       rememberLook(g,s,[t.card],'征荣')
       on(g, s, '征荣', to)
@@ -381,7 +381,7 @@ export function handleThunder(g: Game, t: Task): boolean {
       break
     case 'tAwakenRong':
       p.flags.hongju = true
-      awaken(g, s, '鸿举')
+      if (!awaken(g, s, '鸿举')) break
       if(p.flags.rong?.length)push(g, { k: 'tSwapRong', seat: s, used: [] })
       break
     case 'tSwapRong':
@@ -430,7 +430,7 @@ export function handleThunder(g: Game, t: Task): boolean {
       break
     case 'tQingZone':
       p.flags.rong.splice(p.flags.rong.indexOf(t.cost), 1)
-      g.discard.push(t.cost)
+      addToDiscard(g,undefined,t.cost)
       on(g, s, '清侧', to)
       chooseZone(g, s, to, '清侧', { k: 'tDiscard', seat: s }, 'ej')
       break
@@ -461,24 +461,24 @@ export function handleThunder(g: Game, t: Task): boolean {
       adjustHand(g, to, p.hand.length, '镇骨')
       break
     case 'tStore':
-      chooseCards(g, s, '箜声', [...p.hand, ...p.equip], {
+      chooseCards(g, s, '箜声', offeredCards(g, s), {
         k: 'tStored',
         seat: s,
         first: true,
       })
       break
     case 'tStored':
-      remove(g, t.card)
+      if (!offeredCards(g, s).includes(t.card) || remove(g, t.card) === false) break
       ;(p.flags.kong ??= []).push(t.card)
       if (t.first) on(g, s, '箜声')
-      if (p.hand.length || p.equip.length)
+      if (offeredCards(g, s).length)
         ask(
           g,
           s,
           '箜声 · 继续置牌或确定',
           [
             opt('done', '确定', { k: 'tReserveNotify' }),
-            ...[...p.hand, ...p.equip].map((card) =>
+            ...offeredCards(g, s).map((card) =>
               opt('card:' + card, label(g, card), {
                 k: 'tStored',
                 seat: s,
@@ -504,7 +504,7 @@ export function handleThunder(g: Game, t: Task): boolean {
         } else if (!disabled(g, s, cardMeta[g.cards[id].name].type)) {
           g.table.push(id)
           push(g, { k: 'cardEquip', from: s, card: id, name: g.cards[id].name, skill:'箜声' })
-        } else g.discard.push(id)
+        } else addToDiscard(g,undefined,id)
       }
       if (returned) notifyReserve(g, false)
       break

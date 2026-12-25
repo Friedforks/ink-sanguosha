@@ -85,10 +85,15 @@ function applyModelResult(r:Room,d:NonNullable<ReturnType<typeof getDecision>>,r
    result={type:'invalid'};
  }
  if(result.type==="invalid"&&r.retry!==d.id){
-   r.retry=d.id;r.notice=name+" 的回复无效，将请求修正一次。";r.timer=null;return;
+   r.retry=d.id;r.notice=name+" 的回复无效，将请求修正一次。";if(!r.timer?.skillWindow)r.timer=null;return;
  }
  r.notice=result.type==="choice"?"":name+" 的回复超时或无效，采用默认动作。";
  advance(r,d.seat,d.id,result.type==="choice"?result.choice:modelDefaultOption(r.game!,d),'model');
+}
+function timedFetch(request:typeof fetch=fetch,remaining?:number):typeof fetch {
+ if(remaining==null)return request
+ const signal=AbortSignal.timeout(Math.max(1,Math.ceil(remaining)))
+ return (url,init)=>request(url,{...init,signal:init?.signal?AbortSignal.any([signal,init.signal]):signal})
 }
 function wakeCheck(r:Room,now:number) {
  if(r.phase==="playing"&&pure(r)&&!r.paused&&now-r.watch>QUIET){
@@ -161,10 +166,10 @@ export async function handleTable(db:Store,uid:string,b:Data,opts:Options) {
      }
    }
    const waiting=r.game?.decision;
-   if(waiting&&r.timer&&current>=r.timer.expires&&r.seats[waiting.seat].kind==='human'&&!r.seats[waiting.seat].trustee){
+   if(waiting&&r.timer&&current>=r.timer.expires&&(r.timer.skillWindow||r.seats[waiting.seat].kind==='human'&&!r.seats[waiting.seat].trustee)){
      const decision=getDecision(r.game!)!;
      const seat=r.seats[waiting.seat];
-     if(r.platformMatchId){
+     if(r.platformMatchId&&seat.kind==='human'&&!seat.trustee){
        seat.timeoutCount=(seat.timeoutCount??0)+1;
        seat.missedDecisions=(seat.missedDecisions??0)+1;
        if(seat.missedDecisions>=2)seat.trustee=true;
@@ -232,17 +237,19 @@ export async function handleTable(db:Store,uid:string,b:Data,opts:Options) {
      r.paused=!ai.cipher?"请提供者重新连接模型。":"该模型席已达到调用上限。";r.blocked=d.seat;
      if(!await commit(r,rev,current))continue;return resultFor(r);
    }
-   const lease=crypto.randomUUID(),deadline=current+modelWaitMs(ai.effort,ai.provider);
-   r.lease={id:lease,decision:d.id,deadline,until:deadline+15000};r.timer={id:d.id,expires:deadline};ai.calls++;r.watch=current;
+   const timed=r.timer?.skillWindow
+   const lease=crypto.randomUUID(),deadline=timed?r.timer!.expires:current+modelWaitMs(ai.effort,ai.provider);
+   r.lease={id:lease,decision:d.id,deadline,until:timed?deadline:deadline+15000}
+   r.timer={id:d.id,expires:deadline,...(timed?{skillWindow:timed}:{})};ai.calls++;r.watch=current;
    if(!await commit(r,rev,current))continue;
    let result:ModelResult;
    if(ai.provider==='localrl'){
-     result=await callLocalRL(ai,r.code,r.game,opts.localRLRequest??opts.request);
+     result=await callLocalRL(ai,r.code,r.game,timedFetch(opts.localRLRequest??opts.request,timed?deadline-time():undefined));
    }else{
      const archive=await db.history?.(r.code,r.game.memory?.archived??0,r.historyBase)??[];
      const context=modelTable(r.game,d.seat,r.agentVision==='omniscient'&&pure(r),archive);
      const multiCards=cardBatch(r.game)?.ui;
-     result=await callModel(ai,opts.master,modelScope(r,d.seat),context,modelDecision(d,context,multiCards,pendingJudgment(r.game,d.seat)),r.retry===d.id,opts.request);
+     result=await callModel(ai,opts.master,modelScope(r,d.seat),context,modelDecision(d,context,multiCards,pendingJudgment(r.game,d.seat)),r.retry===d.id,timedFetch(opts.request,timed?deadline-time():undefined));
    }
    for(let tries=0;tries<15;tries++){
      const fresh=await db.load(roomCode,time());if(!fresh)fail("房间已过期。",410);
@@ -250,7 +257,10 @@ export async function handleTable(db:Store,uid:string,b:Data,opts:Options) {
      if(latest.lease?.id!==lease||latest.phase!=="playing"||!latest.game)return resultFor(latest);
      wakeCheck(latest,time());
      if(latest.paused)latest.lease.reply=result;
-     else applyModelResult(latest,d,result);
+     else if(timed&&time()>=deadline){
+       advance(latest,d.seat,d.id,defaultOption(d),'timeout')
+       latest.notice=seat.name+' 的狂才时限已到，采用默认动作。'
+     }else applyModelResult(latest,d,result);
      if(await commit(latest,fresh.rev,time()))return resultFor(latest);
    }
    fail("牌桌繁忙，请刷新。",409);

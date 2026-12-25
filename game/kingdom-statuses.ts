@@ -37,6 +37,10 @@ export function kingdomAndRuleStatuses(g: Game, seat: number, canSeePrivate: boo
   for (const slot of ['head','deputy'] as const) {
     if (!player.flags.kgDisabledSlots?.includes(slot)) continue
     const position = slot === 'head' ? '主将' : '副将'
+    if(player.flags.kgRemovedSlots?.includes(slot)){
+      statuses.push({id:'kg-removed-'+slot,label:'移除'+position,tone:'negative',detail:position+'已移除，不能再明置或发动其技能。'})
+      continue
+    }
     statuses.push({id: 'sever-' + slot, label: '断肠·' + position, tone: 'negative',
       detail: '本局余下时间，' + position + '失去其武将技能。'})
   }

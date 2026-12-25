@@ -73,6 +73,7 @@ export type Game = {
   reveals?: import('../../game/reveals').PublicReveal[]
   resolution?: PublicResolution | null
   resolutionStack?: PublicResolution[]
+  tableOrder?: number[]
   players: Player[]
   active: number
   phase: string

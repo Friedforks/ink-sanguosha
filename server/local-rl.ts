@@ -1,3 +1,5 @@
+import { guardAIOrdering } from '../game/practice/response-guard';
+import { guardOptionalMenu, type OptionalMenuState } from '../game/practice/optional-menu';
 import { getDecision } from '../game/engine';
 import type { Game } from '../game/types';
 import { modelTable } from './model-context';
@@ -31,11 +33,21 @@ export function localEndpointURL(raw: string): string {
 // Per-room anti-cancel-loop memory so greedy/low-temp ONNX never repeats a canceled play option
 const cancelGuards = new Map<
   string,
-  { turn: number; seat: number; handSig: string; lastPlayOpt: string | null; blocked: Set<string> }
+  OptionalMenuState & { counter: number; turn: number; seat: number; handSig: string; lastPlayOpt: string | null; blocked: Set<string> }
 >();
 
 export function resetLocalRLGuards(): void {
   cancelGuards.clear();
+}
+
+/** A mobile skill can temporarily rename a physical card. Keep the policy on
+ * the actual deck mode while retaining deck inference for historical rooms. */
+export function localRLTable(g: Game, seat: number) {
+  const table = modelTable(g, seat, false);
+  if (g.mode === 'identity' && g.edition === 'mobile' && g.poolRevision === 2) {
+    table.mode = g.mode;
+  }
+  return table;
 }
 
 export async function callLocalRL(
@@ -52,15 +64,15 @@ export async function callLocalRL(
   const p = g.players[d.seat];
   const handSig = p.hand.join(',') + '|' + p.equip.join(',');
   let guard = cancelGuards.get(guardKey);
-  if (!guard || guard.turn !== g.turns || guard.seat !== d.seat || guard.handSig !== handSig) {
-    guard = { turn: g.turns, seat: d.seat, handSig, lastPlayOpt: null, blocked: new Set() };
+  if (!guard || guard.counter > g.counter || guard.turn !== g.turns || guard.seat !== d.seat || guard.handSig !== handSig) {
+    guard = { counter: g.counter, turn: g.turns, seat: d.seat, handSig, lastPlayOpt: null, blocked: new Set() };
     cancelGuards.set(guardKey, guard);
     if (cancelGuards.size > 200) cancelGuards.clear();
   }
 
   const dView = getDecision(g);
   if (!dView || !dView.options.length) return { type: 'invalid' };
-  const table = modelTable(g, d.seat, false);
+  const table = localRLTable(g, d.seat);
   const decision = modelDecision(dView, table);
   const payload = { table, decision };
   const endpoint = seatCfg.endpoint || DEFAULT_LOCAL_RL_URL;
@@ -76,8 +88,11 @@ export async function callLocalRL(
     }
     const data = (await resp.json()) as { choice?: string };
     let choice = typeof data?.choice === 'string' ? data.choice : '';
-    if (!d.options.some((o) => o.id === choice)) return { type: 'invalid' };
+    if (g.decision !== d || !d.options.some((o) => o.id === choice)) return { type: 'invalid' };
 
+    if (choice === 'undo') choice = guardAIOrdering(d.options.map((o) => o.id), choice);
+    guard.counter = g.counter;
+    choice = guardOptionalMenu(g, guard, choice);
     const isPlayMenu = d.options.some((o) => o.id === 'end');
     if (isPlayMenu) {
       if (choice !== 'end' && guard.blocked.has(choice)) {

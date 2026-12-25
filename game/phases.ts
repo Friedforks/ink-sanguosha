@@ -1,3 +1,4 @@
+import { frontier } from "./expansions/frontier"
 import {mouRound,mou,usableStars} from './expansions/mobile-oaths'
 import {poisonWindow} from './expansions/mobile-campaign'
 import {clearZishu,jileiLocked} from './expansions/mobile-council'
@@ -21,7 +22,7 @@ import { generalOptions } from './generals';
 import {fireOptions,fireHandLimit} from './fire';
 import {forestDraw,forestOptions} from './forest';
 import {clearWeather,fireForestGodOptions} from './expansions/fire-forest-gods';
-import {moveToHand, ask, discard, draw, emit, label, log, opt, order, push, random, remove, skill } from './shared';
+import {moveToHand, ask, discard, draw, emit, label, log, opt, order, nextSeat, push, random, remove, skill } from './shared';
 import type { Game, Task } from './types';
 import {nextTeamTurn} from './competition';
 import { countIndulgence,countControl } from './match-report';
@@ -52,9 +53,13 @@ export function handlePhase(g:Game,t:Task):boolean {
       push(g,{k:'judgmentPhase',seat},{k:'drawPhase',seat},{k:'playPhase',seat},{k:'discardPhase',seat},{k:'endPhase',seat},{k:'nextTurn',seat});
       if(mou(g,seat,'火计')||mou(g,seat,'观星'))push(g,{k:'mobileMouPrepare',seat})
       else if(skill(g,seat,'观星')) push(g,{k:'stargazeOffer',seat});
-      mountainPrepare(g,seat);mountGodPrepare(g,seat);
+      mountainPrepare(g,seat);
+      if(p.maxHp<=0)break;
+      mountGodPrepare(g,seat);
+      if(p.maxHp<=0)break;
       kingdomPhaseSkills(g,seat,'prepare');
       prepThunder(g,seat);
+      if(p.maxHp<=0)break;
       if(skill(g,seat,'洛神')) push(g,{k:'luoshen',seat});
       if(skill(g,seat,'英魂')&&p.hp<p.maxHp)push(g,{k:'forestSoul',seat});
       if(g.edition==='mobile'&&g.mode!=='kingdoms')archivePrepare(g,seat);
@@ -71,6 +76,9 @@ export function handlePhase(g:Game,t:Task):boolean {
         break;
       }
       g.phase='摸牌阶段';
+      if(p.kingdom&&g.edition==='mobile'&&!t.kg24StudyDone&&(skill(g,seat,'恂恂')||hiddenKingdomSlot(g,seat,'恂恂'))){
+        push(g,{k:'kg24Study',seat},{...t,kg24StudyDone:true});break
+      }
       if(skill(g,seat,'通博'))push(g,{k:'mobileTongbo',seat});
       const singleLuoyi=g.mode==='team3v3'&&p.heroId==='mobile:kingdoms:19'
       const postDrawLuoyi=(!!p.kingdom||singleLuoyi)&&g.edition==='mobile';
@@ -78,7 +86,7 @@ export function handlePhase(g:Game,t:Task):boolean {
       else if(postDrawLuoyi)scheduleKingdomSkill(g,seat,'裸衣');
       if(p.flags.campOwner!=null&&!g.turn.campDrew){g.turn.campDrew=true;draw(g,seat,1);}
       if(shadowDrawSkip(g,seat,t))break;
-      if(breakthroughDraw(g,seat))break;
+      if(!p.kingdom&&breakthroughDraw(g,seat))break;
       if(skill(g,seat,'七星'))push(g,{k:'godsStarSwap',seat,give:[],take:[]});
       if(skill(g,seat,'涉猎')){
         ask(g,seat,'是否以涉猎替代摸牌？',[opt('invoke','发动涉猎',{k:'windHunt',seat}),opt('pass','正常摸牌',{k:'draw',seat,n:phaseDrawCount(g,seat,2)})],{skill:'涉猎'});break;
@@ -102,7 +110,7 @@ export function handlePhase(g:Game,t:Task):boolean {
       }else if(skill(g,seat,'双雄'))push(g,{k:'fireDoubleDraw',seat});
       else if(skill(g,seat,'突袭')&&g.players.some((v,i)=>i!==seat&&v.alive&&v.hand.length)) {
         ask(g,seat,'是否以突袭代替摸牌？',[opt('invoke','发动突袭',{k:'raidPick',seat,picks:[]}),opt('pass','正常摸两张牌',{k:'draw',seat,n:phaseDrawCount(g,seat,2)})],{skill:'突袭'});
-      } else if(!postDrawLuoyi&&skill(g,seat,'裸衣')||skill(g,seat,'英姿')){
+      } else if(!postDrawLuoyi&&skill(g,seat,'裸衣')||!p.flags.westHeroism&&skill(g,seat,'英姿')){
         const luoyi=!postDrawLuoyi&&skill(g,seat,'裸衣');
         ask(g,seat,luoyi?'是否少摸一张，发动裸衣？':'是否发动英姿多摸一张？',[
           opt('invoke',luoyi?'发动裸衣':'发动英姿',{k:'drawSkill',seat,luoyi}),opt('pass','正常摸两张牌',{k:'draw',seat,n:phaseDrawCount(g,seat,2)})],{skill:luoyi?'裸衣':'英姿'});
@@ -160,10 +168,12 @@ export function handlePhase(g:Game,t:Task):boolean {
       const options=build();
       options.push(...kingdomRevealOptions(g,seat,options,build),...kingdomHuoshuiOption(g,seat),...identityMobileOptions(g,seat));
 
+      for(const rule of frontier(g,'options'))rule.options?.(g,seat,options)
       for(const option of options) option.next.push({k:'play',seat});
       const end=opt('end','结束出牌',...(g.turn.assaultPhase?[{k:'fameEndAssault'}]:[]),...(skill(g,seat,'掣政')?[{k:'shadowBudget',seat}]:[]),...(p.hero==='界张飞'&&skill(g,seat,'替身')?[{k:'btEndPlay',seat}]:[]),...fame2015EndTasks(g,seat));
       if(skill(g,seat,'精策'))end.next.push({k:'mobileJingce',seat});
       if(g.turn.lihunTarget!=null)end.next.push({k:'mobileLihunEnd',seat});
+      for(const rule of frontier(g,'endPlay'))rule.endPlay?.(g,seat,end.next)
       options.push(end);
       ask(g,seat,'出牌阶段 · 选择牌或技能',options);break;
     }
@@ -187,7 +197,7 @@ export function handlePhase(g:Game,t:Task):boolean {
         push(g,{k:'godsMusic',seat});break;
       }
       if(!p.alive||p.hand.length<=limit)break;
-      const legal=p.hand.filter(id=>!assaultExempt(g,seat,id)&&!jileiLocked(g,seat,id))
+      const legal=p.hand.filter(id=>!assaultExempt(g,seat,id)&&!jileiLocked(g,seat,id)&&!frontier(g,'exempt').some(rule=>rule.exempt?.(g,seat,id)))
       if(!legal.length)break
       if(t.batchRest?.length&&legal.includes(t.batchRest[0])){
         push(g,{k:'discardOne',seat,card:t.batchRest[0],batchRest:t.batchRest.slice(1)});break;
@@ -223,7 +233,7 @@ export function handlePhase(g:Game,t:Task):boolean {
       collectCamp(g,seat);clearSteal(g,seat);
       for(const gift of g.turn.reviewGifts??[])if(g.players[gift.seat].alive&&g.players[gift.to].hand.includes(gift.card))draw(g,gift.seat,Math.max(0,4-g.players[gift.seat].hand.length));
       clearZishu(g)
-      const next=order(g,g.turn.returnTo??(seat+1))[0];
+      const next=order(g,g.turn.returnTo??nextSeat(g,seat))[0];
       const extra=[g.turn.extraTo,...(g.turn.extraQueue??[]),...(g.turn.pendingExtras??[])].filter(i=>i!==undefined&&g.players[i]?.alive);
       if(extra.length)push(g,{k:'startTurn',seat:extra[0],extra:true,returnTo:next,pendingExtras:extra.slice(1)});
       else if(g.mode==='team3v3')nextTeamTurn(g,g.turn.returnTo!==undefined?g.competition!.acted.at(-1)!:seat);

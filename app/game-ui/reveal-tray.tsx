@@ -7,8 +7,8 @@ import { Icon, Portrait } from './visuals'
 import CardArt from './card-art'
 import './reveal-tray.css'
 
-const signs = { 黑桃: '♠', 红桃: '♥', 梅花: '♣', 方块: '♦' }
-const ranks: Record<number, string> = { 1: 'A', 11: 'J', 12: 'Q', 13: 'K' }
+const signs = { 黑桃: '♠', 红桃: '♥', 梅花: '♣', 方块: '♦', 无花色:'衍生' }
+const ranks: Record<number, string> = { 0:'', 1: 'A', 11: 'J', 12: 'Q', 13: 'K' }
 function seatName(players: Player[], i: number | undefined) {
   const p = i === undefined ? null : players[i]
   return p ? p.hero || p.name : ''

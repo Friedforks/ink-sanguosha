@@ -1,3 +1,4 @@
+import { ringOffset, seatAt } from '../seat-order'
 import { cardMeta, heroesForRuleset } from '../catalog';
 import { attackRange, distance } from '../cards';
 import type { Game } from '../types';
@@ -63,9 +64,9 @@ const DEFENSIVE_CARDS = new Set([
   '藤甲', '白银狮子', '的卢', '绝影', '爪黄飞电', '骅骝',
 ]);
 
-function relSeat(absSeat: number | null | undefined, selfSeat: number, n: number): number {
+function relSeat(g: Game, absSeat: number | null | undefined, selfSeat: number, n: number): number {
   if (absSeat === null || absSeat === undefined || absSeat < 0 || absSeat >= n) return MAX_SEATS;
-  return (absSeat - selfSeat + n) % n;
+  return ringOffset(absSeat,selfSeat,n,g.tableOrder);
 }
 
 function clamp01(v: number): number {
@@ -143,7 +144,7 @@ export function encodeDecisionInto(
   const myRoleIdx = roleToIndex.get(selfP.role ?? '');
   if (myRoleIdx !== undefined) gf[gOff + 13 + myRoleIdx] = 1;
   gf[gOff + 17] = g.active === seat ? 1 : 0;
-  gf[gOff + 18] = relSeat(g.active, seat, n) / MAX_SEATS;
+  gf[gOff + 18] = relSeat(g, g.active, seat, n) / MAX_SEATS;
   gf[gOff + 19] = res && res.phase === 'resolving' ? 1 : 0;
   gf[gOff + 20] = res && res.source === seat ? 1 : 0;
   gf[gOff + 21] = res && res.currentTarget === seat ? 1 : 0;
@@ -200,7 +201,7 @@ export function encodeDecisionInto(
   let rulesetHeroes: ReturnType<typeof heroesForRuleset> | null = null;
 
   for (let rel = 0; rel < n; rel++) {
-    const abs = (seat + rel) % n;
+    const abs = seatAt(g,seat,rel);
     const gp = g.players[abs];
     const known = abs === seat || !!g.winner;
     const showHero = !isDraft || known || gp.role === '主公' || freeDraft;
@@ -291,8 +292,8 @@ export function encodeDecisionInto(
       const ev = events[i];
       const base = eiOff + (i - startEv) * EVENT_INT_DIM;
       ei[base + 0] = eventTypeToId.get(ev.type) ?? 0;
-      ei[base + 1] = relSeat(ev.from, seat, n);
-      ei[base + 2] = relSeat(ev.to, seat, n);
+      ei[base + 1] = relSeat(g, ev.from, seat, n);
+      ei[base + 2] = relSeat(g, ev.to, seat, n);
       ei[base + 3] = lookupSymbolId(ev.label);
       ei[base + 4] = eventStageToId.get(ev.stage ?? 'none') ?? 0;
       const amt = ev.amount ?? 0;
@@ -346,7 +347,7 @@ export function encodeDecisionInto(
         ? g.cards[cId]
         : undefined;
     const targetAbs = targetSeatFromOption(o.id, o.label, n, g.players);
-    const tRel = relSeat(targetAbs, seat, n);
+    const tRel = relSeat(g, targetAbs, seat, n);
     let symId = 0;
     if (prefix === 'hero') symId = lookupSymbolId(o.id.slice(5));
     else if (prefix === 'skill') symId = lookupSymbolId(o.id.slice(6));

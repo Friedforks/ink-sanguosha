@@ -1,5 +1,5 @@
 import {militaryDeck} from './military-deck'
-import type {Card} from './catalog'
+import type {Card} from './types'
 
 export const roles = ['主公', '忠臣', '反贼', '内奸'] as const
 export type Role = (typeof roles)[number]
@@ -19,7 +19,7 @@ export const competitiveSummary = {
 }
 
 /** Saved identity games predate the deck selector. 精械 changes a name, never the card's position, suit or rank. */
-export function savedGameMode(game:{mode?:TableMode;cards:readonly Card[]}):TableMode {
+export function savedGameMode(game:{mode?:TableMode;cards:readonly Omit<Card,'id'>[]}):TableMode {
   if(game.mode && game.mode!=='identity') return game.mode
   const standardCount=108
   const military=game.cards.length>=standardCount+militaryDeck.length && militaryDeck.every((expected,i)=>{

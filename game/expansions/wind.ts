@@ -1,10 +1,11 @@
+import {blockedResponse} from './frontier'
 import {reveal,revealUse} from '../reveals'
 import {setFameFace} from './limit-fame-support'
 import {rememberLook} from '../match-memory'
 import { cardMeta } from '../catalog'
 import { canSlash, playable } from '../cards'
 import { bindKingdomDeclaration, hiddenKingdomSlot } from '../kingdoms'
-import {moveToHand, ask, discard, draw, effectiveSuit, emit, label, log, opt, order, push, remove, skill, takeTop } from '../shared'
+import {moveToHand, ask, discard, draw, effectiveSuit, emit, label, log, opt, order, nextSeat, push, remove, skill, takeTop } from '../shared'
 import { targetResult } from '../resolution'
 import type { Game, Option, Task } from '../types'
 
@@ -25,7 +26,7 @@ export function windOptions(g:Game,seat:number):Option[] {
 }
 
 export function windResponse(g:Game,t:Task):Option[] {
-  if(!enabled(g,t.seat,'蛊惑') || !g.players[t.seat].hand.length) return []
+  if(!enabled(g,t.seat,'蛊惑')||!g.players[t.seat].hand.some(id=>!blockedResponse(g,t.seat,t.name,[id])))return []
   const options=[opt('guhuo','蛊惑 · 声明'+(t.name==='杀'?'普通杀':t.name),{k:'windBluffCard',seat:t.seat,req:t})]
   if(t.name==='杀') {
     for(const declared of ['火杀','雷杀']) {
@@ -78,7 +79,7 @@ export function handleWind(g:Game,t:Task):boolean {
   const seat:number=t.seat,p=g.players[seat]
   switch(t.k) {
     case 'windInspectPick':
-      ask(g,seat,'攻心 · 选择有手牌的其他角色',order(g,seat+1).filter(i=>i!==seat&&g.players[i].hand.length).map(to=>opt('target:'+to,g.players[to].name,{k:'windInspect',seat,to})),{skill:'攻心'});break
+      ask(g,seat,'攻心 · 选择有手牌的其他角色',order(g,nextSeat(g,seat)).filter(i=>i!==seat&&g.players[i].hand.length).map(to=>opt('target:'+to,g.players[to].name,{k:'windInspect',seat,to})),{skill:'攻心'});break
     case 'windInspect': {
       g.turn.windInspect=true;emit(g,{type:'skill',from:seat,to:t.to,label:'攻心'})
       const ids=[...g.players[t.to].hand]
@@ -110,7 +111,7 @@ export function handleWind(g:Game,t:Task):boolean {
       log(g,p.name+' 涉猎获得 '+picked.map(id=>label(g,id)).join('、')+'。');break
     }
     case 'windNightmare': {
-      const others=order(g,seat+1).filter(i=>i!==seat)
+      const others=order(g,nextSeat(g,seat)).filter(i=>i!==seat)
       const max=Math.max(0,...others.map(i=>g.players[i].flags.nightmare||0))
       if(!max)break
       const targets=others.filter(i=>g.players[i].flags.nightmare===max)
@@ -126,12 +127,13 @@ export function handleWind(g:Game,t:Task):boolean {
       const second=t.second, again={k:second?'playPhase':'judgmentPhase',seat,windPassed:true,mountainChecked:true}
       const valid=order(g,seat).filter(i=>canSlash(g,seat,i,[],true))
       const equipment=[...p.hand,...p.equip].filter(id=>!['基本','锦囊','延时'].includes(cardMeta[g.cards[id].name].type))
-      if(!valid.length || second && !equipment.length){push(g,again);break}
-      const choices=second?equipment.map(id=>opt('card:'+id,'弃置 '+label(g,id),{...t,k:'windSpeedPick',id,valid})):
+      const cost=second&&!(g.mode==='kingdoms'&&g.edition==='mobile')
+      if(!valid.length || cost && !equipment.length){push(g,again);break}
+      const choices=cost?equipment.map(id=>opt('card:'+id,'弃置 '+label(g,id),{...t,k:'windSpeedPick',id,valid})):
         valid.map(to=>opt('target:'+to,'视为对'+g.players[to].name+'使用杀',{k:'windSpeedUse',seat,to,second}))
-      ask(g,seat,second?'神速 · 弃一张装备牌跳过出牌阶段？':'神速 · 跳过判定与摸牌，对一人使用杀？',
+      ask(g,seat,cost?'神速 · 弃一张装备牌跳过出牌阶段？':second?'神速 · 跳过出牌阶段，对一人使用杀？':'神速 · 跳过判定与摸牌，对一人使用杀？',
         [...choices,opt('pass','正常进行阶段',again)],{skill:'神速'})
-      if(second){if(hiddenKingdomSlot(g,seat,'神速'))g.decision!.privateToActor=true}
+      if(cost){if(hiddenKingdomSlot(g,seat,'神速'))g.decision!.privateToActor=true}
       else bindKingdomDeclaration(g,seat,'神速')
       break
     }
@@ -142,7 +144,7 @@ export function handleWind(g:Game,t:Task):boolean {
       bindKingdomDeclaration(g,seat,'神速');break
     }
     case 'windSpeedUse':
-      if(t.second)discard(g,t.id)
+      if(t.second){if(t.id!=null)discard(g,t.id)}
       else {g.turn.skipDraw=true;g.turn.windSkipDraw=true}
       emit(g,{type:'skill',from:seat,to:t.to,label:'神速'})
       revealUse(g,'use',seat,'杀',[],'神速')
@@ -152,7 +154,7 @@ export function handleWind(g:Game,t:Task):boolean {
     case 'windFlip':
       setFameFace(g,seat,!p.flags.flipped);emit(g,{type:'status',to:seat,label:p.flags.flipped?'翻至背面':'翻至正面'});break
     case 'windPerfumePick': {
-      const choices=order(g,seat+1).filter(i=>i!==seat)
+      const choices=order(g,nextSeat(g,seat)).filter(i=>i!==seat)
       const options=choices.map(to=>opt('target:'+to,g.players[to].name,{...t,k:'windPerfume',to}))
       if(hiddenKingdomSlot(g,seat,'天香'))options.push(opt('pass','保持暗置，承受伤害',{...t.damage,windPassed:true}))
       ask(g,seat,'天香 · 选择承受伤害的角色',options,{skill:'天香',selectedCards:[t.id]})
@@ -205,7 +207,7 @@ export function handleWind(g:Game,t:Task):boolean {
       break
     }
     case 'windBluffCard': {
-      const ids=p.hand.filter(id=>t.req?.useSlashTo===undefined||canSlash(g,seat,t.req.useSlashTo,[id]))
+      const ids=p.hand.filter(id=>(!t.req||!blockedResponse(g,seat,t.req.name,[id]))&&(t.req?.useSlashTo===undefined||canSlash(g,seat,t.req.useSlashTo,[id])))
       const options=ids.map(id=>opt('card:'+id,label(g,id),{...t,k:'windDeclare',id}))
       options.push(opt('cancel','返回',...(t.req?[t.req]:[])))
       ask(g,seat,'蛊惑 · 选择扣置的手牌',options,{skill:'蛊惑'});break

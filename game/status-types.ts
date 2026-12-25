@@ -5,5 +5,7 @@ export interface SeatStatus {
   detail: string
   tone?: 'positive' | 'negative' | 'neutral'
   sourceSeat?: number
+  /** Public distance change for this effect. Subtract out when acting and add in when targeted. */
+  distance?: { out: number; in: number }
   value?: string | number
 }

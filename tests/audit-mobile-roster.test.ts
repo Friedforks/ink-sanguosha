@@ -32,7 +32,7 @@ const entries: OfficialEntry[] = [
   { id: 4, name: '戊', faction: '群', modes: ['身份'], skill_names: ['Z'] },
   { id: 5, name: '甲', faction: '群', modes: ['身份'], skill_names: ['A', 'B'] },
   { id: 6, name: '', faction: '魏', modes: ['身份'], skill_names: ['A'] },
-  { id: 7, name: '魔将', faction: '魔', modes: ['身份'], skill_names: ['X'] },
+  { id: 7, name: '未知将', faction: '未支持势力', modes: ['身份'], skill_names: ['X'] },
   { id: 8, name: '乙', faction: '蜀', modes: ['国战'], skill_names: ['C'] },
   { id: 9, name: '丙', faction: '吴', modes: ['身份', '国战'], skill_names: ['D'] },
   { id: 10, name: '甲', faction: '魏', modes: ['身份', '国战'], skill_names: ['A', 'B'] },
@@ -81,6 +81,28 @@ test('mode boundaries are explicit and non-adaptable rows are unverified', () =>
   assert.equal(rows[7].reason, 'unsupported_faction')
   assert.equal(rows[11].status, 'unverified')
   assert.equal(rows[11].reason, 'mode_conflict_for_official_id')
+})
+
+test('魔 uses normal identity matching and is rejected in national war', () => {
+  const entry: OfficialEntry = { id: 698, name: '魔甲', faction: '魔', modes: ['身份'], skill_names: ['X'] }
+  const [missing] = classifyOfficialEntries([entry], units)
+  assert.equal(missing.status, 'unmatched')
+  assert.equal(missing.reason, 'no_candidate')
+  assert.deepEqual(missing.modeStatus, { 身份: 'unmatched' })
+
+  const identity: RosterUnit = { mode: '身份', name: '魔甲', faction: '魔', skills: ['X'], officialId: 698 }
+  const [matched, rejected] = classifyOfficialEntries(
+    [entry, { ...entry, modes: ['国战'] }],
+    [...units, identity],
+  )
+  assert.equal(matched.status, 'confirmed')
+  assert.equal(matched.reason, 'official_id_and_skills')
+  assert.equal(matched.matchedOfficialId, 698)
+  assert.equal(matched.matchedMode, '身份')
+  assert.deepEqual(matched.modeStatus, { 身份: 'confirmed' })
+  assert.equal(rejected.status, 'unverified')
+  assert.equal(rejected.reason, 'unsupported_faction')
+  assert.deepEqual(rejected.modeStatus, { 国战: 'unverified' })
 })
 
 test('display separators do not break a stable-ID match, but other names do', () => {

@@ -138,6 +138,7 @@ export function redirectTarget(
   id: number | undefined,
   from: number,
   to: number,
+  reason='流离',
 ) {
   const p = currentPlay(g, id),
     r = p?.targets.find(
@@ -156,7 +157,7 @@ export function redirectTarget(
     from: p.source ?? undefined,
     to,
     previousTarget: from,
-    label: '流离',
+    label: reason,
     playId: p.id,
     stage: 'redirect',
     targetKey: r.key,

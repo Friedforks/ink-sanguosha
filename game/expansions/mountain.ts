@@ -1,3 +1,4 @@
+import { addToEquip, reduceMaxHp } from '../shared'
 import {rememberLook} from '../match-memory'
 import {setFameFace} from './limit-fame-support'
 import {bindKingdomDeclaration,hiddenKingdomSlot} from '../kingdoms'
@@ -15,11 +16,13 @@ const phaseNames:Record<string,string>={judgmentPhase:'判定',drawPhase:'摸牌
 const mark=(g:Game,seat:number,name:string,to?:number)=>emit(g,{type:'skill',from:seat,to,label:name})
 const awaken=(g:Game,seat:number,name:string,...gained:string[])=>{
   const p=g.players[seat];p.flags[name]=true
-  p.flags.gainedSkills=[...new Set([...(p.flags.gainedSkills||[]),...gained])]
   mark(g,seat,name)
+  if((name==='凿险'||name==='魂姿')&&!reduceMaxHp(g,seat))return false
+  p.flags.gainedSkills=[...new Set([...(p.flags.gainedSkills||[]),...gained])]
+  return true
 }
 const delayedName=(g:Game,seat:number,id:number)=>g.players[seat].flags.delayedAs?.[id]??g.cards[id].name
-function movable(g:Game,owner:number,id:number) {
+export function movable(g:Game,owner:number,id:number) {
   const isJudge=g.players[owner].judge.includes(id)
   const name=delayedName(g,owner,id)
   return targetsOf(g,owner).filter(i=>isJudge?
@@ -27,16 +30,16 @@ function movable(g:Game,owner:number,id:number) {
     !disabled(g,i,cardMeta[g.cards[id].name].type)&&!g.players[i].equip.some(v=>cardMeta[g.cards[v].name].type===cardMeta[g.cards[id].name].type))
 }
 const avatarsForbidden=['忠傲','志继','凿险','若愚','魂姿','制霸','护驾','激将','救援','血裔','颂威','暴虐','立军','乱武','涅槃','焚城','化身','新生']
-function avatars(g:Game,seat:number,n:number){
+export function avatars(g:Game,seat:number,n:number,exclude:string[]=[]){
   const p=g.players[seat],existing:string[]=p.flags.avatars??=[]
   p.flags.avatars=existing
-  const drawn=shuffled(g,heroesForRuleset(g.ruleset,g.edition).filter(h=>!g.players.some(p=>p.hero===h.name||p.flags.avatars?.includes(h.name))&&h.skills.some(s=>!avatarsForbidden.includes(s.name)&&!/(?:觉醒技|限定技|主公技)/.test(s.description))))
+  const drawn=shuffled(g,heroesForRuleset(g.ruleset,g.edition,g.poolRevision??1).filter(h=>!exclude.includes(h.name)&&!g.players.some(p=>p.hero===h.name||p.flags.avatars?.includes(h.name))&&h.skills.some(s=>!avatarsForbidden.includes(s.name)&&!/(?:觉醒技|限定技|主公技)/.test(s.description))))
   const names=drawn.slice(0,n).map(h=>h.name)
   existing.push(...names);rememberLook(g,seat,names,'取得化身')
 }
 export function mountainOptions(g:Game,seat:number):Option[]{
   const p=g.players[seat],others=targetsOf(g,seat),opts:Option[]=[]
-  if(skill(g,seat,'挑衅')&&!g.turn.taunt&&others.some(i=>inAttackRange(g,i,seat)))opts.push(opt('skill:挑衅','挑衅',{k:'mountTaunt',seat}))
+  if(skill(g,seat,'挑衅')&&!g.turn.taunt&&others.some(i=>skillSourceId(g,seat,'挑衅')==='mobile:identity:291'||inAttackRange(g,i,seat)))opts.push(opt('skill:挑衅','挑衅',{k:'mountTaunt',seat}))
   if(skill(g,seat,'直谏')&&p.hand.some(id=>cardMeta[g.cards[id].name].type.match(/武器|防具|马|宝物/)&&movable(g,seat,id).length))opts.push(opt('skill:直谏','直谏',{k:'mountInstall',seat}))
   if(p.faction==='吴'&&p.hand.length&&!g.turn.zhiba&&others.some(i=>skill(g,i,'制霸')&&!skill(g,i,'谦节')&&g.players[i].hand.length))opts.push(opt('skill:制霸','制霸 · 与主公拼点',{k:'mountContest',seat}))
   return opts
@@ -56,25 +59,29 @@ export function mountainPhase(g:Game,t:Task):boolean {
 export function mountainPrepare(g:Game,seat:number){
   const p=g.players[seat]
   if(skill(g,seat,'化身'))push(g,{k:'mountAvatar',seat})
-  if(skill(g,seat,'凿险')&&skillSourceId(g,seat,'凿险')!=='mobile:identity:643'&&!p.flags.凿险&&(p.flags.huishiReady==='凿险'||p.flags.fields?.length>=3)){awaken(g,seat,'凿险','急袭');p.hp=Math.min(p.hp,--p.maxHp)}
-  if(skill(g,seat,'魂姿')&&!p.flags.魂姿&&(p.flags.huishiReady==='魂姿'||p.hp===1)){awaken(g,seat,'魂姿','英姿','英魂');p.hp=Math.min(p.hp,--p.maxHp)}
+  if(skill(g,seat,'凿险')&&skillSourceId(g,seat,'凿险')!=='mobile:identity:643'&&!p.flags.凿险&&(p.flags.huishiReady==='凿险'||p.flags.fields?.length>=3)){
+    if(!awaken(g,seat,'凿险','急袭'))return
+  }
+  if(skill(g,seat,'魂姿')&&!p.flags.魂姿&&(p.flags.huishiReady==='魂姿'||p.hp===1||skillSourceId(g,seat,'魂姿')==='mobile:identity:295'&&p.hp<=2)){
+    if(!awaken(g,seat,'魂姿','英姿','英魂'))return
+    if(skillSourceId(g,seat,'魂姿')==='mobile:identity:295'){p.flags.westHeroism=true;(p.flags.frSources??={}).英姿='mobile:identity:295'}
+  }
   if(skill(g,seat,'若愚')&&!p.flags.若愚&&(p.flags.huishiReady==='若愚'||order(g,seat).every(i=>g.players[i].hp>=p.hp))){awaken(g,seat,'若愚','激将');p.maxHp++;push(g,{k:'heal',from:seat,to:seat,n:1})}
-  if(skill(g,seat,'志继')&&!p.flags.志继&&(p.flags.huishiReady==='志继'||!p.hand.length)){awaken(g,seat,'志继','观星');push(g,{k:'mountLegacy',seat})}
+  if(skill(g,seat,'志继')&&!p.flags.志继&&(p.flags.huishiReady==='志继'||!p.hand.length)){if(skillSourceId(g,seat,'志继')==='mobile:identity:291'){p.flags.westStarGaze=true;(p.flags.frSources??={}).观星='mobile:identity:291'}awaken(g,seat,'志继','观星');push(g,{k:'mountLegacy',seat})}
 }
 export function mountainInjured(g:Game,t:Task) {
   if(!g.players[t.to]?.alive)return
   if(skill(g,t.to,'新生'))push(g,...Array.from({length:t.n},()=>({k:'mountRebirth',seat:t.to})))
-  if(t.name==='杀')for(const seat of order(g,g.active).reverse())if(skill(g,seat,'悲歌')&&cardsOf(g,seat).length)push(g,{k:'mountElegy',seat,from:t.from,to:t.to})
+  if(t.name==='杀')for(const seat of order(g,g.active).reverse())if(skill(g,seat,'悲歌')&&cardsOf(g,seat).length)push(g,{k:'mountElegy',seat,from:t.from,to:t.to,n:t.n})
 }
 export function mountainDeath(g:Game,to:number,from:number|null) {
   if(!g.players[to].kingdom&&from!=null&&skill(g,to,'断肠')){
     const p=g.players[from]
     mark(g,to,'断肠',from);p.flags.silenced=true;p.flags.gainedSkills=[];delete p.flags.avatarSkill
-    const original=heroesForRuleset(g.ruleset,g.edition).find(h=>h.name===p.hero)
+    const original=heroesForRuleset(g.ruleset,g.edition,g.poolRevision??1).find(h=>h.name===p.hero)
     if(original){p.faction=original.faction;p.gender=original.gender}
     delete p.flags.avatars
   }
-  for(const id of [...(g.players[to].flags.fields??[]),...(g.players[to].flags.ren==null?[]:[g.players[to].flags.ren])])discard(g,id)
 }
 export function mountainEnd(g:Game,seat:number){
   if(skill(g,seat,'化身'))push(g,{k:'mountAvatar',seat})
@@ -108,7 +115,7 @@ export function handleMountain(g:Game,t:Task):boolean{
       const caster=owner.flags.indulgenceBy?.[card]
       remove(g,card)
       if(judge){dest.judge.push(card);(dest.flags.delayedAs??={})[card]=name;if(caster!==undefined)(dest.flags.indulgenceBy??={})[card]=caster;delete owner.flags.delayedAs?.[card]}
-      else dest.equip.push(card)
+      else addToEquip(g,to,card)
       break
     }
     case 'mountFarm':offer(g,seat,'屯田',[{k:'judge',seat,then:{k:'mountField',seat}}]);break
@@ -117,8 +124,11 @@ export function handleMountain(g:Game,t:Task):boolean{
       else if(effectiveSuit(g,seat,card)!=='红桃'&&g.table.includes(card)){remove(g,card);(p.flags.fields??=[]).push(card);log(g,p.name+' 将 '+label(g,card)+' 置为田。')}break
     case 'mountLegacy':
       ask(g,seat,'志继 · 选择觉醒效果',[opt('draw','摸两张牌',{k:'draw',seat,n:2},{k:'mountReduce',seat}),...(p.hp<p.maxHp?[opt('heal','回复1点体力',{k:'heal',from:seat,to:seat,n:1},{k:'mountReduce',seat})]:[])],{skill:'志继'});break
-    case 'mountReduce':p.hp=Math.min(p.hp,--p.maxHp);break
-    case 'mountTaunt':chooseSeat(g,seat,'挑衅','选择攻击范围包含你的角色',targetsOf(g,seat).filter(i=>inAttackRange(g,i,seat)),{...t,k:'mountTaunted'});break
+    case 'mountReduce':reduceMaxHp(g,seat);break
+    case 'mountTaunt':{
+      const any=skillSourceId(g,seat,'挑衅')==='mobile:identity:291'
+      chooseSeat(g,seat,'挑衅',any?'选择一名其他角色':'选择攻击范围包含你的角色',targetsOf(g,seat).filter(i=>any||inAttackRange(g,i,seat)),{...t,k:'mountTaunted'});break
+    }
     case 'mountTaunted':{
       mark(g,seat,'挑衅',to);g.turn.taunt=true
       const failure=[{k:'cardChooseFrom',from:seat,to,name:'挑衅',allowJudge:false}]
@@ -138,14 +148,15 @@ export function handleMountain(g:Game,t:Task):boolean{
     case 'mountExtra':discard(g,card);g.turn.extraTo=to;break
     case 'mountInstall':chooseCard(g,seat,'直谏','选择装备手牌',p.hand.filter(id=>/武器|防具|马|宝物/.test(cardMeta[g.cards[id].name].type)&&movable(g,seat,id).length),{...t,k:'mountInstallTo'});break
     case 'mountInstallTo':chooseSeat(g,seat,'直谏','选择有相应空栏的角色',movable(g,seat,card),{...t,k:'mountGiveEquip'});break
-    case 'mountGiveEquip':remove(g,card);g.players[to].equip.push(card);mark(g,seat,'直谏',to);draw(g,seat,1);break
+    case 'mountGiveEquip':remove(g,card);addToEquip(g,to,card);mark(g,seat,'直谏',to);draw(g,seat,1);break
     case 'mountPolitics':{
-      const ids=(t.cards as number[]).filter(id=>g.discard.includes(id))
+      // 同一张实体牌可在一次弃牌阶段被拾回后再次弃置。弃牌次数和可拿回的实体牌数不同。
+      const ids=[...new Set<number>(t.cards)].filter(id=>g.discard.includes(id))
       chooseCard(g,seat,'固政','选择退还给弃牌者的手牌',ids,{...t,k:'mountPoliticsTake',cards:[...new Set<number>(g.turn.allPhaseDiscards??ids)]});break
     }
     case 'mountPoliticsTake':{
       giveCard(g,card,to);mark(g,seat,'固政',to)
-      const rest=(t.cards as number[]).filter(id=>g.discard.includes(id))
+      const rest=[...new Set<number>(t.cards)].filter(id=>g.discard.includes(id))
       if(rest.length)ask(g,seat,'固政 · 是否取得其余弃牌？',[opt('take','获得剩余牌',{k:'moveHand',to:seat,cards:rest}),opt('pass','留在弃牌堆')],{skill:'固政'});break
     }
     case 'mountPassion':offer(g,seat,'激昂',[{k:'draw',seat,n:1}]);break
@@ -159,11 +170,11 @@ export function handleMountain(g:Game,t:Task):boolean{
     }
     case 'mountWin':if(!t.won)offer(g,seat,'制霸',[{k:'moveHand',to:seat,cards:[t.first,t.second].filter(id=>g.discard.includes(id))}]);break
     case 'mountElegy':chooseCard(g,seat,'悲歌','弃一张牌令受伤角色判定',cardsOf(g,seat),{...t,k:'mountElegyJudge'});break
-    case 'mountElegyJudge':discard(g,card);mark(g,seat,'悲歌',to);push(g,{k:'judge',seat:to,then:{k:'mountElegyResult',seat,to,from:t.from}});break
+    case 'mountElegyJudge':discard(g,card);mark(g,seat,'悲歌',to);push(g,{k:'judge',seat:to,then:{k:'mountElegyResult',seat,to,from:t.from,n:t.n,upgraded:skillSourceId(g,seat,'悲歌')==='mobile:identity:292'}});break
     case 'mountElegyResult':{
       const suit=effectiveSuit(g,to,card)
-      if(suit==='红桃')push(g,{k:'heal',from:seat,to,n:1})
-      else if(suit==='方块')draw(g,to,2)
+      if(suit==='红桃')push(g,{k:'heal',from:seat,to,n:t.upgraded?t.n??1:1})
+      else if(suit==='方块')draw(g,to,t.upgraded?3:2)
       else if(t.from!=null&&g.players[t.from].alive){
         if(suit==='梅花')push(g,{k:'packDiscard',seat:t.from,n:2,name:'悲歌'})
         else{const src=g.players[t.from];setFameFace(g,t.from,!src.flags.flipped);emit(g,{type:'status',to:t.from,label:src.flags.flipped?'翻至背面':'翻至正面'})}
@@ -171,19 +182,22 @@ export function handleMountain(g:Game,t:Task):boolean{
     }
     case 'mountAvatar':{
       const opts=(p.flags.avatars??[] as string[]).flatMap((hero:string)=>{
-        const h=heroesForRuleset(g.ruleset,g.edition).find(h=>h.name===hero)
+        const h=heroesForRuleset(g.ruleset,g.edition,g.poolRevision??1).find(h=>h.name===hero)
         return (h?.skills??[]).filter(s=>!avatarsForbidden.includes(s.name)&&!/(?:觉醒技|限定技|主公技)/.test(s.description)).map(s=>opt('avatar:'+hero+':'+s.name,hero+' · '+s.name,{k:'mountBecome',seat,hero,name:s.name}))
       })
       if(opts.length)ask(g,seat,'化身 · 选择武将及其一项技能',p.flags.avatarSkill?[...opts,opt('pass','保留化身')]:opts,{skill:'化身'});break
     }
     case 'mountBecome':{
-      const h=heroesForRuleset(g.ruleset,g.edition).find(h=>h.name===t.hero)!
+      const h=heroesForRuleset(g.ruleset,g.edition,g.poolRevision??1).find(h=>h.name===t.hero)!
       p.flags.avatarSkill=t.name;p.flags.avatarHero=h.name;p.flags.avatarHeroId=h.heroId;p.faction=h.faction;p.gender=h.gender
       reveal(g,'show','化身',[],{seat,hero:h.name,note:'获得技能「'+t.name+'」'})
       emit(g,{type:'skill',from:seat,label:'化身 · '+h.name+' · '+t.name});break
     }
-    case 'mountFirstAvatar':avatars(g,seat,2);push(g,{k:'mountAvatar',seat});break
-    case 'mountRebirth':offer(g,seat,'新生',[{k:'mountGainAvatar',seat}]);break
+    case 'mountFirstAvatar':avatars(g,seat,skillSourceId(g,seat,'化身')==='mobile:identity:294'?3:2);push(g,{k:'mountAvatar',seat});break
+    case 'mountRebirth':
+      if(skillSourceId(g,seat,'新生')==='mobile:identity:294'){mark(g,seat,'新生');avatars(g,seat,1)}
+      else offer(g,seat,'新生',[{k:'mountGainAvatar',seat}])
+      break
     case 'mountGainAvatar':avatars(g,seat,1);break
     default:return false
   }

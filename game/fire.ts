@@ -1,21 +1,23 @@
+import { frontierBonus } from "./expansions/frontier"
+import { kingdomAlly } from './kingdoms-cards'
 import {contestRank} from './expansions/mobile-debate'
 import {reveal} from './reveals'
 import {recoverEquipment} from './expansions/thunder-gods';
 import {cardMeta} from './catalog'
 import {phaseDrawCount} from './expansions/mountain-gods'
 import {inAttackRange} from './cards'
-import {moveToHand,ask,discard,draw,emit,label,log,opt,order,push,red,remove,skill} from './shared'
+import {moveToHand,effectiveSuit,ask,discard,draw,emit,label,log,opt,order, nextSeat,push,red,remove,skill} from './shared'
 import type {Game,Option,Task} from './types'
 
 export function inRange(g:Game,from:number,ignored:number[]=[]){
-  return order(g,from+1).filter(to=>to!==from&&inAttackRange(g,from,to,ignored))
+  return order(g,nextSeat(g,from)).filter(to=>to!==from&&inAttackRange(g,from,to,ignored))
 }
 function strikeTargets(g:Game,seat:number,cost:number[]=[]){
   return inRange(g,seat,cost).filter(i=>!g.turn.struckSeats?.includes(i))
 }
 function opponents(g:Game,seat:number,name:string){
   const actor=g.players[seat]
-  return order(g,seat+1).filter(i=>i!==seat&&!skill(g,i,'谦节')&&g.players[i].hand.length&&(name!=='驱虎'||g.players[i].hp>actor.hp))
+  return order(g,nextSeat(g,seat)).filter(i=>i!==seat&&!skill(g,i,'谦节')&&g.players[i].hand.length&&(name!=='驱虎'||g.players[i].hp>actor.hp))
 }
 function paired(g:Game,seat:number,id:number){
   return g.players[seat].hand.some(other=>other!==id&&g.cards[other].suit===g.cards[id].suit)
@@ -38,10 +40,18 @@ function announce(g:Game,seat:number,name:string,to?:number){
 }
 import { identityLimitBonus } from './expansions/identity-mobile'
 import { assaultExempt } from './expansions/limit-fame-warriors'
+import { owns } from './expansions/frontier/helpers'
 export function fireHandLimit(g:Game,seat:number){
+  // 武翊保持四张手牌。弃至更低的通用上限会触发立即补牌，形成无穷弃摸。
+  if(g.players[seat].flags.farWuyi?.length>=4&&owns(g,seat,672,'武翊'))return 4
+  if(g.mode==='kingdoms'&&g.edition==='mobile'&&g.players[seat].flags.kg24Hengjiang!=null)return 0
+  if(g.mode==='kingdoms'&&g.edition==='mobile'&&order(g,seat).some(i=>kingdomAlly(g,i,seat)&&skill(g,i,'约俭')))return g.players[seat].maxHp
+  if(g.edition==='mobile'&&g.players[seat].flags.northAnguo!=null)return g.players[seat].maxHp
   if (g.active===seat && g.turn.fameJigong != null) return g.turn.fameJigong as number
-  const yingzi=g.players[seat].hero==='界周瑜'&&skill(g,seat,'英姿')?g.players[seat].maxHp-g.players[seat].hp:0
-  const bonus=yingzi+identityLimitBonus(g,seat)+(skill(g,seat,'绝境')?2:0)+campLimit(g,seat)+(skill(g,seat,'血裔')?g.players.filter((p,i)=>i!==seat&&p.alive&&p.faction==='群').length*2:0)
+  const scars=g.players[seat].flags.westPiles?.['创']
+  if(scars?.length&&skill(g,seat,'不屈',true))return scars.length
+  const yingzi=!g.players[seat].kingdom&&g.players[seat].hero==='界周瑜'&&skill(g,seat,'英姿')?g.players[seat].maxHp-g.players[seat].hp:0
+  const bonus=frontierBonus(g,'limit',seat)+yingzi+identityLimitBonus(g,seat)+(skill(g,seat,'绝境')?2:0)+campLimit(g,seat)+(skill(g,seat,'血裔')?g.players.filter((p,i)=>i!==seat&&p.alive&&p.faction==='群').length*2:0)
   const exempt=g.turn.assaultKeepSlash||g.turn.luoshenCards?g.players[seat].hand.filter(id=>assaultExempt(g,seat,id)).length:0
   return exempt+Math.max(0,(g.turn.yongsiLimit&&g.active===seat?g.players[seat].maxHp-g.players[seat].hp:g.players[seat].hp)+bonus+(g.active===seat?(g.turn.extraHand??0):0)+(g.players[seat].flags.campOwner!=null?1:0)-order(g,seat).filter(i=>i!==seat&&skill(g,i,'止啼')&&g.players[seat].hp<g.players[seat].maxHp&&inAttackRange(g,i,seat)).length)
 }
@@ -53,7 +63,7 @@ export function handleFire(g:Game,t:Task):boolean{
       if(name==='强袭'){
         const costs=[...p.hand,...p.equip].filter(id=>cardMeta[g.cards[id].name].type==='武器'&&strikeTargets(g,seat,[id]).length)
         ask(g,seat,'强袭 · 选择代价，再指定攻击范围内的目标',[
-          opt('lose','失去1点体力',{k:'fireStrikeTarget',seat}),
+          opt('lose',g.mode==='kingdoms'&&g.edition==='mobile'?'对自己造成1点伤害':'失去1点体力',{k:'fireStrikeTarget',seat}),
           ...costs.map(id=>opt('card:'+id,'弃置 '+label(g,id),{k:'fireStrikeTarget',seat,cost:id})),cancel()],{skill:name})
       }else if(name==='乱击'){
         ask(g,seat,'乱击 · 选择第一张手牌，两张牌须同花色',[
@@ -74,7 +84,8 @@ export function handleFire(g:Game,t:Task):boolean{
       else g.turn['强袭']=true
       announce(g,seat,'强袭',to)
       push(g,{k:'damage',from:seat,to,n:1,name:'强袭'})
-      if(t.cost===undefined)push(g,{k:'loseHp',to:seat,n:1})
+      if(t.cost===undefined)push(g,g.mode==='kingdoms'&&g.edition==='mobile'
+        ?{k:'damage',from:seat,to:seat,n:1,name:'强袭'}:{k:'loseHp',to:seat,n:1})
       else {log(g,p.name+' 弃置 '+label(g,t.cost)+'。');discard(g,t.cost)}
       break
     case 'fireArrows':{
@@ -101,7 +112,13 @@ export function handleFire(g:Game,t:Task):boolean{
     }
     case 'fireContestReveal':{
       const a:number=t.first,b:number=t.second,left=contestRank(g,seat,a),right=contestRank(g,to,b),won=left>right
-      reveal(g,'show',name+' · 拼点',[a,b],{seat,captions:[p.name+(left!==g.cards[a].rank?' · 天辩 K':''),g.players[to].name+(right!==g.cards[b].rank?' · 天辩 K':'')],note:left===right?'同点，发起者未赢':(won?p.name:g.players[to].name)+' 获胜'})
+      const caption=(i:number,card:number,value:number)=>{
+        const who=g.players[i].name
+        if(value===g.cards[card].rank)return who
+        const why=g.turn.kg24Eagle?.[card]?'鹰扬':skill(g,i,'天辩')&&effectiveSuit(g,i,card)==='红桃'?'天辩':name
+        return who+' · '+why+' '+(['A','2','3','4','5','6','7','8','9','10','J','Q','K'][value-1]??value)
+      }
+      reveal(g,'show',name+' · 拼点',[a,b],{seat,captions:[caption(seat,a,left),caption(to,b,right)],note:left===right?'同点，发起者未赢':(won?p.name:g.players[to].name)+' 获胜'})
       log(g,p.name+' 展示 '+label(g,a)+'，'+g.players[to].name+' 展示 '+label(g,b)+'。'+p.name+(won?'拼点获胜。':'拼点未赢。'))
       emit(g,{type:'status',from:seat,to,label:name+(won?' · 拼点获胜':' · 拼点未赢')})
       if(left!==right)recoverEquipment(g,won?seat:to,won?to:seat);

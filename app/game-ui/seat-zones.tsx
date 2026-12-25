@@ -14,9 +14,11 @@ const signs: Record<string, string> = {
   梅花: '♣',
   方块: '♦',
 }
-const rankNames: Record<number, string> = { 1: 'A', 11: 'J', 12: 'Q', 13: 'K' }
+const rankNames: Record<number, string> = { 0: '—', 1: 'A', 11: 'J', 12: 'Q', 13: 'K' }
 const shortNames: Record<string, string> = {
   诸葛连弩: '连弩',
+  '大攻车·守御': '守御',
+  '大攻车·进击': '进击',
   青龙偃月刀: '偃月',
   雌雄双股剑: '双股',
   青釭剑: '青釭',
@@ -215,7 +217,7 @@ export function ZoneSheet({
                 <div className="zone-card-heading">
                   <small className={suitRed ? 'red' : ''}>
                     {signs[card.suit]} {card.suit}{' '}
-                    {rankNames[card.rank] || card.rank}
+                    {card.rank ? rankNames[card.rank] || card.rank : ''}
                   </small>
                   <h3>
                     {cardId === undefined

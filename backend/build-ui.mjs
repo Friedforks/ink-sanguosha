@@ -1,6 +1,7 @@
 import {writeFileSync} from 'node:fs'
 import './public-placeholders.mjs'
 import {uiVersion} from './ui-version.mjs'
+import {portraitFiles} from '../lib/portrait-files.mjs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
@@ -16,6 +17,7 @@ await build({
   css:{postcss:root},
   define:{
     __INK_CANDIDATE_FAME2015__: JSON.stringify(process.env.INK_CANDIDATE_FAME2015 === '1'),
+    __INK_PORTRAIT_FILES__: JSON.stringify(portraitFiles(path.join(root,'public/assets/heroes'))),
   },
   plugins:[react()],
   build:{outDir:path.join(data, 'ui'), emptyOutDir:false},

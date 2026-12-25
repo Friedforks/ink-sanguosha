@@ -2,18 +2,17 @@
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { downloadReplay, parseReplay, replayByteLimit, type ReplayFile, type ReplayFrame, type ReplayMeta } from '../../lib/replay'
-import { cardMeta, heroes,team3v3Heroes } from '../../game/catalog'
-import { kingdomHeroes } from '../../game/kingdoms-catalog'
+import { cardMeta } from '../../game/catalog'
+import { portraitNames } from './public-portrait'
 import { InkSheet } from './ink-sheet'
-import { Icon, Portrait } from './visuals'
+import { Icon, PortraitBadge } from './visuals'
 import './replay.css'
 
 type RoomRef={code:string;match:number;started:boolean}
 type Card=NonNullable<ReplayFrame['last']>
 const suits:Record<string,string>={红桃:'♥',黑桃:'♠',梅花:'♣',方块:'♦'}
-function face(c:Card){return (suits[c.suit]??c.suit)+({1:'A',11:'J',12:'Q',13:'K'}[c.rank]??c.rank)+' '+c.name}
+function face(c:Card){return (suits[c.suit]??c.suit)+({0:'—',1:'A',11:'J',12:'Q',13:'K'}[c.rank]??c.rank)+' '+c.name}
 const lineNames={log:'牌局',event:'结算',reveal:'亮牌',chat:'桌聊',emote:'表情',decision:'选择',look:'查看',hand:'手牌'}
-const keySkills=new Map([...heroes,...team3v3Heroes('all','mobile'),...kingdomHeroes].map(h=>[h.name,h]))
 async function online(room:RoomRef,match:number,signal:AbortSignal,progress:(n:number)=>void) {
   let after:number|null=-1,until:number|undefined,meta:ReplayMeta|undefined
   const frames:ReplayFrame[]=[]
@@ -69,11 +68,11 @@ function Viewer({file}:{file:ReplayFile}) {
       <div className="rp-count">牌堆 <b>{f.deckCount}</b>　弃牌 <b>{f.discardCount}</b></div></div>
       {f.resolution.map((r,i)=><p className="rp-resolve" key={i}>{r}</p>)}
       {!!shown.length&&<div className="rp-reveals">{shown.map((s,i)=><div key={i}><strong>{s.title}</strong> <Cards items={s.cards}/><small>{[s.note,...s.captions??[]].filter(Boolean).join(' · ')}</small></div>)}</div>}
-      <div className="rp-seats">{f.players.map(s=>{
-        const name=s.kingdom?[s.kingdom.head,s.kingdom.deputy].filter(Boolean).join(' · '):s.hero
-        const art=keySkills.get(s.kingdom?.head||s.kingdom?.deputy||s.hero)
+      <div className="rp-seats">{(f.tableOrder?.map(i=>f.players[i])??f.players).map(s=>{
+        const names=portraitNames(s,file.meta.complete && (file.meta.scope==='full' || !!f.winner))
+        const name=names.join(' · ')
         return <button key={s.seat} aria-pressed={s.seat===p.seat} onClick={()=>inspect(s.seat)} data-alive={s.alive} data-affected={affected.has(s.seat)}>
-          {art&&<Portrait index={art.portrait}/>}<span><small>{s.seat+1} 席 · {s.name}{s.seat===f.pending?' · 应答':s.seat===f.active?' · 行动':affected.has(s.seat)?' · 目标':''}</small><b>{name||'未明武将'}</b>
+          <PortraitBadge names={names}/><span><small>{s.seat+1} 席 · {s.name}{s.seat===f.pending?' · 应答':s.seat===f.active?' · 行动':affected.has(s.seat)?' · 目标':''}</small><b>{name||'未明武将'}</b>
           <small>{s.role||'未公开'}　{s.alive?s.hp+'/'+s.maxHp+' 体力':'阵亡'}　手牌 {s.handCount}</small></span></button>
       })}</div></section>
     {inspectedCard&&<aside className="rp-carddetail" role="status"><div><b>{face(inspectedCard)}</b><p>{file.meta.cardText?.[inspectedCard.name]??cardMeta[inspectedCard.name]?.description??'无额外牌文'}</p></div><button onClick={()=>seeCard(null)} aria-label="收起牌文">收起</button></aside>}
@@ -83,7 +82,11 @@ function Viewer({file}:{file:ReplayFile}) {
       {(p.statuses??[]).map((s,i)=><p key={i}><b>{s.label} {s.value}</b>　{s.detail}</p>)}
       {!!p.skills.length&&<details><summary>武将技能（{p.skills.length}）</summary>{p.skills.map((s,i)=><p key={i}>{s}</p>)}</details>}
       {f.choice&&<details><summary>当时的决策</summary><p>{f.choice.prompt}</p><p>{f.choice.options.join(' ／ ')}</p>{f.choice.details?.map(s=><p key={s}>{s}</p>)}</details>}
-      {f.zones&&<details><summary>牌堆顺序与处理区</summary>{([['牌堆（顶 → 底）',f.zones.deck],['弃牌',f.zones.discard],['处理中',f.zones.table]] as const).map(([name,items])=><p key={name}><b>{name}</b> <Cards items={items}/></p>)}</details>}
+      {f.zones&&<details><summary>牌堆顺序与处理区{f.zones.mercy?.length?' · 仁区':''}{f.zones.removed?.length?' · 移出游戏':''}</summary>
+        {!!f.zones.removed?.length&&<p><b>移出游戏</b> <Cards items={f.zones.removed}/></p>}
+        {!!f.zones.mercy?.length&&<p><b>仁区</b> <Cards items={f.zones.mercy}/></p>}
+        {([['牌堆（顶 → 底）',f.zones.deck],['弃牌',f.zones.discard],['处理中',f.zones.table]] as const).map(([name,items])=><p key={name}><b>{name}</b> <Cards items={items}/></p>)}
+      </details>}
       {f.score&&<details><summary>终局统计</summary>{f.score.map((s,i)=><p key={i}>{s}</p>)}</details>}
     </section><section className="rp-panel rp-journal"><h3>牌局记录</h3><label><input type="checkbox" checked={allLog} onChange={e=>showAll(e.target.checked)}/> 包含此前步骤</label>
       <ol key={String(allLog)+'-'+index}>{history.map((l,i)=><li key={i}><small>{lineNames[l.kind]}{l.seat!==undefined?' · '+(l.seat+1)+' 席':''}</small> {l.text}</li>)}</ol>

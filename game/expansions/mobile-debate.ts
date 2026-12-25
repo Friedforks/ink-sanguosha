@@ -1,10 +1,13 @@
+import { frontier } from './frontier'
 import { inAttackRange } from '../cards'
 import { currentPlay, redirectTarget, targetResult } from '../resolution'
 import { ask, effectiveSuit, emit, label, opt, order, push, remove, skill, takeTop } from '../shared'
 import type { Game, Task } from '../types'
 
 export function contestRank(g:Game,seat:number,id:number){
-  return skill(g,seat,'天辩')&&effectiveSuit(g,seat,id)==='红桃'?13:g.cards[id].rank
+  let rank=skill(g,seat,'天辩')&&effectiveSuit(g,seat,id)==='红桃'?13:g.cards[id].rank
+  for(const rule of frontier(g,'contestBonus'))rank+=rule.contestBonus?.(g,seat,id)??0
+  return Math.max(1,Math.min(13,rank))
 }
 export function debateSlash(g:Game,t:Task):boolean{
   if(g.edition!=='mobile'||g.mode==='kingdoms'||t.debateChecked)return false

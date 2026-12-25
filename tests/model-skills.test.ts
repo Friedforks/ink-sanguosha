@@ -95,3 +95,80 @@ test('国战技能按真实私看席位与主副将位置归属，旁观者只�
   g.players[1].flags.kgDisabledSlots=['head']
   assert.equal(modelTable(g,0,false,archive).players[1].skills.find(s=>s.name==='奸雄')?.status,'已失效')
 })
+
+import { board } from './mobile-identity-fixture'
+import { kingdomArena, choose } from './frontier-kingdom-fixture'
+import { skill } from '../game/shared'
+import { run } from '../game/card-test-support'
+import { kingdomSkillAt } from '../game/kingdoms'
+
+test('模型状态识别移动印次的有效同名技能，保持旧规则分派关闭，技能被封锁后显示失效',()=>{
+  for(const [id,names] of [[152,['仁德']],[276,['再起']],[136,['贞烈','秘计']]] as const){
+    const g=board(id)
+    for(const name of names){
+      assert.equal(skill(g,1,name),false)
+      assert.equal(skill(g,1,name,true),true)
+      for(const viewer of [1,2,null]){
+        const ability=modelSkillRoster(g,view(g,viewer).players,viewer)[1].find(s=>s.name===name)
+        assert.ok(ability)
+        assert.equal(ability.status,undefined)
+      }
+      g.players[1].flags.stolenSilence=[name]
+      for(const viewer of [1,2,null])assert.equal(modelSkillRoster(g,view(g,viewer).players,viewer)[1].find(s=>s.name===name)?.status,'已失效')
+      delete g.players[1].flags.stolenSilence
+    }
+  }
+})
+
+test('国战模型尚义私看暗将与势力只给查看人，移除或换将后不沿用旧技能',()=>{
+  const g=kingdomArena(325)
+  give(g,0,'杀')
+  const p=g.players[2],k=p.kingdom!
+  k.head='刘备';k.deputy='关羽'
+  k.headShown=k.deputyShown=false
+  p.role=p.hero=p.faction=''
+  p.flags.kgDisabledSlots=[]
+  run(g,{k:'play',seat:0})
+  choose(g,'skill:尚义','target:2','ok','hidden','ok')
+  const archive=journal(g).rows.splice(0)
+  const read=(viewer:number|null)=>modelSkillRoster(g,view(g,viewer).players,viewer,[...archive,...journal(g).rows])[2]
+  const mine=read(0)
+  assert.ok(mine.some(s=>s.name==='武圣'&&s.source==='副将'&&s.status==='私看·需明置'))
+  assert.ok(mine.some(s=>s.name==='仁德'&&s.source==='主将'))
+  assert.deepEqual(read(1),[])
+  assert.deepEqual(read(null),[])
+  assert.equal(modelTable(g,0,true,archive).kingdomPerspective?.players[2].scoutedFaction,'蜀')
+  assert.equal(modelTable(g,1,true,archive).kingdomPerspective?.players[2].scoutedFaction,undefined)
+  showKingdom(g,2,['head','deputy'],true)
+  assert.ok(read(null).some(s=>s.name==='武圣'))
+  journal(g).rows.push([-1,'event',{type:'status',to:2,label:'变更副将'}])
+  k.deputy='张飞';k.deputyShown=false
+  for(const viewer of [0,1,null])assert.ok(!read(viewer).some(s=>s.source==='副将'))
+  showKingdom(g,2,['deputy'],true)
+  k.deputyShown=false
+  for(const viewer of [0,1,null]){
+    assert.ok(!read(viewer).some(s=>s.name==='武圣'))
+    assert.ok(read(viewer).some(s=>s.name==='咆哮'&&s.status==='需明置'))
+  }
+  p.flags.kgRemovedSlots=['deputy']
+  journal(g).rows.push([-1,'event',{type:'status',to:2,label:'移除副将'}])
+  for(const viewer of [0,1,2,null])assert.ok(!read(viewer).some(s=>s.source==='副将'))
+})
+
+test('姜维天覆只在主将位置投射，暗将私看和明置同样遵守部位限制',()=>{
+  for(const deputy of [false,true]){
+    const g=kingdomArena(52,false,deputy)
+    for(const viewer of [0,1,null]){
+      const skills=modelSkillRoster(g,view(g,viewer).players,viewer)[0]
+      assert.equal(skills.some(s=>s.name==='天覆'),!deputy)
+      assert.ok(skills.some(s=>s.name==='挑衅'))
+    }
+    const k=g.players[0].kingdom!
+    k.headShown=k.deputyShown=false
+    const seen:MemoryRow[]=[[1,'look',['姜维'],'尚义 · 甲',{seat:0,slot:deputy?'deputy':'head'}]]
+    assert.equal(modelSkillRoster(g,view(g,1).players,1,seen)[0].some(s=>s.name==='天覆'),!deputy)
+    assert.deepEqual(modelSkillRoster(g,view(g,null).players,null,seen)[0],[])
+  }
+  assert.equal(kingdomSkillAt({description:'副将技。'},'head'),false)
+  assert.equal(kingdomSkillAt({description:'副将技。'},'deputy'),true)
+})

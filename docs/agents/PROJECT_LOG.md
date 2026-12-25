@@ -169,3 +169,5 @@
 - Verification: npm test 998/998、类型检查、go test ./...、npm run build:go-ui 和 npm run build 均通过。
 - Decisions/removed: 69 张新增原画保留在本机，公开构建补齐姓名牌。不含本机服务数据。
 - Follow-ups: 配套 AI 仓库记录了国战旧检查点词表差异。本次未部署。
+
+- agent/game-update-20261224 · 公开版同步 358 个新增玩法印次与技能、V16 首轮增量和 6 个演武模型。缺图沿用姓名牌及势力印。未纳入新增原画、声音和服务端训练资料。类型检查、1709 项测试、Go 单测、6 项联机测试、Go UI 与 vinext 构建通过。

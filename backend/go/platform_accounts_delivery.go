@@ -37,6 +37,24 @@ func commonPassword(s string) bool {
 	at := sort.Search(n, func(i int) bool { return bytes.Compare(accountCommon[i*32:(i+1)*32], h[:]) >= 0 })
 	return at < n && bytes.Equal(accountCommon[at*32:(at+1)*32], h[:])
 }
+// Keep the filename aliases in sync with app/game-ui/public-portrait.ts.
+// The uppercase SP editions and the lowercase sp editions are distinct.
+func portraitAlias(name string) string {
+	name = strings.ReplaceAll(name, "·", "")
+	switch name {
+	case "SP孙尚香", "界孙权":
+		return name
+	case "仲帝袁术":
+		return "袁术"
+	case "国战关羽", "国战黄月英", "国战许褚":
+		return strings.TrimPrefix(name, "国战")
+	}
+	if strings.HasPrefix(name, "界") {
+		return strings.TrimPrefix(name, "界")
+	}
+	return strings.TrimPrefix(name, "SP")
+}
+
 func (a *accountService) hero(name string) bool {
 	runes := []rune(name)
 	if len(runes) < 1 || len(runes) > 24 {
@@ -47,14 +65,19 @@ func (a *accountService) hero(name string) bool {
 			return false
 		}
 	}
-	name = strings.TrimPrefix(strings.TrimPrefix(name, "界"), "SP")
+	name = portraitAlias(name)
+	if name == "" {
+		return false
+	}
 	var points []string
 	for _, r := range name {
 		points = append(points, strconv.FormatInt(int64(r), 16))
 	}
 	stem := strings.Join(points, "-")
+	// Docker ships the built UI without the source public/ directory.
+	root := getenv("INK_UI_DIR", "public")
 	for _, ext := range []string{".webp", ".svg", ".png"} {
-		stat, err := os.Stat(filepath.Join("public", "assets", "heroes", stem+ext))
+		stat, err := os.Stat(filepath.Join(root, "assets", "heroes", stem+ext))
 		if err == nil && stat.Mode().IsRegular() {
 			return true
 		}

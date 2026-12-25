@@ -300,7 +300,8 @@ export function handleFame(g:Game,t:Task):boolean {
     case 'famePowerDraw':
       draw(g,seat,1);chooseCards(g,seat,'权计',p.hand,{k:'fameStore',seat,zone:'mobilePower'},false);break
     case 'fameStore':
-      remove(g,t.card);(p.flags[t.zone]??=[]).push(t.card);break
+      if(remove(g,t.card)!==false)(p.flags[t.zone]??=[]).push(t.card)
+      break
     case 'fameAwake':{
       announce(g,seat,'自立');p.flags.mobileAwake=true
       const opts=[opt('draw','摸两张',{k:'draw',seat,n:2},{k:'fameGainExpel',seat})]
@@ -414,8 +415,11 @@ export function handleFame(g:Game,t:Task):boolean {
       break
     }
     case 'fameRaidTake':
-      remove(g,t.card);(g.players[to].flags.mobileArmy??=[]).push(t.card)
-      emit(g,{type:'skill',from:seat,to,label:'破军',amount:1});if(t.remaining>1)push(g,{k:'fameRaid',seat,to,remaining:t.remaining-1});break
+      if(remove(g,t.card)!==false){
+        ;(g.players[to].flags.mobileArmy??=[]).push(t.card)
+        emit(g,{type:'skill',from:seat,to,label:'破军',amount:1})
+      }
+      if(t.remaining>1)push(g,{k:'fameRaid',seat,to,remaining:t.remaining-1});break
     case 'fameBow':chooseCards(g,seat,'弓骑',possession(g,seat),{k:'fameBowPay',seat});break
     case 'fameBowPay':
       mark(g,seat,'弓骑');g.turn.mobileUnlimitedRange=true

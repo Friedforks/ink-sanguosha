@@ -40,6 +40,8 @@ export function sendTableEmote(
     fail('请选择其他已入座的玩家。')
   if (typeof kind !== 'string' || !Object.hasOwn(tableEmotes, kind))
     fail('未知的桌边表情。')
+  if (kind === 'seal' && !room.game.players[from]?.flags.eastRoyalSeal)
+    fail('仅受擅立所授的席位可使用玉玺。', 403)
   if (typeof clientId !== 'string' || !/^[A-Za-z0-9_-]{8,80}$/.test(clientId))
     fail('表情编号无效。')
   if (

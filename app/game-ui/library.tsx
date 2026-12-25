@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { RelatedSkills } from './skill-references'
 import {godZhaoyunSources,heroInEdition,type GodZhaoyunEdition} from '../../game/god-zhaoyun-version'
-import { cardMeta, heroes, playableMobileHeroes, heroesForRuleset, expansionNamesFor, rulesetName, type Ruleset } from '../../game/catalog'
+import { duelHeroes } from '../../game/ranked-pool'
+import { duelOnly } from '../../game/expansions/frontier/duel-roster'
+import { cardMeta, heroes, playableMobileHeroes, mobileDuelHeroes, heroesForRuleset, expansionNamesFor, rulesetName, type Ruleset } from '../../game/catalog'
 import { kingdomHeroesForEdition, type KingdomHero } from '../../game/kingdoms-catalog'
 import { mobileIdentityRoster } from '../../game/expansions/identity-mobile.roster'
 import { Heading, Icon, Portrait } from './visuals'
@@ -14,6 +16,7 @@ type Open = (value: Dialog) => void
 const packSources = {
   mou:'https://www.sanguosha.cn/pc/hero-detail-571.html',
   shi:'https://www.sanguosha.cn/pc/hero-detail-643.html',
+  fame2017:'https://www.sanguosha.com/news/20170628_4808_0618',
   fame2016:'https://www.sanguosha.com/news/20161221_7708_5617',
   fame2014:'https://www.sanguosha.com/news/20140304_7596_4122',
   fame2013:'https://www.sanguosha.com/news/20161102_6337_2211',
@@ -173,11 +176,11 @@ export function Home({
 }
 export function Library({ open }: { open: Open }) {
   const [faction, setFaction] = useState('全势力')
-  const [pack, setPack] = useState<Ruleset | 'kingdoms'>('all')
+  const [pack, setPack] = useState<Ruleset | 'kingdoms' | 'duel1v1'>('all')
   const [query, setQuery] = useState('')
   const [edition,setEdition]=useState<'mobile'|'classic'>('mobile')
   const kingdoms = pack === 'kingdoms'
-  const pool = kingdoms ? kingdomHeroesForEdition(edition) : heroesForRuleset('all',edition).filter(h => pack === 'all' || h.pack === pack)
+  const pool = pack==='duel1v1'?duelHeroes(edition):kingdoms ? kingdomHeroesForEdition(edition) : heroesForRuleset('all',edition).filter(h => pack === 'all' || h.pack === pack)
   const matches = pool.filter(
     (h) =>
       (faction === '全势力' || faction === h.faction) &&
@@ -196,25 +199,26 @@ export function Library({ open }: { open: Open }) {
         <label className="pack-filter">
           <select aria-label="图鉴规则版本" value={edition} onChange={e=>{
             setEdition(e.target.value as 'classic'|'mobile')
-            if(pack==='fame2015'||pack==='fame2013'||pack==='fame2014'||pack==='fame2016'||pack==='mou'||pack==='shi')setPack('all')
+            if(pack==='fame2015'||pack==='fame2013'||pack==='fame2014'||pack==='fame2016'||pack==='fame2017'||pack==='mou'||pack==='shi')setPack('all')
           }}>
             <option value="mobile">移动版</option><option value="classic">经典版</option>
           </select>
         </label>
         <label className="pack-filter">
           <select aria-label="筛选武将版本" value={pack} onChange={e => {
-            const selected=e.target.value as Ruleset | 'kingdoms'
+            const selected=e.target.value as Ruleset | 'kingdoms' | 'duel1v1'
             setPack(selected)
-            if(selected==='kingdoms' && faction==='神')setFaction('全势力')
+            if((selected==='kingdoms'||selected==='duel1v1') && faction==='神')setFaction('全势力')
           }}>
             <option value="all">全部身份武将</option>
             <option value="kingdoms">国战 · 四势力双将</option>
+            <option value="duel1v1">单挑擂台</option>
             <option value="standard">标准版</option>
             {Object.entries(expansionNamesFor(edition)).map(([key,label]) => <option key={key} value={key}>{key==='fame2015'?label:rulesetName(key as Ruleset)}</option>)}
           </select>
         </label>
         <div className="filters">
-          {(kingdoms ? ['全势力','魏','蜀','吴','群'] : ['全势力', '魏', '蜀', '吴', '群', '神']).map((f) => (
+          {(kingdoms||pack==='duel1v1' ? ['全势力','魏','蜀','吴','群'] : ['全势力', '魏', '蜀', '吴', '群', '神', '魔']).map((f) => (
             <button
               key={f}
               aria-pressed={f === faction}
@@ -247,7 +251,7 @@ export function Library({ open }: { open: Open }) {
   )
 }
 export function HeroDetail({ index, edition, kingdomName, godZhaoyunEdition='mobile' }: { index: number; edition?:'classic'|'mobile'; kingdomName?:string; godZhaoyunEdition?:GodZhaoyunEdition }) {
-  const identity = !kingdomName && heroesForRuleset('all',edition).find(hero=>hero.portrait===index)
+  const identity = !kingdomName && (heroesForRuleset('all',edition).find(hero=>hero.portrait===index)??(edition==='mobile'&&mobileDuelHeroes.find(hero=>hero.portrait===index)))
   const h = kingdomName ? kingdomHeroesForEdition(edition).find(hero=>hero.name===kingdomName) : identity && heroInEdition(identity,godZhaoyunEdition)
   if(!h)return null
   const identityPack = 'pack' in h ? h.pack : undefined
@@ -265,7 +269,7 @@ export function HeroDetail({ index, edition, kingdomName, godZhaoyunEdition='mob
           <Camp faction={h.faction} />
           {factionName[h.faction]}
           <span>·</span>
-          {original?'墨阵原创':edition==='mobile'?'移动版':'经典版'} · {h.hp} {kingdomName?'阴阳鱼':'点体力'} <span>·</span> {identityPack ? '身份 · '+(identityPack==='fame2015'&&edition==='mobile'?'一将成名2015':rulesetName(identityPack)) : '国战'}
+          {original?'墨阵原创':edition==='mobile'?'移动版':'经典版'} · {h.hp} {kingdomName?'阴阳鱼':'点体力'} <span>·</span> {duelOnly(h.officialId)?'单挑擂台专属':identityPack ? '身份 · '+(identityPack==='fame2015'&&edition==='mobile'?'一将成名2015':rulesetName(identityPack)) : '国战'}
         </div>
         <h2 id="dialog-title">{h.name}</h2>
         {source && <a className="rules-source" href={source} target="_blank" rel="noreferrer">{h.officialId?'官方图鉴 · '+h.officialId:dragon?(godZhaoyunEdition==='mobile'?'移动版身份场武将图鉴':'原山包技能 · OL 2.83 说明'):kingdomName?'游卡国战武将图鉴':mobile?'移动版身份场武将图鉴':'查阅此包规则出处'} ↗</a>}

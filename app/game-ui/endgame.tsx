@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import {isCompetitive,tableModes} from '../../game/room-rules'
-import { identityHero } from '../../game/catalog'
+import { portraitNames } from './public-portrait'
 import { sideOf, type MatchStats } from '../../game/match-report'
 import type { Game, Player } from './types'
-import { heroImage, Icon, Portrait } from './visuals'
+import { heroImage, Icon, PortraitBadge } from './visuals'
 import { RevealTray } from './reveal-tray'
 import './endgame.css'
 
@@ -68,8 +68,10 @@ export function Endgame({ game, personal, code, back, inspect, children }: {
         <div className="folio-rematch">{children}</div>
       </div>
       {!draw && victors.length > 0 && <div className="folio-victors" aria-hidden="true">
-        {victors.filter(p=>p.hero).slice(0,4).map(p=>
-          <span key={p.seat} style={{ backgroundImage:'url("'+heroImage(p.hero)+'")' }}/>)}
+        {victors.slice(0,4).map(p=>{
+          const [name]=portraitNames(p,true)
+          return name&&<span key={p.seat} style={{ backgroundImage:'url("'+heroImage(name)+'")' }}/>
+        })}
       </div>}
       <span className="folio-seal" aria-hidden="true">{draw?'和':'胜'}</span>
     </header>
@@ -92,11 +94,11 @@ export function Endgame({ game, personal, code, back, inspect, children }: {
         </article>
       })}</div></section>
       <section className="folio-section"><h2>{game.mode==='kingdoms'?'主副将与势力揭晓':competitive?'阵容':'身份揭晓'}</h2><div className="folio-roster">{game.players.map(p=>{
-        const h=identityHero(p.hero, p.edition, p.heroId), s=stats?.seats[p.seat]
+        const names=portraitNames(p,true), s=stats?.seats[p.seat]
         return <article key={p.seat} className="folio-player" data-report-seat={p.seat}>
           <button className="folio-person" type="button" onClick={()=>inspect(p)} aria-label={'查看'+p.name+'的终局角色详情'}>
-            {h && <Portrait index={h.portrait}/>}<span><small>第 {p.seat+1} 席 · {p.name}</small>
-              <strong>{p.kingdom?[p.kingdom.head,p.kingdom.deputy].join(' · '):p.hero || '尚未选将'}</strong></span></button>
+            <PortraitBadge names={names}/><span><small>第 {p.seat+1} 席 · {p.name}</small>
+              <strong>{names.join(' · ') || '尚未选将'}</strong></span></button>
           <div className="folio-identity"><b className={teamClass(sideOf(p.role))}>{p.role}</b><span>{p.alive?'存活':'阵亡'} · {draw?'和局':sideOf(p.role)===winner?'胜':'负'}</span></div>
           {s && <dl>{[
             ['伤害',s.dealt],['承伤',s.taken],['击杀',s.kills],['治疗',s.healed],['摸牌',s.drawn],['遭雷击',s.lightning],

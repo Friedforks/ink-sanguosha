@@ -1,8 +1,18 @@
+import {frontier} from './frontier'
 import {jileiLocked} from './mobile-council'
 import { cardMeta } from '../catalog'
 import { ask, emit, label, opt, push, skill, skillSourceId } from '../shared'
 import type { Game, Task } from '../types'
 
+// Both the first and second pick must participate in a legal two-card slash.
+// Batch submission reuses the same serialized options, including during a response.
+export function pairedSlash(g:Game,seat:number,first?:number){
+  const hand=g.players[seat].hand.filter(id=>!jileiLocked(g,seat,id))
+  if(first!=null&&!hand.includes(first))return []
+  const rules=frontier(g,'blocked')
+  const ok=(a:number,b:number)=>a!==b&&!rules.some(r=>r.blocked?.(g,seat,'杀',[a,b]))
+  return hand.filter(id=>first==null?hand.some(i=>ok(id,i)):ok(first,id))
+}
 export function hasJieFuhun(g:Game,seat:number) {
   return skill(g,seat,'父魂') && skillSourceId(g,seat,'父魂')==='mobile:identity:137'
 }
@@ -58,7 +68,7 @@ export function handleMobileAwakenings(g:Game,t:Task):boolean {
       break
     }
     case 'mobileFuhun': {
-      const hand=g.players[seat].hand.filter(id=>!jileiLocked(g,seat,id))
+      const hand=pairedSlash(g,seat,t.card)
       if(t.first!==undefined) {
         const ids=[t.first,t.card]
         push(g,t.req?{k:'payResponse',req:t.req,ids,skill:'父魂'}:

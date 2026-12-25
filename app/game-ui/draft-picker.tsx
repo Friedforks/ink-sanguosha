@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, type RefObject } from 'react'
 import {heroInEdition,type GodZhaoyunEdition} from '../../game/god-zhaoyun-version'
+import {duelOnly} from '../../game/expansions/frontier/duel-roster'
 import { expansionNamesFor, identityHero, packName, type Pack } from '../../game/catalog'
 import { roleCounts, roles, type RoleCounts } from '../../game/room-rules'
 import type { Decision } from './types'
@@ -63,8 +64,9 @@ export function DraftPicker({
   godZhaoyunEdition,
   seconds,
   busy,
-  confirm, ally, onPreview,
+  confirm, ally, onPreview, duel,
 }: {
+  duel?: boolean
   decision: Decision
   free: boolean
   godZhaoyunEdition?: GodZhaoyunEdition
@@ -78,6 +80,8 @@ export function DraftPicker({
   const [pack, setPack] = useState('')
   const [selected, setSelected] = useState(free ? '' : decision.options[0]?.id ?? '')
   const publicPick=decision.options[0]?.id.startsWith('pick-general:')
+  const hidden=duel&&publicPick?decision.options.filter(o=>!o.heroId):[]
+  const blind=hidden.find(o=>o.id===selected)
   const candidates = decision.options.flatMap(o => {
     const hero = o.id.startsWith('hero:') ? identityHero(o.id.slice(5),undefined,o.heroId)
       : publicPick&&o.heroId ? identityHero(o.label,undefined,o.heroId) : undefined
@@ -90,7 +94,7 @@ export function DraftPicker({
       h.name,
       h.officialId===253?'蒯越蒯良':'',
       h.faction,
-      h.heroId?.startsWith('mobile:kingdoms:')?'国战明将':packLabel(h.pack,h.edition),
+      duelOnly(h.officialId)?'单挑专属':h.heroId?.startsWith('mobile:kingdoms:')?'国战明将':packLabel(h.pack,h.edition),
       ...h.skills.map((s) => s.name),
     ].join(' ')
     return terms.every((q) => text.includes(q))
@@ -111,7 +115,7 @@ export function DraftPicker({
       <header className="draft-heading">
         <div>
           <h2>{decision.prompt}</h2>
-          <p>{publicPick?'主帅轮流选将。各取八将后，私下安排主帅和两名前锋。':free ? '主公先选，依座次锁定。确认后的武将全桌可见，每将限一席。' : '点选本席候选武将查看技能，确认后出战。'}</p>
+          <p>{duel?(publicPick?'双方轮选，每人取五张。暗将只有选到后才会向你揭示。':'私下安排首发和两名替补。'):publicPick?'主帅轮流选将。各取八将后，私下安排主帅和两名前锋。':free ? '主公先选，依座次锁定。确认后的武将全桌可见，每将限一席。' : '点选本席候选武将查看技能，确认后出战。'}</p>
         </div>
         {ally&&<p>队友 {ally.name} · {ally.lineup?.[0]?'已选 '+ally.lineup[0]:ally.intent?'预选 '+ally.intent:'尚在选将'}<br/>候选 {ally.picks?.join('、')}</p>}
         <Timer seconds={seconds} />
@@ -141,10 +145,13 @@ export function DraftPicker({
             </select>
           </div>}
           <div className="draft-total" role="status">
-            {matches.length} 位可选武将
+            {matches.length+hidden.length} 位可选武将
           </div>
           <div className="draft-results" ref={scroll}>
             <div className="draft-window" style={{paddingTop:grid.top,paddingBottom:grid.bottom}}>
+            {hidden.map(o=><button key={o.id} type="button" className="draft-general" aria-pressed={selected===o.id} onClick={()=>setSelected(o.id)}>
+              <span aria-hidden="true" className="draft-sealed">墨</span><span><strong>{o.label}</strong><small>选取后仅自己可见</small></span>
+            </button>)}
             {matches.slice(grid.first,grid.end).map((h) => (
               <button
                 type="button"
@@ -156,7 +163,7 @@ export function DraftPicker({
                 onClick={() => {setSelected(h.choice);onPreview?.(h.name)}}
               >
                 <img
-                  src={heroImage(h.name)}
+                  src={heroImage(h.name,h.faction)}
                   alt=""
                   loading="lazy"
                   decoding="async"
@@ -164,13 +171,13 @@ export function DraftPicker({
                 <span>
                   <strong>{h.name}</strong>
                   <small>
-                    {h.faction} · {h.heroId?.startsWith('mobile:kingdoms:')?'国战明将':packLabel(h.pack,h.edition)}
+                    {h.faction} · {duelOnly(h.officialId)?'单挑专属':h.heroId?.startsWith('mobile:kingdoms:')?'国战明将':packLabel(h.pack,h.edition)}
                   </small>
                 </span>
               </button>
             ))}
             </div>
-            {!matches.length && (
+            {!matches.length && !hidden.length && (
               <p>
                 没有匹配的可选武将。
                 <button
@@ -190,10 +197,10 @@ export function DraftPicker({
           {hero ? (
             <>
               <div className="draft-portrait">
-                <Portrait index={hero.portrait} />
+                <Portrait index={hero.portrait} style={{backgroundPosition:'50% 14%'}} />
                 <div>
                   <small>
-                    {hero.faction} · {hero.heroId?.startsWith('mobile:kingdoms:')?'国战明将':packLabel(hero.pack,hero.edition)} · {hero.hp} 体力
+                    {hero.faction} · {duelOnly(hero.officialId)?'单挑专属':hero.heroId?.startsWith('mobile:kingdoms:')?'国战明将':packLabel(hero.pack,hero.edition)} · {hero.hp} 体力
                   </small>
                   <h3>{hero.name}</h3>
                 </div>
@@ -211,14 +218,14 @@ export function DraftPicker({
               )}
             </>
           ) : (
-            <p className="draft-hint">点击武将查看技能，再确认出战。</p>
+            <p className="draft-hint">{blind?blind.label+' · 选择该暗将后，仅你能查看其身份与技能。':'点击武将查看技能，再确认出战。'}</p>
           )}
           <button
             className="btn primary draft-confirm"
-            disabled={busy || !hero}
-            onClick={() => hero && confirm(hero.choice)}
+            disabled={busy || !(hero||blind)}
+            onClick={() => hero?confirm(hero.choice):blind&&confirm(blind.id)}
           >
-            {hero ? '确认选择' + hero.name : '确认选择'}
+            {hero ? '确认选择' + hero.name : blind?'确认选择'+blind.label:'确认选择'}
           </button>
         </aside>
       </div>

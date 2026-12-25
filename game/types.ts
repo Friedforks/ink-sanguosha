@@ -1,6 +1,7 @@
 import type { deck, Ruleset } from './catalog';
 
-export type Card = (typeof deck)[number] & { id: number };
+// A generated engine has no printed suit or rank. It never belongs to a physical deck.
+export type Card = ((typeof deck)[number]|{name:string;suit:'无花色';rank:0}) & { id:number };
 export type Task = { k: string; [key: string]: any };
 export type Option = { id: string; label: string; next: Task[] };
 export type DecisionSkillContext = { skill:string; selectedCards?:number[]; selectedSeats?:number[]; revealed?:number[] };
@@ -51,6 +52,8 @@ export interface Player {
 export interface Game {
   edition?:import('./editions').Edition;
   ruleVersion?:string;
+  /** Missing means the original mobile room draw order. It does not change card rules. */
+  poolRevision?: 1|2;
   seasonPool?:import('./ranked-pool').SeasonPool;
   competition?:import('./competition').Competition;
   godZhaoyunVersion?:import('./god-zhaoyun-version').GodZhaoyunVersion;
@@ -62,12 +65,13 @@ export interface Game {
   ruleset?:Ruleset;
   draftMode?:import('./room-rules').DraftMode;
   players: Player[];
+  tableOrder?: number[];
   cards: Card[];
   pile: number[];
   discard: number[];
   table: number[];
   stack: Task[];
-  decision: { id: string; seat: number; prompt: string; options: Option[]; privateResponse?:boolean; privateToActor?:boolean; skillContext?:DecisionSkillContext } | null;
+  decision: { id: string; seat: number; prompt: string; options: Option[]; privateResponse?:boolean; timedResponse?:boolean; privateToActor?:boolean; skillContext?:DecisionSkillContext } | null;
   active: number;
   phase: string;
   round: number;

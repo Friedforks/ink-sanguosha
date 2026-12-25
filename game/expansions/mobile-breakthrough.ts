@@ -6,6 +6,7 @@ import {reveal} from '../reveals'
 import {addToHand,ask,discard,draw,effectiveSuit,emit,label,moveToHand,opt,order,push,red,remove,skill,takeTop} from '../shared'
 import type {Game,Option,Task} from '../types'
 import {phaseDrawCount} from './mountain-gods'
+import {jileiLocked} from './mobile-council'
 import {chooseCards,chooseSeats,chooseZone,others} from './picks'
 
 export {readyBreakthrough} from './mobile-breakthrough.ready'
@@ -202,10 +203,12 @@ function events(g:Game,t:Task):boolean {
       }break
     case 'rejudge':{
       const j=t.judges?.[0]
-      if(j!==undefined&&has(g,j,'界司马懿','鬼才')&&cards(g,j).length){
+      if(j!==undefined&&has(g,j,'界司马懿','鬼才')){
+        const legal=cards(g,j).filter(id=>!jileiLocked(g,j,id))
+        if(!legal.length)break
         const next={...t,judges:t.judges.slice(1)}
         ask(g,j,'鬼才 · 是否替换当前判定牌？',[
-          ...cards(g,j).map(id=>opt('card:'+id,label(g,id),{k:'replaceJudge',seat:j,card:id,prev:t.card,next:{...next,card:id}})),
+          ...legal.map(id=>opt('card:'+id,label(g,id),{k:'replaceJudge',seat:j,card:id,prev:t.card,next:{...next,card:id}})),
           opt('pass','保留判定牌',next)],{skill:'鬼才',revealed:[t.card]});return true
       }break
     }

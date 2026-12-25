@@ -160,7 +160,13 @@ test('身份#346 庸肆/伪帝 · 按势力摸牌，按伤害改上限，同一�
     const print = identityHero('仲帝袁术', 'mobile', 'mobile:identity:346')!
     assert.equal(print.name, '仲帝袁术')
     assert.equal(print.hp, 4)
-    assert.equal(heroesForRuleset('all','mobile').some(h=>h.officialId===151),false)
+    const yuan=heroesForRuleset('all','mobile').filter(h=>h.officialId===151)
+    assert.equal(yuan.length,1)
+    assert.equal(yuan[0].name,'袁术')
+    assert.equal(identityHero('袁术','mobile')?.heroId,'mobile:identity:151')
+    assert.deepEqual(yuan[0].skills.map(s=>s.name),['妄尊','同疾'])
+    assert.deepEqual(print.skills.map(s=>s.name),['庸肆','伪帝'])
+    assert.notEqual(print.heroId,yuan[0].heroId)
     g.edition = 'mobile'
     Object.assign(g.players[0], {hero:print.name, heroId:print.heroId})
   }

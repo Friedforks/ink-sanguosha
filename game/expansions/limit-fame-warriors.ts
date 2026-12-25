@@ -1,3 +1,4 @@
+import { addToEquip } from '../shared'
 import {benxi} from './mobile-campaign'
 import { ruleFor } from '../military'
 import { ask, emit, label, log, opt, push, random, remove, skill } from '../shared'
@@ -37,11 +38,11 @@ function raid(g:Game,t:Task) {
     const cards=equip.filter(id=>p.equip.includes(id))
     const pool=p.hand.slice()
     for(let i=0;i<hand&&pool.length;i++)cards.push(...pool.splice(Math.floor(random(g)*pool.length),1))
-    if(cards.length){
-      for(const card of cards)remove(g,card)
-      ;(p.flags.mobileArmy??=[]).push(...cards)
-      emit(g,{type:'skill',from:seat,to,label:'破军',amount:cards.length})
-      log(g,g.players[seat].name+' 发动破军，扣置了'+p.name+'的'+cards.length+'张牌。')
+    const held=cards.filter(card=>remove(g,card)!==false)
+    if(held.length){
+      ;(p.flags.mobileArmy??=[]).push(...held)
+      emit(g,{type:'skill',from:seat,to,label:'破军',amount:held.length})
+      log(g,g.players[seat].name+' 发动破军，扣置了'+p.name+'的'+held.length+'张牌。')
     }
     return
   }
@@ -88,7 +89,7 @@ export function handleFameWarriors(g:Game,t:Task):boolean {
       chooseSeats(g,seat,'旋风',destinations(g,seat,t.owner,t.card),{k:'fameWhirlMove',seat,owner:t.owner,card:t.card},false);return true
     case 'fameWhirlMove':
       if(g.players[t.owner].equip.includes(t.card)&&destinations(g,seat,t.owner,t.card).includes(to)){
-        remove(g,t.card);g.players[to].equip.push(t.card)
+        remove(g,t.card);addToEquip(g,to,t.card)
         emit(g,{type:'skill',from:seat,to,label:'旋风'})
         emit(g,{type:'equip',from:t.owner,to,label:g.cards[t.card].name})
         log(g,g.players[seat].name+' 发动旋风，将'+g.players[t.owner].name+'的'+label(g,t.card)+'移给'+g.players[to].name+'。')

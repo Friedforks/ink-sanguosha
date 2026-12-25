@@ -68,7 +68,7 @@ export function Modal({
   const [agentVision,setAgentVision]=useState<'seat'|'omniscient'>('seat')
   const [print,setPrint]=useState<'mobile'|'classic'>('mobile')
   const [ruleset, setRuleset] = useState<Ruleset>('all')
-  const classicOnly=isCompetitive(mode)&&mode!=='team3v3'
+  const classicOnly=mode==='team2v2'
   const poolEdition=classicOnly?'classic':print
   const mobileTeam=mode==='team3v3'&&poolEdition==='mobile'
   const heroPool=mode==='team3v3'?team3v3Heroes:heroesForRuleset
@@ -230,7 +230,7 @@ export function Modal({
                 setMode(next)
                 if(next==='military8')setSize(8)
                 else if(next!=='kingdoms'&&size<5)setSize(5)
-                if(isCompetitive(next)){if(next==='team3v3'||ruleset==='fame2015'||ruleset==='fame2013'||ruleset==='fame2014'||ruleset==='fame2016'||ruleset==='mou'||ruleset==='shi')setRuleset('all');setSize(competitiveSizes[next]);setDraftMode('random')}
+                if(isCompetitive(next)){if(next==='team3v3'||ruleset==='fame2015'||ruleset==='fame2013'||ruleset==='fame2014'||ruleset==='fame2016'||ruleset==='fame2017'||ruleset==='mou'||ruleset==='shi')setRuleset('all');setSize(competitiveSizes[next]);setDraftMode('random')}
                 if(next==='kingdoms'){if(size<4)setSize(4);setDraftMode('random');setAgentVision('seat')}
               }}>{Object.entries(tableModes).map(([id,label])=><option key={id} value={id}>{label} · {modeDeckSize(id as TableMode)} 张</option>)}</select>
               <small>{isCompetitive(mode)?competitiveSummary[mode]:mode==='kingdoms'?'四势力独立牌堆，'+kingdomHeroesForEdition(print).length+' 将、108 张牌。每席私选同势力双将。':mode==='standard'?'5–8 人，使用标准版与 EX 的 108 张游戏牌。':(mode==='military8'?'固定 8 人':'5–8 人')+'，标准含 EX 的 108 张加军争篇 52 张，共 160 张。'}</small>
@@ -238,11 +238,12 @@ export function Modal({
             {data.type==='create'&&!classicOnly&&<label className="field">武将版本
               <select aria-label="武将版本" value={print} onChange={e=>{
                 setPrint(e.target.value as 'classic'|'mobile')
-                if(mode==='team3v3'||ruleset==='fame2015'||ruleset==='fame2013'||ruleset==='fame2014'||ruleset==='fame2016'||ruleset==='mou'||ruleset==='shi')setRuleset('all')
+                if(mode==='team3v3'||ruleset==='fame2015'||ruleset==='fame2013'||ruleset==='fame2014'||ruleset==='fame2016'||ruleset==='fame2017'||ruleset==='mou'||ruleset==='shi')setRuleset('all')
               }}>
                 <option value="mobile">移动版</option><option value="classic">经典版</option>
               </select>
             </label>}
+            {data.type==='create'&&mode==='duel1v1'&&print==='mobile'&&<small>单挑专属武将有何进、牛金、韩遂。轮选十将，私下安排首发和两名替补。</small>}
             {data.type === 'create' && mode!=='kingdoms' && !isCompetitive(mode) && (
               <label className="field">选将方式
                 <select aria-label="选将方式" value={draftMode} onChange={e=>setDraftMode(e.target.value as DraftMode)}>

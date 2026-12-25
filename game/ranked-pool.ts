@@ -1,9 +1,13 @@
-import {heroesForRuleset,team3v3Heroes} from './catalog'
+import type { Edition } from './editions'
+import {heroesForRuleset,team3v3Heroes,mobileDuelHeroes} from './catalog'
 import {kingdomHeroes} from './kingdoms-catalog'
 import {competitiveSizes,type TableMode} from './room-rules'
 
 // The inaugural KOF rotation uses standard generals with skills playable in a duel.
-export const duelHeroes=()=>heroesForRuleset('standard').filter(h=>!['刘备','华佗','貂蝉','大乔','小乔','袁术'].includes(h.name))
+export function duelHeroes(edition?:Edition,revision=2) {
+  const base=heroesForRuleset('standard',edition,revision).filter(h=>!['刘备','华佗','貂蝉','大乔','小乔','袁术'].includes(h.name))
+  return edition==='mobile'&&revision===2?[...base,...mobileDuelHeroes]:base
+}
 export type SeasonPool={season:number;heroes:string[]}
 export function checkedBans(mode:TableMode,value:unknown){
   if(!Array.isArray(value)||value.length>160||!value.every(v=>typeof v==='string'&&v.length<=32))throw Error('无效的禁将表')

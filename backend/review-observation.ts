@@ -1,3 +1,4 @@
+import { seatAt } from '../game/seat-order'
 import {cardMeta} from '../game/catalog'
 import {allocBatchBuffers,encodeDecisionInto} from '../game/practice/observation'
 import {roleToIndex} from '../game/practice/vocab'
@@ -13,7 +14,7 @@ export function reviewObservation(g:Game):ReviewObservation|undefined{
   const omni=Array<number>(8*12).fill(0)
   const limits=[4,4,3,2,4,4,6,6]
   for(let relative=0;relative<g.players.length;relative++){
-    const p=g.players[(seat+relative)%g.players.length],base=relative*12
+    const p=g.players[seatAt(g,seat,relative)],base=relative*12
     const role=roleToIndex.get(p.role)
     if(role!==undefined)omni[base+role]=1
     const count=[0,0,0,0,0,0,0,0]

@@ -4,8 +4,8 @@
     "api": "https://www.sanguosha.cn/api/generals/{id}",
     "pc": "https://www.sanguosha.cn/pc/hero-detail-{id}.html",
     "pcSnapshot": "2026-12-11T08:03:55+08:00",
-    "listCheckedAt": "2026-12-13T04:04:55.860Z",
-    "capturedThrough": "2026-12-13T04:07:41.126Z",
+    "listCheckedAt": "2026-12-24T03:00:39.452Z",
+    "capturedThrough": "2026-12-24T03:34:55.501Z",
     "comparedPages": 591,
     "stats": {
       "listed": 593,
@@ -22,23 +22,15 @@
     "failures": [
       {
         "id": 653,
-        "error": "HTTP_500",
-        "pcError": "HTTP_500"
+        "error": "HTTP_500"
       },
       {
         "id": 659,
-        "error": "HTTP_500",
-        "pcError": "HTTP_500"
+        "error": "HTTP_500"
       }
     ]
   },
   "generals": [
-    {"id":266,"name":"王元姬","faction":"魏","skills":{"identity":["谦冲","尚俭"]},"issues":[],"hp":3,"gender":"女"},
-    {"id":281,"name":"卑弥呼","faction":"群","skills":{"identity":["纵傀","骨疽","拜假"]},"issues":[],"hp":3,"gender":"女"},
-    {"id":356,"name":"界·徐盛","faction":"吴","skills":{"identity":["破军"]},"issues":[],"hp":4,"gender":"男"},
-    {"id":110,"name":"张春华","faction":"魏","skills":{"identity":["绝情","伤逝"]},"issues":[],"hp":3,"gender":"女"},
-    {"id":153,"name":"界·关羽","faction":"蜀","skills":{"identity":["武圣","义绝"]},"issues":[],"hp":4,"gender":"男"},
-    {"id":455,"name":"谋·赵云","faction":"蜀","skills":{"identity":["龙胆","积著"]},"issues":[],"hp":4,"gender":"男"},
     {"id":1,"name":"刘备","faction":"蜀","skills":{"identity":["仁德","激将"],"kingdoms":["仁德"]},"issues":[],"hp":4,"gender":"男"},
     {"id":2,"name":"关羽","faction":"蜀","skills":{"identity":["武圣"],"kingdoms":["武圣"]},"issues":[],"hp":4,"gender":"男"},
     {"id":3,"name":"张飞","faction":"蜀","skills":{"identity":["咆哮"],"kingdoms":["咆哮"]},"issues":[],"hp":4,"gender":"男"},
@@ -148,6 +140,7 @@
     {"id":107,"name":"吴国太","faction":"吴","skills":{"identity":["甘露","补益"]},"issues":[],"hp":3,"gender":"女"},
     {"id":108,"name":"徐盛","faction":"吴","skills":{"identity":["破军"]},"issues":[],"hp":4,"gender":"男"},
     {"id":109,"name":"于禁","faction":"魏","skills":{"identity":["节钺"]},"issues":[],"hp":4,"gender":"男"},
+    {"id":110,"name":"张春华","faction":"魏","skills":{"identity":["绝情","伤逝"]},"issues":[],"hp":3,"gender":"女"},
     {"id":111,"name":"曹彰","faction":"魏","skills":{"identity":["将驰"]},"issues":[],"hp":4,"gender":"男"},
     {"id":112,"name":"王异","faction":"魏","skills":{"identity":["贞烈","秘计"]},"issues":[],"hp":3,"gender":"女"},
     {"id":113,"name":"荀攸","faction":"魏","skills":{"identity":["奇策","智愚"],"kingdoms":["奇策","智愚"]},"issues":[],"hp":3,"gender":"男"},
@@ -190,6 +183,7 @@
     {"id":150,"name":"华雄","faction":"群","skills":{"identity":["耀武"]},"issues":[],"hp":6,"gender":"男"},
     {"id":151,"name":"袁术","faction":"群","skills":{"identity":["妄尊","同疾"]},"issues":[],"hp":4,"gender":"男"},
     {"id":152,"name":"界·刘备","faction":"蜀","skills":{"identity":["仁德","激将"],"kingdoms":["仁德"]},"issues":[],"hp":4,"gender":"男"},
+    {"id":153,"name":"界·关羽","faction":"蜀","skills":{"identity":["武圣","义绝"]},"issues":[],"hp":4,"gender":"男"},
     {"id":154,"name":"界·张飞","faction":"蜀","skills":{"identity":["咆哮","替身"]},"issues":[],"hp":4,"gender":"男"},
     {"id":155,"name":"界·赵云","faction":"蜀","skills":{"identity":["龙胆","涯角"]},"issues":[],"hp":4,"gender":"男"},
     {"id":156,"name":"界·马超","faction":"蜀","skills":{"identity":["马术","铁骑"],"kingdoms":["马术"]},"issues":[],"hp":4,"gender":"男"},
@@ -302,6 +296,7 @@
     {"id":263,"name":"界·典韦","faction":"魏","skills":{"identity":["强袭"]},"issues":[],"hp":4,"gender":"男"},
     {"id":264,"name":"界·荀彧","faction":"魏","skills":{"identity":["驱虎","节命"],"kingdoms":["驱虎"]},"issues":[],"hp":3,"gender":"男"},
     {"id":265,"name":"SP司马昭","faction":"魏","skills":{"identity":["怠攻","昭心"]},"issues":[],"hp":3,"gender":"男"},
+    {"id":266,"name":"王元姬","faction":"魏","skills":{"identity":["谦冲","尚俭"]},"issues":[],"hp":3,"gender":"女"},
     {"id":267,"name":"界·庞德","faction":"群","skills":{"identity":["马术","鞬出"],"kingdoms":["马术","鞬出"]},"issues":[],"hp":4,"gender":"男"},
     {"id":268,"name":"界·庞统","faction":"蜀","skills":{"identity":["连环","涅槃"]},"issues":[],"hp":3,"gender":"男"},
     {"id":269,"name":"界·颜良文丑","faction":"群","skills":{"identity":["双雄"]},"issues":[],"hp":4,"gender":"男"},
@@ -316,6 +311,7 @@
     {"id":278,"name":"严畯","faction":"吴","skills":{"identity":["观潮","逊贤"]},"issues":[],"hp":3,"gender":"男"},
     {"id":279,"name":"杜畿","faction":"魏","skills":{"identity":["安东","应势"]},"issues":[],"hp":3,"gender":"男"},
     {"id":280,"name":"鲍三娘","faction":"蜀","skills":{"identity":["姝勇","许身","镇南"]},"issues":[],"hp":3,"gender":"女"},
+    {"id":281,"name":"卑弥呼","faction":"群","skills":{"identity":["纵傀","骨疽","拜假"]},"issues":[],"hp":3,"gender":"女"},
     {"id":282,"name":"界·曹丕","faction":"魏","skills":{"identity":["行殇","放逐","颂威"]},"issues":[],"hp":3,"gender":"男"},
     {"id":283,"name":"界·孙坚","faction":"吴","skills":{"identity":["英魂","破虏"],"kingdoms":["英魂"]},"issues":[],"hp":4,"gender":"男"},
     {"id":284,"name":"界·董卓","faction":"群","skills":{"identity":["酒池","肉林","崩坏","暴虐"]},"issues":[],"hp":8,"gender":"男"},
@@ -385,6 +381,7 @@
     {"id":353,"name":"卫温诸葛直","faction":"吴","skills":{"identity":["浮海"]},"issues":[],"hp":4,"gender":"男"},
     {"id":354,"name":"张翼","faction":"蜀","skills":{"identity":["执义"]},"issues":[],"hp":4,"gender":"男"},
     {"id":355,"name":"贾逵","faction":"魏","skills":{"identity":["通渠","挽澜"]},"issues":[],"hp":4,"gender":"男"},
+    {"id":356,"name":"界·徐盛","faction":"吴","skills":{"identity":["破军"]},"issues":[],"hp":4,"gender":"男"},
     {"id":357,"name":"界·吴国太","faction":"吴","skills":{"identity":["甘露","补益"]},"issues":[],"hp":3,"gender":"女"},
     {"id":358,"name":"界·高顺","faction":"群","skills":{"identity":["陷阵","禁酒"]},"issues":[],"hp":4,"gender":"男"},
     {"id":359,"name":"杨彪","faction":"群","skills":{"identity":["昭汉","让节","义争"]},"issues":[],"hp":3,"gender":"男"},
@@ -483,6 +480,7 @@
     {"id":452,"name":"谋·杨婉","faction":"群","skills":{"identity":["暝眩","陷仇"]},"issues":[],"hp":3,"gender":"女"},
     {"id":453,"name":"谋·马超","faction":"蜀","skills":{"identity":["铁骑","马术"]},"issues":[],"hp":4,"gender":"男"},
     {"id":454,"name":"谋·张飞","faction":"蜀","skills":{"identity":["咆哮","协击"]},"issues":[],"hp":4,"gender":"男"},
+    {"id":455,"name":"谋·赵云","faction":"蜀","skills":{"identity":["龙胆","积著"]},"issues":[],"hp":4,"gender":"男"},
     {"id":472,"name":"傅佥","faction":"蜀","skills":{"identity":["破降","绝勇"],"kingdoms":["破降"]},"issues":["kingdoms_label_conflict"],"hp":4,"gender":"男","kingdomsSource":"pc"},
     {"id":473,"name":"阮慧","faction":"魏","skills":{"identity":["明察","敬重"],"kingdoms":["明察"]},"issues":["kingdoms_label_conflict"],"hp":3,"gender":"女","kingdomsSource":"pc"},
     {"id":492,"name":"界·沮授","faction":"群","skills":{"identity":["渐营","矢北"]},"issues":[],"hp":3,"gender":"男"},

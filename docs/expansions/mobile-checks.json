@@ -1,6 +1,77 @@
 {
-  "engineFingerprint": "ebc24e0f654fdaa193243ed4992d422ee18d61728d31ba9ff7e3dfd3fb494df0",
+  "engineFingerprint": "a50e20d1736d3343d64b9575578331e11acf32dd01b9bb28908f4bb007da0731",
   "suites": [
+    "tests/frontier-compatibility.test.ts",
+    "tests/frontier-death-reserves.test.ts",
+    "tests/frontier-duel.test.ts",
+    "tests/frontier-east-allies.test.ts",
+    "tests/frontier-east-archives.test.ts",
+    "tests/frontier-east-armor.test.ts",
+    "tests/frontier-east-contests.test.ts",
+    "tests/frontier-east-council.test.ts",
+    "tests/frontier-east-court.test.ts",
+    "tests/frontier-east-envoys.test.ts",
+    "tests/frontier-east-flotilla.test.ts",
+    "tests/frontier-east-front.test.ts",
+    "tests/frontier-east-guards.test.ts",
+    "tests/frontier-east-letters.test.ts",
+    "tests/frontier-east-mercy.test.ts",
+    "tests/frontier-east-missions.test.ts",
+    "tests/frontier-east-oaths.test.ts",
+    "tests/frontier-east-pairs.test.ts",
+    "tests/frontier-east-raiders.test.ts",
+    "tests/frontier-east-regents.test.ts",
+    "tests/frontier-east-scholars.test.ts",
+    "tests/frontier-east-southern.test.ts",
+    "tests/frontier-east-vanguard.test.ts",
+    "tests/frontier-far-final.test.ts",
+    "tests/frontier-far-harbour.test.ts",
+    "tests/frontier-far-march.test.ts",
+    "tests/frontier-far-river.test.ts",
+    "tests/frontier-far-trail.test.ts",
+    "tests/frontier-interactions24-distance.test.ts",
+    "tests/frontier-interactions24.test.ts",
+    "tests/frontier-kingdom-counsel.test.ts",
+    "tests/frontier-kingdom-field.test.ts",
+    "tests/frontier-kingdom-formation.test.ts",
+    "tests/frontier-kingdom-guard.test.ts",
+    "tests/frontier-kingdom-notices.test.ts",
+    "tests/frontier-kingdom-orders.test.ts",
+    "tests/frontier-kingdom-reforms.test.ts",
+    "tests/frontier-kingdom-reinforcements.test.ts",
+    "tests/frontier-kingdom-slots.test.ts",
+    "tests/frontier-kingdom-standard.test.ts",
+    "tests/frontier-maxhp.test.ts",
+    "tests/frontier-north-chaos.test.ts",
+    "tests/frontier-north-counsel.test.ts",
+    "tests/frontier-north-court.test.ts",
+    "tests/frontier-north-envoys.test.ts",
+    "tests/frontier-north-guard.test.ts",
+    "tests/frontier-north-letters.test.ts",
+    "tests/frontier-north-marches.test.ts",
+    "tests/frontier-north-odes.test.ts",
+    "tests/frontier-north-pioneers.test.ts",
+    "tests/frontier-north-scholars.test.ts",
+    "tests/frontier-north-siege.test.ts",
+    "tests/frontier-north-strategy.test.ts",
+    "tests/frontier-north-strikes.test.ts",
+    "tests/frontier-north-tactics.test.ts",
+    "tests/frontier-portraits.test.ts",
+    "tests/frontier-print-actions.test.ts",
+    "tests/frontier-selection.test.ts",
+    "tests/frontier-skill-lifetime.test.ts",
+    "tests/frontier-skill-print-ui.test.ts",
+    "tests/frontier-table-order.test.ts",
+    "tests/frontier-targets.test.ts",
+    "tests/frontier-timer.test.ts",
+    "tests/frontier-transfer-guards.test.ts",
+    "tests/frontier-west-borders.test.ts",
+    "tests/frontier-west-campaign.test.ts",
+    "tests/frontier-west-court.test.ts",
+    "tests/frontier-west-dynasty.test.ts",
+    "tests/frontier-west-nobles.test.ts",
+    "tests/frontier-west-regents.test.ts",
+    "tests/frontier-west-vanguard.test.ts",
     "game/hero-suite.test.ts",
     "game/fire-forest.test.ts",
     "game/fire-forest-gods.test.ts",
@@ -28,7 +99,7 @@
     "tests/mobile-strategy-scenarios.test.ts",
     "backend/self-host.test.mjs"
   ],
-  "passed": 488,
+  "passed": 1147,
   "checks": [
     {
       "mode": "identity",
@@ -2092,7 +2163,9 @@
       "kind": "engine",
       "passed": true,
       "tests": [
-        "雷·陆抗，谦节拒绝横置与延时牌；决堰废栏，并能觉醒后重铸"
+        "雷·陆抗，谦节拒绝横置与延时牌；决堰废栏，并能觉醒后重铸",
+        "身份#343 破势 · 星马岱隐锋使上限降至一，陆抗觉醒后阵亡，由下家出牌",
+        "身份#343 破势 · 上限尚有一点时不阵亡，正常摸牌出牌"
       ]
     },
     {
@@ -2152,7 +2225,8 @@
       "kind": "engine",
       "passed": true,
       "tests": [
-        "雷·神甘宁，魄袭四种花色的物理弃牌与隐私，营的交接和返还"
+        "雷·神甘宁，魄袭四种花色的物理弃牌与隐私，营的交接和返还",
+        "身份#348 魄袭 · 四张均为对方牌，最后一点上限消耗后不再回到出牌菜单"
       ]
     },
     {
@@ -2304,7 +2378,8 @@
       "kind": "engine",
       "passed": true,
       "tests": [
-        "神关羽 武神红桃手牌只能作杀，无距离限制；武魂同标可择人，非桃判直接死亡"
+        "神关羽 武神红桃手牌只能作杀，无距离限制；武魂同标可择人，非桃判直接死亡",
+        "身份#139 武魂 · 嵌套击杀主公或判定无牌和局，原阵亡席的手牌、装备和判定牌各清理一次"
       ]
     },
     {
@@ -3063,6 +3138,7312 @@
     },
     {
       "mode": "identity",
+      "id": 583,
+      "skill": "清俭",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#583 清俭 · 受隐锋禁救阵亡，不能在清牌时把本人刚移出的牌再收回",
+        "身份#583 清俭 · 直接阵亡同样停止接牌，存活者仍可按上限从死亡清牌中收牌",
+        "身份#583 清俭 · 正常使用后弃置不收，非使用弃牌按体力封顶，出牌结束分配",
+        "身份#583 清俭 · 良姻弃回原牌或其他牌都不补入本次分配，重连后继续原批次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 601,
+      "skill": "镇边",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#601 镇边 · 阵亡清理受赠的威牌时，不再补齐花色而增加体力上限",
+        "身份#601 雄进/镇边 · 失血补手牌，弃光非基本牌，四种花色后提升上限并清空"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 665,
+      "skill": "伺锋",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#665 伺锋 · 来源与持有者任一方阵亡都回收扣置牌并解除关联",
+        "身份#665 伺锋 · 本人也看不到扣置牌，异色用牌后弃手牌，回合末收取剩余两张",
+        "身份#665 伺锋 · 私下分配时仅从操作菜单展示，观众及全知视角的武将状态无明牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 299,
+      "skill": "谋诛",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "单挑#299 谋诛 · 获得手牌后仅在对手手牌更少时由对手反击"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 299,
+      "skill": "延祸",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "单挑#299 延祸 · 死亡时按原有手牌与装备数量依次弃置，然后更换武将"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 300,
+      "skill": "挫锐",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "单挑#300 挫锐 · 三个出场顺序分别四、三、两张，首次跳判，之后照常判定"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 300,
+      "skill": "裂围",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "单挑#300 裂围 · 击杀对手摸三张，对手自伤阵亡时不摸"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 301,
+      "skill": "骁袭",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "单挑#301 骁袭 · 首发、替补都可登场出杀，不占用当前行动者出杀次数"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 301,
+      "skill": "逆乱",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "单挑#301 逆乱 · 只在体力落后或被指定为杀目标时能用黑色手牌或装备反击"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 429,
+      "skill": "镇庭",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#429 镇庭/尽瘁 · 背水接杀、弃牌和摸牌，交换座次不交换身份，未失体力时永久移除背水"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 429,
+      "skill": "尽瘁",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#429 镇庭/尽瘁 · 背水接杀、弃牌和摸牌，交换座次不交换身份，未失体力时永久移除背水",
+        "身份#429 尽瘁 · 正数差额按体力流失结算，仍保留背水能力"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 430,
+      "skill": "尚义",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#430 尚义/俭衣 · 先给对方看，后自行挑牌，旁观不可见，他人回合捡回被弃的防具"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 430,
+      "skill": "俭衣",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#430 尚义/俭衣 · 先给对方看，后自行挑牌，旁观不可见，他人回合捡回被弃的防具"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 431,
+      "skill": "缓图",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#431 缓图 · 交牌跳摸，本轮一次，结束阶段可选两条支援路线"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 431,
+      "skill": "避祸",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#431 避祸 · 普通回复不触发，脱离濒死时摸三张牌，距离增益仅持续本轮"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 432,
+      "skill": "慎行",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#432 慎行/秉壹 · 异色弃牌摸二，当前体力限制次数，异色同类展示也能使多人摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 432,
+      "skill": "秉壹",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#432 慎行/秉壹 · 异色弃牌摸二，当前体力限制次数，异色同类展示也能使多人摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 433,
+      "skill": "窃听",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#433 窃听/献州 · 用牌未伤人仍能窃听两张，获得一张，献装备选择治疗"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 433,
+      "skill": "献州",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#433 窃听/献州 · 用牌未伤人仍能窃听两张，获得一张，献装备选择治疗"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 434,
+      "skill": "谮毁",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#434 谮毁 · 指定另一合法目标，合击或获得牌并换使用者，杀次数仅计算一次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 434,
+      "skill": "骄矜",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#434 骄矜 · 仅男性来源可弃装备牌免除整次伤害，拒绝时不会重复询问"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 350,
+      "skill": "表召",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#350 表召 · 暗置，任意同点数牌入弃牌堆时失去体力，留至准备阶段改为回复并摸三"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 350,
+      "skill": "业仇",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#350 业仇 · 只有已损失至少两点体力者可选，每回合末失去一点，自己的回合开始清除"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 352,
+      "skill": "图南",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#352 图南 · 仅目标可见牌堆顶，原牌无距离限制或以普通杀使用"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 352,
+      "skill": "闭境",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#352 闭境 · 回合外失去令行动者额外弃二，留至准备则自行弃置"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 355,
+      "skill": "通渠",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#355 通渠 · 开局自带渠，耗体力增渠，持有者多摸后交装备立即使用，濒死清除",
+        "身份#355 通渠 · 给出陷坚时恢复为雷杀，只收入手牌，旧待办也不能装雷杀进装备区"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 355,
+      "skill": "挽澜",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#355 挽澜 · 仅致命伤害可用，结算藤甲加成后防止或照常进入濒死"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 362,
+      "skill": "度断",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#362 度断 · 重铸后使用者选择摸牌取消或弃置令其不能闪，回合仅一次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 362,
+      "skill": "共损",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#362 共损 · 双方同名手牌无法使用打出或弃置，回合开始解禁",
+        "身份#362 共损 · 受限的火杀与一张可用闪不能提供丈八或父魂入口"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 376,
+      "skill": "锦帆",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#376 锦帆/射却 · 铃花色互斥，响应和远射均补同花色牌且无视藤甲"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 376,
+      "skill": "射却",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#376 锦帆/射却 · 铃花色互斥，响应和远射均补同花色牌且无视藤甲"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 406,
+      "skill": "定品",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#406 定品/法恩 · 红桃返还类别，黑色摸牌并禁重复目标，方块翻面与连环触发法恩"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 406,
+      "skill": "法恩",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#406 定品/法恩 · 红桃返还类别，黑色摸牌并禁重复目标，方块翻面与连环触发法恩"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 436,
+      "skill": "势敌",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#436 势敌/骑射 · 阴拒红杀、阳锁黑杀，距离切换，装备转酒及手牌上限联动"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 436,
+      "skill": "骑射",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#436 势敌/骑射 · 阴拒红杀、阳锁黑杀，距离切换，装备转酒及手牌上限联动",
+        "身份#436 义释/骑射 · 获得他人装备并精确减伤一点，濒死时可转酒自救"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 436,
+      "skill": "义释",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#436 义释/骑射 · 获得他人装备并精确减伤一点，濒死时可转酒自救"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 438,
+      "skill": "异勇",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#438 异勇 · 获得来杀，跨距离以普通杀回击无武器者，伤害加一且不增加次数"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 438,
+      "skill": "擅械",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#438 擅械 · 获得武器，响应必须高于两倍攻击范围，等于阈值不能响应"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 440,
+      "skill": "掠影",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#440 掠影/莺舞 · 交替积椎，非伤害锦囊结算后追杀不占次数，杀后过河拆桥仍能再积椎"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 440,
+      "skill": "莺舞",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#440 掠影/莺舞 · 交替积椎，非伤害锦囊结算后追杀不占次数，杀后过河拆桥仍能再积椎"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 442,
+      "skill": "克己",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#442 克己/渡江 · 觉醒前两种代价各一次，禁桃，觉醒后单次并用夺荆破甲、取手牌、追加杀"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 442,
+      "skill": "渡江",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#442 克己/渡江 · 觉醒前两种代价各一次，禁桃，觉醒后单次并用夺荆破甲、取手牌、追加杀"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 443,
+      "skill": "节钺",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#443 节钺/狭援 · 可回赠，伤害完全消耗护甲才允许补回，取消不扣牌且每轮一次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 443,
+      "skill": "狭援",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#443 节钺/狭援 · 可回赠，伤害完全消耗护甲才允许补回，取消不扣牌且每轮一次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 446,
+      "skill": "耀武",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#446 耀武/扬威 · 红杀令来源回血，黑杀自己摸，发动后一阶段可远程多杀破甲"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 446,
+      "skill": "扬威",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#446 耀武/扬威 · 红杀令来源回血，黑杀自己摸，发动后一阶段可远程多杀破甲"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 403,
+      "skill": "引裾",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#403 引裾 · 不出杀者下次跳过出牌和弃牌，再下次恢复"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 403,
+      "skill": "持节",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#403 持节 · 仅首次单目标判定，七点取消，不再重复"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 411,
+      "skill": "明伐",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#411 明伐 · 先展示再拼点，六点胜过七点，取一牌并按原点数得到五点牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 411,
+      "skill": "戎备",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#411 戎备 · 保持原武器，分别装备空置的防具与两种坐骑，限定技不可再用"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 421,
+      "skill": "奉节",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#421 奉节 · 指定参照者，跟随其体力补到四张和弃至两张"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 421,
+      "skill": "请决",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#421 请决 · 拼点胜取消目标，未胜由自己承受，整轮一次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 422,
+      "skill": "直辩",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#422 直辩 · 拼点胜同时移入装备并回复，跳过紧接的一次摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 422,
+      "skill": "御严",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#422 御严 · 高体力出实体杀需交出更大点数的牌，拒交取消，虚拟杀无此限制"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 428,
+      "skill": "雅俊",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#428 雅俊/尊嫡 · 多摸且仅能以新牌拼点，置顶黑牌后判定受益人摸三"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 428,
+      "skill": "尊嫡",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#428 雅俊/尊嫡 · 多摸且仅能以新牌拼点，置顶黑牌后判定受益人摸三"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 435,
+      "skill": "司敌",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#435 司敌 · 私密预测不泄漏，重连后猜中他人可取消并反伤或摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 361,
+      "skill": "承诏",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#361 承诏 · 只在累计两张手牌后可拼点，平局不出杀，胜时远程无视藤甲"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 375,
+      "skill": "威风",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#375 威风 · 首次用杀结算后留惧，同名伤害增加，异名取牌，准备时移除"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 389,
+      "skill": "胆守",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#389 胆守 · 其他角色未指定时自动摸牌，被两次指定可支付两张牌反击"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 392,
+      "skill": "精策",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#392 精策 · 使用和响应进入弃牌堆均计数，置入装备区与普通弃置均不计"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 437,
+      "skill": "秉清",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#437 秉清 · 重复花色不触发，二三四种分别摸二、弃判定牌、造成伤害"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 496,
+      "skill": "邀名",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#496 邀名 · 取消不花费，交替返还，零次禁用，受伤后补充并最多四次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 383,
+      "skill": "灭计",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#383 灭计/绝策 · 展示黑锦囊置顶，目标交锦囊或弃非锦囊，有余牌仍符合绝策"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 383,
+      "skill": "绝策",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#383 灭计/绝策 · 展示黑锦囊置顶，目标交锦囊或弃非锦囊，有余牌仍符合绝策"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 383,
+      "skill": "焚城",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#383 焚城 · 上家弃一后下一人只有一张必受火伤，受伤后重置要求"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 384,
+      "skill": "峻刑",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#384 峻刑 · 弃二后对方翻面摸二或弃二并失体力，取消不付款"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 384,
+      "skill": "御策",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#384 御策 · 仅可弃异类手牌，拒绝则满宠回复一点"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 385,
+      "skill": "巧说",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#385 巧说/纵适 · 赢可远程增加目标，未赢禁锦囊，拼点后可取较小牌或顶牌",
+        "身份#385 巧说 · 借刀只可移除持刀人，移除后被杀者的武器不会被夺"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 385,
+      "skill": "纵适",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#385 巧说/纵适 · 赢可远程增加目标，未赢禁锦囊，拼点后可取较小牌或顶牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 386,
+      "skill": "纵玄",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#386 纵玄/直言 · 主动摸一置顶、弃置后任意置顶、展示装备后使用并回复"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 386,
+      "skill": "直言",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#386 纵玄/直言 · 主动摸一置顶、弃置后任意置顶、展示装备后使用并回复"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 394,
+      "skill": "惴恐",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#394 惴恐 · 胜则本回合只能对自己用牌，败则获得拼点牌并承受普通杀"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 394,
+      "skill": "求援",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#394 求援 · 允许赠桃，不能赠任意杀，拒绝则一同受杀"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 410,
+      "skill": "忠勇",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#410 忠勇 · 无闪收杀禁用，有闪可收闪赠杀，或赠闪令下一杀增伤且多出一张"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 302,
+      "skill": "祈禳",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#302 祈禳 · 实际装备后取得的锦囊才可无视距离，使用即摸一张"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 302,
+      "skill": "羽化",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#302 羽化 · 非基本牌免弃，按类别私看三张并分顶底，断线后保持先后顺序"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 305,
+      "skill": "揖让",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#305 揖让/招祸 · 仅非基本牌全部交付，体力上限同步，其他人濒死降上限并摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 305,
+      "skill": "招祸",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#305 揖让/招祸 · 仅非基本牌全部交付，体力上限同步，其他人濒死降上限并摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 305,
+      "skill": "义襄",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#305 义襄 · 只在体力更高者指定时给手牌中没有的基本牌，每回合一次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 334,
+      "skill": "挽危",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#334 挽危/约俭 · 过量伤害仍救到一点，自己濒死可弃二回血，同轮封锁"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 334,
+      "skill": "约俭",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#334 挽危/约俭 · 过量伤害仍救到一点，自己濒死可弃二回血，同轮封锁"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 335,
+      "skill": "礼让",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#335 礼让/名仕 · 额外摸二、黑牌归己红牌回血，弃牌取两张且跳过下次摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 335,
+      "skill": "名仕",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#335 礼让/名仕 · 额外摸二、黑牌归己红牌回血，弃牌取两张且跳过下次摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 373,
+      "skill": "急盟",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#373 急盟/率言 · 先取牌后按体力回赠，弃牌阶段公示手牌并由对方给牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 373,
+      "skill": "率言",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#373 急盟/率言 · 先取牌后按体力回赠，弃牌阶段公示手牌并由对方给牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 395,
+      "skill": "善檄",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#395 善檄/七哀 · 交非基本牌让对方选择，持檄回复后可给两张或失去体力"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 395,
+      "skill": "七哀",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#395 善檄/七哀 · 交非基本牌让对方选择，持檄回复后可给两张或失去体力"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 472,
+      "skill": "绝勇",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#472 绝勇 · 按入区顺序重放单目标实体牌，不会递归收牌，已离场的来源直接弃置",
+        "身份#472 破降/绝勇 · 转化不收，赠牌清空绝，摸三张不占上限，失去体力并限制次数"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 472,
+      "skill": "破降",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#472 破降/绝勇 · 转化不收，赠牌清空绝，摸三张不占上限，失去体力并限制次数"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 473,
+      "skill": "明察",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#473 明察 · 改版取顶三张中八点及以下，原序放回其余牌，再从他人随机得牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 473,
+      "skill": "敬重",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#473 敬重 · 弃两张黑牌后标记，下个出牌阶段只拿前三张结算后仍在弃牌堆的牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 493,
+      "skill": "结姻",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#493 结姻/良助/枭姬 · 开局指定助，赠牌换护甲，收妆后归吴，失去装备摸二再弃场上牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 493,
+      "skill": "良助",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#493 结姻/良助/枭姬 · 开局指定助，赠牌换护甲，收妆后归吴，失去装备摸二再弃场上牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 493,
+      "skill": "枭姬",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#493 结姻/良助/枭姬 · 开局指定助，赠牌换护甲，收妆后归吴，失去装备摸二再弃场上牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 495,
+      "skill": "筑舰",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#495 筑舰/断索 · 舰队至少两人，断索先解绑再逐个火伤，未选者不传导"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 495,
+      "skill": "断索",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#495 筑舰/断索 · 舰队至少两人，断索先解绑再逐个火伤，未选者不传导"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 497,
+      "skill": "燕语",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#497 燕语/樵拾 · 弃两张不同属性杀令另一人摸六，伤害源同意时回等量体力并摸二"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 497,
+      "skill": "樵拾",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#497 燕语/樵拾 · 弃两张不同属性杀令另一人摸六，伤害源同意时回等量体力并摸二"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 311,
+      "skill": "天香",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#311 天香/红颜 · 黑桃手牌按红桃支付，保留原伤害来源或改为失去体力并赠牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 311,
+      "skill": "红颜",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#311 天香/红颜 · 黑桃手牌按红桃支付，保留原伤害来源或改为失去体力并赠牌",
+        "身份#311 红颜 · 可改他人红桃判定与自己的黑桃判定，实体花色不变，不能改方块"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 391,
+      "skill": "据辽",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#391 据辽/讨灭 · 其他角色距离按势力增加，标记后互在范围，背水取牌赠人并增伤后移除"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 391,
+      "skill": "讨灭",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#391 据辽/讨灭 · 其他角色距离按势力增加，标记后互在范围，背水取牌赠人并增伤后移除"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 444,
+      "skill": "烈弓",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#444 烈弓 · 记录来牌和出牌花色，亮顶增伤封闪，重连不丢限制，结算清空",
+        "身份#444 烈弓 · 装备武器时保留属性，选择不发动时保留已记录花色"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 445,
+      "skill": "宴诛",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#445 宴诛/兴学 · 接受全部装备后失去宴诛，按体力上限选择并交给另一入选者或置顶"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 445,
+      "skill": "兴学",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#445 宴诛/兴学 · 接受全部装备后失去宴诛，按体力上限选择并交给另一入选者或置顶"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 445,
+      "skill": "诏缚",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#445 诏缚 · 只有主公才将相距一的目标纳入其他吴将攻击范围"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 492,
+      "skill": "渐营",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#492 渐营/矢北 · 2/3 三护甲开局，护甲抵消受伤仍触发矢北，转基本牌继承花色"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 492,
+      "skill": "矢北",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#492 渐营/矢北 · 2/3 三护甲开局，护甲抵消受伤仍触发矢北，转基本牌继承花色"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 308,
+      "skill": "狂骨",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#308 狂骨/奇谋 · 远距原本不触发，逐点选择回复和摸牌，限定与额外杀次数",
+        "身份#308 狂骨 · 自己火攻阵亡后传导仍结算，后续无来源伤害不可继承狂骨"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 308,
+      "skill": "奇谋",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#308 狂骨/奇谋 · 远距原本不触发，逐点选择回复和摸牌，限定与额外杀次数"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 310,
+      "skill": "据守",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#310 据守/解围 · 翻面摸四后自动装备，正面时弃手牌并移动装备，装备用作无懈"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 310,
+      "skill": "解围",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#310 据守/解围 · 翻面摸四后自动装备，正面时弃手牌并移动装备，装备用作无懈"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 366,
+      "skill": "弓骑",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#366 弓骑/解烦 · 有坐骑时无限攻击范围，弃非基本牌、限定技弃武器与助摸"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 366,
+      "skill": "解烦",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#366 弓骑/解烦 · 有坐骑时无限攻击范围，弃非基本牌、限定技弃武器与助摸"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 368,
+      "skill": "权计",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#368 权计/自立 · 多点受伤逐次置权，出牌结束手牌超体力再置权，觉醒获得排异"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 368,
+      "skill": "自立",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#368 权计/自立 · 多点受伤逐次置权，出牌结束手牌超体力再置权，觉醒获得排异"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 371,
+      "skill": "安恤",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#371 安恤 · 他人决定取得装备或随机手牌，区分额外摸牌、相等时不能再选"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 371,
+      "skill": "追忆",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#371 追忆 · 死亡后不能选择杀手，存活者摸三并回复一点"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 381,
+      "skill": "义从",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#381 义从/趫猛 · 体力决定双向距离，黑杀命中弃装备，仅坐骑回手"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 381,
+      "skill": "趫猛",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#381 义从/趫猛 · 体力决定双向距离，黑杀命中弃装备，仅坐骑回手"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 393,
+      "skill": "夺刀",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#393 夺刀/暗箭 · 受非杀伤害也能取武器，远距杀禁闪和增伤分别结算"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 393,
+      "skill": "暗箭",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#393 夺刀/暗箭 · 受非杀伤害也能取武器，远距杀禁闪和增伤分别结算"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 304,
+      "skill": "狂才",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#304 狂才 · 五秒开局，用牌各缩短一秒，距离与次数放开，摸五张立即离开出牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 304,
+      "skill": "舌剑",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#304 舌剑 · 弃两张花色不同可令他人失牌，同花色不触发"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 351,
+      "skill": "遣信",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#351 遣信 · 两封信分给不同角色，丢失后失效，保留可选择减上限或助摸",
+        "身份#351 遣信 · 取消不耗牌，批量选择后再分配，旧操作不能重复提交"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 351,
+      "skill": "镇行",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#351 镇行 · 结束与受伤都有时机，私看三张只能取唯一花色，其余顺序不变"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 359,
+      "skill": "昭汉",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#359 昭汉 · 四次增上限并回复，接着三次削减，之后不再改变"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 359,
+      "skill": "让节",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#359 让节 · 按点数分别选择移动或获取对应牌类，两项均追加摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 359,
+      "skill": "义争",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#359 义争 · 赢时仅跳过下次摸牌，输或同点时降低上限"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 360,
+      "skill": "周旋",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#360 周旋 · 猜中决斗应答用杀触发私分三张，只检查首张"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 360,
+      "skill": "丰积",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#360 丰积 · 与上个回合末手牌数比较，符合时多摸二且按上限留牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 379,
+      "skill": "诤荐",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#379 诤荐/告援 · 结算杀前转移给被荐者，期间的出牌在下回合开始兑换摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 379,
+      "skill": "告援",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#379 诤荐/告援 · 结算杀前转移给被荐者，期间的出牌在下回合开始兑换摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 380,
+      "skill": "血卫",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#380 血卫/烈斥 · 选择仅自己可见，替受与反击保留属性，首次消耗，濒死来源弃牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 380,
+      "skill": "烈斥",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#380 血卫/烈斥 · 选择仅自己可见，替受与反击保留属性，首次消耗，濒死来源弃牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 306,
+      "skill": "破橹",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#306 破橹 · 首次生成方块九唯一霹雳车，造成伤害后弃光装备，弃牌堆可复用",
+        "身份#306 破橹/筹略 · 无车受伤补牌并使用随机武器，接受赠牌后复用上次伤害牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 306,
+      "skill": "筹略",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#306 破橹/筹略 · 无车受伤补牌并使用随机武器，接受赠牌后复用上次伤害牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 412,
+      "skill": "渊清",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#412 渊清/疏陈 · 用牌类别各取一张入仁，四张濒死时全取回复，公共区随重连恢复"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 412,
+      "skill": "疏陈",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#412 渊清/疏陈 · 用牌类别各取一张入仁，四张濒死时全取回复，公共区随重连恢复"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 417,
+      "skill": "济世",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#417 济世/病论 · 无伤牌入仁，有伤牌不入，六张容量及溢出不摸，取出补一后可延迟治疗"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 417,
+      "skill": "病论",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#417 济世/病论 · 无伤牌入仁，有伤牌不入，六张容量及溢出不摸，取出补一后可延迟治疗"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 417,
+      "skill": "疗疫",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#417 疗疫 · 手牌较少时从仁取差额，较多时至多回存四张"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 418,
+      "skill": "戈帛",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#418 戈帛/颂蜀 · 真实回复将牌入仁，体力更高者改取仁后不得指定其他角色"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 418,
+      "skill": "颂蜀",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#418 戈帛/颂蜀 · 真实回复将牌入仁，体力更高者改取仁后不得指定其他角色"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 332,
+      "skill": "笃烈",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#332 笃烈/破围 · 高体力出杀红桃取消，受伤移围，整批传递跳过本人，夺牌让其本回合能打到自己"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 332,
+      "skill": "破围",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#332 笃烈/破围 · 高体力出杀红桃取消，受伤移围，整批传递跳过本人，夺牌让其本回合能打到自己",
+        "身份#332 破围 · 首次濒死清围并弃尽装备，成功后实体杀摸牌，贪三张则不能再出杀"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 349,
+      "skill": "法箓",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#349 法箓/真仪/点化 · 四符私看重排，消耗玉清，紫微改成黑桃五，后土濒死自救，方块符在属性伤害后取三类"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 349,
+      "skill": "真仪",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#349 法箓/真仪/点化 · 四符私看重排，消耗玉清，紫微改成黑桃五，后土濒死自救，方块符在属性伤害后取三类"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 349,
+      "skill": "点化",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#349 法箓/真仪/点化 · 四符私看重排，消耗玉清，紫微改成黑桃五，后土濒死自救，方块符在属性伤害后取三类"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 367,
+      "skill": "疬火",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#367 疬火/醇醪 · 普通杀转火，横置伤害与传导累计扣血，酿酒救濒死"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 367,
+      "skill": "醇醪",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#367 疬火/醇醪 · 普通杀转火，横置伤害与传导累计扣血，酿酒救濒死"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 408,
+      "skill": "乡害",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#408 乡害/除害 · 装备作酒，给拼点加值并补装，使命成功获彰名，梅花杀不可闪与手牌豁免"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 408,
+      "skill": "除害",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#408 乡害/除害 · 装备作酒，给拼点加值并补装，使命成功获彰名，梅花杀不可闪与手牌豁免",
+        "身份#408 除害 · 加值后六点仍输，使命失败不再触发"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 382,
+      "skill": "备诛",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#382 备诛 · 私看后先后使用元素杀和普通杀，按实际受伤摸牌，不占当前角色次数",
+        "身份#382 备诛 · 无杀时弃置并可送杀，取消不泄露或消耗次数"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 404,
+      "skill": "合击",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#404 合击 · 红杀与决斗后可用手牌远程追加，不占次数并获红牌，黑杀无效"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 407,
+      "skill": "殉义",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#407 殉义 · 实际开局结义、互伤排除、第三人交战按点数摸弃，死亡可转交"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 409,
+      "skill": "天算",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#409 天算 · 暗增签与五类结果，护甲后限伤、禁桃酒及下回合到期"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 318,
+      "skill": "死谏",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#318 死谏/随势 · 失去末手弃他人装备，同势力来源将别人打入濒死摸一张，同势力阵亡失血"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 318,
+      "skill": "随势",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#318 死谏/随势 · 失去末手弃他人装备，同势力来源将别人打入濒死摸一张，同势力阵亡失血"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 320,
+      "skill": "生息",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#320 生息/守成 · 同势力回合外失去末手可补，弃牌前须本回合未造成过伤害"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 320,
+      "skill": "守成",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#320 生息/守成 · 同势力回合外失去末手可补，弃牌前须本回合未造成过伤害"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 323,
+      "skill": "断绁",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#323 断绁/奋命 · 双方横置，结束逐人各弃一张。旧版同名印次不混入新版和国战"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 323,
+      "skill": "奋命",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#323 断绁/奋命 · 双方横置，结束逐人各弃一张。旧版同名印次不混入新版和国战"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 413,
+      "skill": "博名",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#413 博名/恶荐 · 同类触发一次，选择受伤或展示弃光，每阶段两次后结束摸一"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 413,
+      "skill": "恶荐",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#413 博名/恶荐 · 同类触发一次，选择受伤或展示弃光，每阶段两次后结束摸一"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 414,
+      "skill": "舍裔",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#414 舍裔/天音 · 仅保护体力更少者，按本人当前体力给牌，结束只补未用牌类"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 414,
+      "skill": "天音",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#414 舍裔/天音 · 仅保护体力更少者，按本人当前体力给牌，结束只补未用牌类"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 419,
+      "skill": "知命",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#419 知命 · 准备与弃牌末分别摸一，允许置顶与放弃，私有牌序正确"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 419,
+      "skill": "星卜",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#419 星卜 · 三红额外摸二和加杀，两红减杀跳弃牌，无红准备弃手牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 423,
+      "skill": "毅烈",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#423 毅烈/奋命 · 双选付一点体力，连环或取牌；杀被闪抵消摸一且可再出杀"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 423,
+      "skill": "奋命",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#423 毅烈/奋命 · 双选付一点体力，连环或取牌；杀被闪抵消摸一且可再出杀"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 425,
+      "skill": "躁厉",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#425 躁厉 · 旧手牌禁用，回合内新牌可用；厉上限四，移除后换牌并失体力"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 426,
+      "skill": "峻攻",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#426 峻攻/等力 · 同体力指定目标后可摸，首杀闪避后费用增加，命中本回合封锁"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 426,
+      "skill": "等力",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#426 峻攻/等力 · 同体力指定目标后可摸，首杀闪避后费用增加，命中本回合封锁"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 313,
+      "skill": "荐杰",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#313 荐杰 · 首回合分印，凤印三次连环后关闭，转移合印后业炎耗尽双印"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 313,
+      "skill": "称好",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#313 称好/隐士 · 空身防属性与锦囊，起点只看一次三张，私下选牌分配给任意角色"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 313,
+      "skill": "隐士",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#313 称好/隐士 · 空身防属性与锦囊，起点只看一次三张，私下选牌分配给任意角色"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 387,
+      "skill": "败移",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#387 败移/景略/擅立 · 身份手牌不交换，死士闪无效，另一次弃牌取回，三选一的主公技和专属表情只能给受授者"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 387,
+      "skill": "景略",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#387 败移/景略/擅立 · 身份手牌不交换，死士闪无效，另一次弃牌取回，三选一的主公技和专属表情只能给受授者",
+        "身份#387 景略 · 标记的装备支付并入弃牌堆，未装备、未收回，不影响下次用牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 387,
+      "skill": "擅立",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#387 败移/景略/擅立 · 身份手牌不交换，死士闪无效，另一次弃牌取回，三选一的主公技和专属表情只能给受授者"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 388,
+      "skill": "弘仪",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#388 弘仪/劝封 · 受指定者判黑减伤判红补牌，阵亡后只承继非主公技"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 388,
+      "skill": "劝封",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#388 弘仪/劝封 · 受指定者判黑减伤判红补牌，阵亡后只承继非主公技",
+        "身份#388 劝封 · 濒死改用另一条限定分支，增加两点上限并恢复四点"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 312,
+      "skill": "评才",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#312 评才/隐世 · 仅有三个阶段，延时锦囊不能指定，擦净卧龙后伤一人，放弃依然计次",
+        "身份#312 评才 · 水镜有司马徽时可移动武器，凤雏能多目标横置，玄剑摸牌并回血"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 312,
+      "skill": "隐世",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#312 评才/隐世 · 仅有三个阶段，延时锦囊不能指定，擦净卧龙后伤一人，放弃依然计次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 374,
+      "skill": "整经",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#374 整经 · 同名停止、不同名一张存经一张自取，保存恢复后经主跳过判定和摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 441,
+      "skill": "断粮",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#441 断粮 · 双方暗选，同项拦截，异项隔座兵粮或决斗，已有兵粮可改取一张牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 441,
+      "skill": "势迫",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#441 势迫 · 两人断粮，一人交手牌一人受伤，所交牌可以转赠"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 452,
+      "skill": "暝眩",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#452 暝眩/陷仇 · 随机赠牌后无杀须还牌补摸，第三人自愿弃一张追杀，命中后恢复"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 452,
+      "skill": "陷仇",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#452 暝眩/陷仇 · 随机赠牌后无杀须还牌补摸，第三人自愿弃一张追杀，命中后恢复"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 415,
+      "skill": "固营",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#415 固营 · 回合外出闪，当前行动者选择交牌或令其收回。装备收回后使用，准备阶段偿还"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 415,
+      "skill": "睦阵",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#415 睦阵 · 两条路线各限一次，换来的装备可以移给另一人并拿手牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 416,
+      "skill": "据土",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#416 据土/邀虎/怀璧 · 按势力人数藏生和增加主公上限，交生后未出杀，指定刘璋时须交二牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 416,
+      "skill": "邀虎",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#416 据土/邀虎/怀璧 · 按势力人数藏生和增加主公上限，交生后未出杀，指定刘璋时须交二牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 416,
+      "skill": "怀璧",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#416 据土/邀虎/怀璧 · 按势力人数藏生和增加主公上限，交生后未出杀，指定刘璋时须交二牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 420,
+      "skill": "椎锋",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#420 椎锋 · 魏势力决斗遭反击可防止该伤害，此阶段关闭技能"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 420,
+      "skill": "冲坚",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#420 冲坚/却敌 · 吴势力装备转杀，无视距离和防具，背水夺手牌增伤后按伤害取装备"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 420,
+      "skill": "却敌",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#420 冲坚/却敌 · 吴势力装备转杀，无视距离和防具，背水夺手牌增伤后按伤害取装备",
+        "身份#420 仇决/却敌 · 击杀后加体力上限、摸二并再获一次发动机会"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 420,
+      "skill": "仇决",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#420 仇决/却敌 · 击杀后加体力上限、摸二并再获一次发动机会"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 424,
+      "skill": "芳踪",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#424 芳踪/象阵 · 范围内双方伤害牌受限，南蛮免疫，有人受伤后双方摸牌，结束时补足"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 424,
+      "skill": "象阵",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#424 芳踪/象阵 · 范围内双方伤害牌受限，南蛮免疫，有人受伤后双方摸牌，结束时补足"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 424,
+      "skill": "嬉战",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#424 嬉战 · 四花色分别触发酒、无中、铁索或火杀，弃牌后芳踪临时失效"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 448,
+      "skill": "抵诽",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#448 抵诽/严教 · 弃掉同花色回复，同回合第二次不发动。同花色全部送出且下回合按张数补摸"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 448,
+      "skill": "严教",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#448 抵诽/严教 · 弃掉同花色回复，同回合第二次不发动。同花色全部送出且下回合按张数补摸"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 390,
+      "skill": "盗戟",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#390 盗戟 · 取消无代价，换武器后对原主造成伤害，防具不造成伤害",
+        "身份#390 盗戟 · 取得陷坚后还原三种杀，既不装备也不追加武器伤害",
+        "身份#390 盗戟 · attack 攻车防止取得，耐久只减一次且不得伪造使用",
+        "身份#390 盗戟 · defense 攻车防止取得，耐久只减一次且不得伪造使用"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 353,
+      "skill": "浮海",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#353 浮海 · 暗选独立保密，揭晓按下家连续相同结果结算"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 369,
+      "skill": "将驰",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#369 将驰 · 出牌阶段开始二选一，禁杀与额外远程出杀分离"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 377,
+      "skill": "治严",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#377 治严 · 补牌禁指定他人，超额手牌可成组转交且不会重复发动"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 378,
+      "skill": "知略",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#378 知略 · 失去体力，移动场上牌或摸牌远程出杀，不占用杀次数"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 307,
+      "skill": "烈弓",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#307 烈弓 · 点数扩大射程，手牌判定禁闪与体力判定增伤分别生效"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 309,
+      "skill": "神速",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#309 神速 · 第三项翻面跳过弃牌，不损失手牌且杀无距离限制"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 303,
+      "skill": "缮甲",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#303 缮甲 · 失去装备抵扣弃牌费用，不弃基本和锦囊后远程出杀",
+        "身份#303 缮甲 · 批量弃置按重连后的剩余数量校验，重复、越界和错误席位不扣牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 691,
+      "skill": "筑殿",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#691 筑殿/罗材 · 选牌排除同点，授予罗材与上限，按牌名共字或点数收取",
+        "身份#691 筑殿/罗材 · 驳回大点数追加，五张亮五、九张初伤触发、十三张完成阵营胜利"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 691,
+      "skill": "罗材",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#691 筑殿/罗材 · 选牌排除同点，授予罗材与上限，按牌名共字或点数收取",
+        "身份#691 筑殿/罗材 · 驳回大点数追加，五张亮五、九张初伤触发、十三张完成阵营胜利"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 692,
+      "skill": "隐锋",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#692 隐锋/陇骁 · 获得伤害实体牌，受伤后降低上限，加一次摸牌，不重复结算",
+        "身份#692 隐锋 · 双方本回合都不能回复，无牌伤害没有拿牌选择，下回合解除",
+        "身份#692 隐锋 · 不屈及三种涅槃均须完成被阻止回复后的濒死，不得零体力存活"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 692,
+      "skill": "陇骁",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#692 隐锋/陇骁 · 获得伤害实体牌，受伤后降低上限，加一次摸牌，不重复结算",
+        "身份#692 决仇/马术/陇骁 · 距离修正影响范围，上限变化分别触发，仅可额外对失血较少者出杀"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 692,
+      "skill": "决仇",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#692 决仇/马术/陇骁 · 距离修正影响范围，上限变化分别触发，仅可额外对失血较少者出杀"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 692,
+      "skill": "马术",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#692 决仇/马术/陇骁 · 距离修正影响范围，上限变化分别触发，仅可额外对失血较少者出杀"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 698,
+      "skill": "维清",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#698 维清 · 魔将可选势力，只记录首次非转化锦囊，翻面摸牌后梅花越距不限次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 698,
+      "skill": "式微",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#698 式微 · 七梅花入境，仅收取非使用弃牌，梅花锦囊额外取一张，翻面清境"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 698,
+      "skill": "黍离",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#698 黍离 · 不改原生酒，红桃衍生牌无点数且不占上限，用后返回，待同花色锦囊解锁",
+        "身份#698 黍离 · 另一选项取两张同花色牌，取消没有代价"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 660,
+      "skill": "逆固",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#660 逆固/戮连 · 暗选后缺交牌者转为增伤，类别用尽且双条件达成才乘势"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 660,
+      "skill": "戮连",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#660 逆固/戮连 · 暗选后缺交牌者转为增伤，类别用尽且双条件达成才乘势",
+        "身份#660 戮连 · 仅体力条件不产生摸牌和乘势"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 661,
+      "skill": "凶图",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#661 凶图/先率 · 首个花色的杀不占次数，非凶图伤害摸牌，零成本再发动"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 661,
+      "skill": "先率",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#661 凶图/先率 · 首个花色的杀不占次数，非凶图伤害摸牌，零成本再发动"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 662,
+      "skill": "炽沄",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#662 炽沄/焰洄 · 每阶段首获、赠牌同色展示、重复亮牌被弃，阶段结束二选一"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 662,
+      "skill": "焰洄",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#662 炽沄/焰洄 · 每阶段首获、赠牌同色展示、重复亮牌被弃，阶段结束二选一"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 662,
+      "skill": "雄姿",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#662 雄姿/焚涛 · 雄姿保留第一项，连环后续递增，自己回合外不再发动"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 662,
+      "skill": "焚涛",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#662 雄姿/焚涛 · 雄姿保留第一项，连环后续递增，自己回合外不再发动",
+        "身份#662 焚涛 · 弃半向上取整并于受伤后恢复连环"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 663,
+      "skill": "箜声",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#663 箜声/良姻 · 失去体力后扣置，给人摸牌，结束时用一张，余牌回手触发弃牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 663,
+      "skill": "良姻",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#663 箜声/良姻 · 失去体力后扣置，给人摸牌，结束时用一张，余牌回手触发弃牌",
+        "身份#663 良姻 · 轮末唯一被指定者可回复一点"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 664,
+      "skill": "负隅",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#664 负隅/瞻势 · 赢时杀额外执行，押中后摸三，拼点前隐去暗选手牌",
+        "身份#664 负隅 · 同点使用者未赢，取消当前目标；重复相同结果摸二"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 664,
+      "skill": "瞻势",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#664 负隅/瞻势 · 赢时杀额外执行，押中后摸三，拼点前隐去暗选手牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 666,
+      "skill": "音洄",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#666 音洄/合韵 · 获得当前印次的咆哮，合韵主动放弃后恢复次数限制"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 666,
+      "skill": "合韵",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#666 音洄/合韵 · 获得当前印次的咆哮，合韵主动放弃后恢复次数限制"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 667,
+      "skill": "拒战",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#667 拒战 · 蜀将初始阴，第三次自己出杀时乘势，取回杀并封锁重复目标"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 668,
+      "skill": "奉迎",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#668 奉迎 · 范围内各用一张无中生有，最高体力上限奖励额外回合"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 668,
+      "skill": "征辟",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#668 征辟 · 对方选择三张，收牌后等量回赠，下次扩充人数"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 669,
+      "skill": "避锋",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#669 避锋/宿望 · 无人响应则失体力，未受伤可于回合结束存牌并替代摸牌",
+        "身份#669 避锋 · 群体牌被其他人响应后摸两张"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 669,
+      "skill": "宿望",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#669 避锋/宿望 · 无人响应则失体力，未受伤可于回合结束存牌并替代摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 670,
+      "skill": "绮胄",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#670 绮胄/闪袭 · 新装备可标记杀，再装备奖励两张应机，转决斗对同一人限一次",
+        "身份#670 绮胄 · 摸牌阶段额外获得两张应机，回合末所有手中的应机一起移入弃牌堆"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 670,
+      "skill": "闪袭",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#670 绮胄/闪袭 · 新装备可标记杀，再装备奖励两张应机，转决斗对同一人限一次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 672,
+      "skill": "武翊",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#672 武翊 · 从真实响应记录，逐级解锁虚拟杀、次数、距离与四张手牌",
+        "身份#672 武翊 · 一体力且记录四种基本牌时，弃牌阶段不反复弃三补三，正常交接回合"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 672,
+      "skill": "摧锋",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#672 摧锋 · 回合内打出过一张杀，回合末虚拟决斗造成两点伤害，每轮两次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 674,
+      "skill": "裨阙",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#674 裨阙/忠纯 · 私看后不能给同名牌，按牌名数补牌，弃牌返还后可用",
+        "身份#674 裨阙 · 给出两个不同名字后从空手补至两张"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 674,
+      "skill": "忠纯",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#674 裨阙/忠纯 · 私看后不能给同名牌，按牌名数补牌，弃牌返还后可用"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 632,
+      "skill": "令法",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#632 令法/治暗 · 杀违令受伤，装备后可弃手牌取走，第三轮获得奸雄且治暗不叠加"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 632,
+      "skill": "治暗",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#632 令法/治暗 · 杀违令受伤，装备后可弃手牌取走，第三轮获得奸雄且治暗不叠加"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 639,
+      "skill": "权宠",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#639 权宠/任行 · 结束弃光手牌并插入额外回合，任行摸牌，非唯一最高失去体力"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 639,
+      "skill": "任行",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#639 权宠/任行 · 结束弃光手牌并插入额外回合，任行摸牌，非唯一最高失去体力"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 640,
+      "skill": "肆恣",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#640 肆恣/挟志 · 蓄力过量提高上限，杀增伤，回合结束结算扣体力及补充蓄力"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 640,
+      "skill": "挟志",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#640 肆恣/挟志 · 蓄力过量提高上限，杀增伤，回合结束结算扣体力及补充蓄力"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 640,
+      "skill": "迂难",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#640 迂难/克昌 · 本轮先有人阵亡，主公令他人濒死时觉醒，群阵营获得远距杀"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 640,
+      "skill": "克昌",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#640 迂难/克昌 · 本轮先有人阵亡，主公令他人濒死时觉醒，群阵营获得远距杀"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 641,
+      "skill": "开济",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#641 开济/慑叛 · 非基本牌额外摸牌，摸到等手牌数取消对自己的杀"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 641,
+      "skill": "慑叛",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#641 开济/慑叛 · 非基本牌额外摸牌，摸到等手牌数取消对自己的杀"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 644,
+      "skill": "共谋",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#644 共谋/正朔 · 交换获得奇策和看破，正朔重发四张，临时技能在回合后消失"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 644,
+      "skill": "正朔",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#644 共谋/正朔 · 交换获得奇策和看破，正朔重发四张，临时技能在回合后消失"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 647,
+      "skill": "冲垒",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#647 冲垒/荡势/合御 · 非基本手牌成为闪，响应后取牌，身份不扩展基本牌，荡势可承伤",
+        "身份#647 冲垒 · 迟注册飞径、料势、翊赞及蛊惑不能绕过限制；非基本手牌仍可当闪",
+        "身份#647 冲垒 · 翊赞两步选择都排除非基本手牌，允许两张基本牌响应",
+        "身份#647 冲垒 · 手中只剩锦囊时，蛊惑不能发起无懈响应；有基本牌时也不可选择锦囊"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 647,
+      "skill": "荡势",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#647 冲垒/荡势/合御 · 非基本手牌成为闪，响应后取牌，身份不扩展基本牌，荡势可承伤"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 647,
+      "skill": "合御",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#647 冲垒/荡势/合御 · 非基本手牌成为闪，响应后取牌，身份不扩展基本牌，荡势可承伤"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 649,
+      "skill": "陷坚",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#649 陷坚/折锐/合御 · 杀置入防具栏，可令持有者决定陷坚，失去时恢复原名并受伤，身份无合御摸牌",
+        "身份#649 陷坚 · 移动期间按安装时的槽位检查，目标栏位废除时还原实体杀并弃置"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 649,
+      "skill": "折锐",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#649 陷坚/折锐/合御 · 杀置入防具栏，可令持有者决定陷坚，失去时恢复原名并受伤，身份无合御摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 649,
+      "skill": "合御",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#649 陷坚/折锐/合御 · 杀置入防具栏，可令持有者决定陷坚，失去时恢复原名并受伤，身份无合御摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 650,
+      "skill": "藏铗",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#650 藏铗/堕洄/跃渊 · 记录回合外花色，免疫未缴费的异花色杀，摸牌再清除记录"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 650,
+      "skill": "堕洄",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#650 藏铗/堕洄/跃渊 · 记录回合外花色，免疫未缴费的异花色杀，摸牌再清除记录"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 650,
+      "skill": "跃渊",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#650 藏铗/堕洄/跃渊 · 记录回合外花色，免疫未缴费的异花色杀，摸牌再清除记录"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 654,
+      "skill": "巧变",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#654 巧变/料势 · 费用分属不同区域，跳摸与弃，巧变取牌后转杀且限一次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 654,
+      "skill": "料势",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#654 巧变/料势 · 费用分属不同区域，跳摸与弃，巧变取牌后转杀且限一次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 656,
+      "skill": "震袭",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#656 震袭/扬师 · 首伤增加攻击范围，再受伤找杀，背水弃手牌并移装备"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 656,
+      "skill": "扬师",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#656 震袭/扬师 · 首伤增加攻击范围，再受伤找杀，背水弃手牌并移装备"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 657,
+      "skill": "驭雳",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#657 驭雳/霆威/寂灭 · 不选进入连环，雷伤提高，消耗八霆后驭雳攻防两项再解锁"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 657,
+      "skill": "霆威",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#657 驭雳/霆威/寂灭 · 不选进入连环，雷伤提高，消耗八霆后驭雳攻防两项再解锁",
+        "身份#657 霆威 · 非锁定技失效持续至目标下回合结束，技能恢复后不再禁用"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 657,
+      "skill": "寂灭",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#657 驭雳/霆威/寂灭 · 不选进入连环，雷伤提高，消耗八霆后驭雳攻防两项再解锁"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 658,
+      "skill": "驱乘",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#658 驱乘/羌勇 · 首杀只能命中相邻席，闪避后转向下一席，弃空手牌增伤且退还次数",
+        "身份#658 驱乘 · 上下家起手分别沿原方向越过连续藤甲与闪，抵达自己前停止"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 658,
+      "skill": "羌勇",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#658 驱乘/羌勇 · 首杀只能命中相邻席，闪避后转向下一席，弃空手牌增伤且退还次数"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 600,
+      "skill": "酣战",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#600 酣战/振锋 · 可取消重设，体力基准与存活人数基准分别保存，双方补牌再决斗"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 600,
+      "skill": "振锋",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#600 酣战/振锋 · 可取消重设，体力基准与存活人数基准分别保存，双方补牌再决斗"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 600,
+      "skill": "战烈",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#600 战烈 · 近程限制、记烈和烈满六强化伤害与摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 601,
+      "skill": "雄进",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#601 雄进/镇边 · 失血补手牌，弃光非基本牌，四种花色后提升上限并清空"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 601,
+      "skill": "暴袭",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#601 暴袭 · 同批两张基本牌触发决斗，取消不损上限，支付后本轮不重发"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 611,
+      "skill": "间计",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#611 间计 · 未翻开前密牌不可见，拼点双方可同时改选同一实体牌，伤害各一次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 611,
+      "skill": "远谟",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#611 远谟 · 受伤后移动武器，失牌者按攻击范围减少人数摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 621,
+      "skill": "浮图",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#621 浮图/净土/佛宗 · 结算时依伤害与回复收黑红业，取回后才有免计上限及增伤"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 621,
+      "skill": "净土",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#621 浮图/净土/佛宗 · 结算时依伤害与回复收黑红业，取回后才有免计上限及增伤"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 621,
+      "skill": "佛宗",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#621 浮图/净土/佛宗 · 结算时依伤害与回复收黑红业，取回后才有免计上限及增伤"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 621,
+      "skill": "劫辨",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#621 劫辨 · 本阶段无伤，允许无手牌改用业拼点，胜者决定造成伤害"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 622,
+      "skill": "飞径",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#622 飞径/骁戈 · 路上暗选共同展示，追加同色目标防伤并回收其牌，原目标正常受伤"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 622,
+      "skill": "骁戈",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#622 飞径/骁戈 · 路上暗选共同展示，追加同色目标防伤并回收其牌，原目标正常受伤",
+        "身份#622 骁戈 · 单一目标在杀结算完毕后再决斗"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 631,
+      "skill": "清蹈",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#631 清蹈/修耕 · 受伤后找闪，未受伤找杀，记录数相等同时加摸和上限"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 631,
+      "skill": "修耕",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#631 清蹈/修耕 · 受伤后找闪，未受伤找杀，记录数相等同时加摸和上限"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 631,
+      "skill": "陈赦",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#631 陈赦 · 濒死依次弃三张同花色牌救回至上限并永久失技"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 633,
+      "skill": "诫节",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#633 诫节/清识 · 私看后弃尽异花色，同阵营互摸，保留花色无限杀"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 633,
+      "skill": "清识",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#633 诫节/清识 · 私看后弃尽异花色，同阵营互摸，保留花色无限杀"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 635,
+      "skill": "急筹",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#635 急筹/机论 · 虚拟锦囊只记一次，禁止使用同名实体，赠出后受伤按记录摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 635,
+      "skill": "机论",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#635 急筹/机论 · 虚拟锦囊只记一次，禁止使用同名实体，赠出后受伤按记录摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 636,
+      "skill": "摧阵",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#636 摧阵/溃离 · 开局废除三个武器栏，摸牌加三封顶，伤害来源恢复武器栏"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 636,
+      "skill": "溃离",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#636 摧阵/溃离 · 开局废除三个武器栏，摸牌加三封顶，伤害来源恢复武器栏"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 638,
+      "skill": "好施",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#638 好施 · 仅指定席看到可借用手牌，响应时最后一张触发补至三张"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 638,
+      "skill": "缔盟",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#638 缔盟 · 手牌相差三张仍可交换，手牌较少者按发动者已损失体力摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 603,
+      "skill": "阻进",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#603 阻进 · 受伤不为最低方可出杀，同回合各用一次闪与杀"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 603,
+      "skill": "节谏",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#603 节谏 · 交牌与转移唯一目标，至该角色回合结束比较体力"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 605,
+      "skill": "漫卷",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#605 漫卷 · 成组摸牌中自选牌置顶，弃牌堆按不同类别回补且可取消"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 605,
+      "skill": "养名",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#605 养名/共砺 · 三张手牌离手触发，身份局无协同加成，同花色仅能用一张"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 605,
+      "skill": "共砺",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#605 养名/共砺 · 三张手牌离手触发，身份局无协同加成，同花色仅能用一张"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 608,
+      "skill": "谮构",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#608 谮构/诽离 · 私看同名手牌换杀后移诬防止伤害，禁选该席"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 608,
+      "skill": "诽离",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#608 谮构/诽离 · 私看同名手牌换杀后移诬防止伤害，禁选该席"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 610,
+      "skill": "符济",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#610 符济 · 逐张指定后收牌者使用杀，获得同花色牌且伤害加一"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 610,
+      "skill": "道转",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#610 道转 · 取消不扣资源，弃置当前行动者一张牌作闪后本轮禁用"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 612,
+      "skill": "惩凶",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#612 惩凶/妄专 · 同色弃牌造成非游戏牌伤害，再摸一张并令当前行动者失效"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 612,
+      "skill": "妄专",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#612 惩凶/妄专 · 同色弃牌造成非游戏牌伤害，再摸一张并令当前行动者失效"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 613,
+      "skill": "无双",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#613 无双/利驭 · 无响应增伤，取两张后补两张并按三类牌授予临时技能",
+        "身份#613 无双 · 对手只出一闪仍受伤但不会追加伤害"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 613,
+      "skill": "利驭",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#613 无双/利驭 · 无响应增伤，取两张后补两张并按三类牌授予临时技能"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 616,
+      "skill": "敢决",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#616 敢决/筑墼 · 装备出杀越距封闪且不计次，弃同花色手牌装牌得护甲"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 616,
+      "skill": "筑墼",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#616 敢决/筑墼 · 装备出杀越距封闪且不计次，弃同花色手牌装牌得护甲"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 617,
+      "skill": "往烈",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#617 往烈/弘毅 · 指定手牌越距不可响应，结算后只对自己用牌，毅先清后摸保留原数"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 617,
+      "skill": "弘毅",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#617 往烈/弘毅 · 指定手牌越距不可响应，结算后只对自己用牌，毅先清后摸保留原数"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 618,
+      "skill": "匡襄",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#618 匡襄/蓄业 · 手牌较多可交换，交接牌失尽时额外蓄业，最多者置顶一张"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 618,
+      "skill": "蓄业",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#618 匡襄/蓄业 · 手牌较多可交换，交接牌失尽时额外蓄业，最多者置顶一张"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 619,
+      "skill": "润微",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#619 润微 · 本阶段自获牌清理，失去等量后再次分配只能选择未获牌者"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 619,
+      "skill": "霜怀",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#619 霜怀 · 同一回合限一次，再护同一目标额外摸牌，保护他人失去体力"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 620,
+      "skill": "鸱张",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#620 鸱张/断鞅 · 黑桃杀越距，弃红杀锁红色响应，阶段末再打出封存的杀并重铸"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 620,
+      "skill": "断鞅",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#620 鸱张/断鞅 · 黑桃杀越距，弃红杀锁红色响应，阶段末再打出封存的杀并重铸"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 623,
+      "skill": "刚鲠",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#623 刚鲠/死谏 · 交出全部手牌选择背水，下一张牌后弃牌，最多手牌时结算摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 623,
+      "skill": "死谏",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#623 刚鲠/死谏 · 交出全部手牌选择背水，下一张牌后弃牌，最多手牌时结算摸牌"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 106,
+      "skill": "散谣",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#106 散谣/制蛮 · 不能指定低体力者，取消不亮将不弃牌，弃牌命中时可放弃制蛮"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 106,
+      "skill": "制蛮",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#106 散谣/制蛮 · 不能指定低体力者，取消不亮将不弃牌，弃牌命中时可放弃制蛮",
+        "国战#106 制蛮 · 防止伤害取得判定牌，同势力受益者选择副将，异势力没有选择权"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 308,
+      "skill": "狂骨",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#308 狂骨 · 近距离两点伤害只触发一次，暗将可拒绝，明置后不重复旧版回血"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 113,
+      "skill": "奇策",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#113 奇策 · 暗副将明置、单张手牌不能出群体锦囊或多目标铁索，结算后更换副将",
+        "国战#113 奇策 · 目标数等于手牌数可群攻，取消不计次数，明将后可保留原副将"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 113,
+      "skill": "智愚",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#113 智愚 · 放弃不暴露暗将，同色时弃来源手牌且不能弃装备"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 320,
+      "skill": "生息",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#320 生息/守成 · 暗将拒绝时不泄露，明置后可令同势力的空手角色补牌",
+        "国战#320 生息 · 准备阶段造成伤害也会阻止摸牌"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 320,
+      "skill": "守成",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#320 生息/守成 · 暗将拒绝时不泄露，明置后可令同势力的空手角色补牌"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 323,
+      "skill": "断绁",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#323 断绁/奋命 · 暗置副将主动连环，自己与目标各弃一张，判定区不计入"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 323,
+      "skill": "奋命",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#323 断绁/奋命 · 暗置副将主动连环，自己与目标各弃一张，判定区不计入"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 327,
+      "skill": "调度",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#327 调度 · 同势力装备可额外摸牌，出牌阶段开始可转送取下的装备"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 327,
+      "skill": "典财",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#327 典财 · 失牌达到阈值才可补牌，变更仅换副将，私选后同步新编号且体力上限不变"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": "notice-2368-gongsunzan",
+      "skill": "义从",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#notice-2368-gongsunzan 义从/衡轭 · 相邻队友共享修正上限二，第三次获得杀闪，跨轮清零"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": "notice-2368-gongsunzan",
+      "skill": "衡轭",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#notice-2368-gongsunzan 义从/衡轭 · 相邻队友共享修正上限二，第三次获得杀闪，跨轮清零"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": "notice-2368-caohong",
+      "skill": "鹤翼",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#notice-2368-caohong 鹤翼 · 无队列自己享受飞影，入队后仅队友享受，少于四人失效"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 324,
+      "skill": "锋矢",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#324 锋矢 · 在场人数门槛排除死亡和暂离，单槽移除仍在场",
+        "国战#324 穿心/锋矢 · 首牌跨距离，异势力同明暗弃两张后移除副将，乘势仅一次",
+        "国战#324 锋矢 · 处于围攻关系时替换为不可响应，第二张牌不享受"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 26,
+      "skill": "烈弓",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#26 烈弓 · 单条件封闪，手牌同时满足两项才加伤，拒绝发动仍可闪避"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 324,
+      "skill": "穿心",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#324 穿心/锋矢 · 首牌跨距离，异势力同明暗弃两张后移除副将，乘势仅一次"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 325,
+      "skill": "尚义",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#325 尚义 · 双向手牌仅本人查看，限弃一张黑牌，取消不消耗次数",
+        "国战#325 尚义 · 观看两张暗将后第三席仍然不知，记忆区私有"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 325,
+      "skill": "鸟翔",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#325 鸟翔 · 红杀或发起围攻需要双闪，黑杀在队列外只需一闪"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 147,
+      "skill": "不屈",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#147 不屈 · 先询问前置救援，接受桃就不发动，暗副将选择明置后一次翻一张并回复到一点",
+        "国战#147 不屈 · 重复点数仅弃新牌，继续向本人求救，移除武将一并清理创"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 147,
+      "skill": "奋激",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#147 奋激 · 回合结束无人手牌时选择受益并支付体力，有手牌则不提问"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 311,
+      "skill": "天香",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#311 天香/红颜 · 暗副将的黑桃手牌可用，取消不亮将，防止多点伤害保留来源并按损失补牌",
+        "国战#311 天香 · 没有合适手牌时直接受伤，另一人死亡后不能从弃牌区取牌"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 311,
+      "skill": "红颜",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#311 天香/红颜 · 暗副将的黑桃手牌可用，取消不亮将，防止多点伤害保留来源并按损失补牌",
+        "国战#311 红颜 · 他人的红桃和自己的黑桃判定可选花色，不污染实体牌或下一次判定"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 28,
+      "skill": "神速",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#28 神速 · 暗置副将零装备可跳过出牌，对远处目标出杀；放弃时不明置",
+        "国战#28 神速 · 跳过判定和摸牌后仍可第二次跳过出牌"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 34,
+      "skill": "强袭",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#34 强袭 · 伤害来源为自己，武器可代替，取消和重复发动受限"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 87,
+      "skill": "奋迅",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#87 奋迅/短兵 · 阶段开始可明置并指定远席，无须弃牌，随后杀可多选一人"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 87,
+      "skill": "短兵",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#87 奋迅/短兵 · 阶段开始可明置并指定远席，无须弃牌，随后杀可多选一人"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 88,
+      "skill": "狂斧",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#88 狂斧 · 可获得随机手牌、弃置装备或拒绝明置，禁止选取判定区",
+        "国战#88 狂斧 · 只有手牌时仍能触发，伤害传导不重复触发"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 318,
+      "skill": "随势",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#318 随势/死谏 · 友方阵亡可弃尽手牌触发死谏，空手只能失去体力",
+        "国战#318 随势 · 同阵营造成濒死才能摸一张，暗将可拒绝明置"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 318,
+      "skill": "死谏",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#318 随势/死谏 · 友方阵亡可弃尽手牌触发死谏，空手只能失去体力"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": "notice-2424-wuguotai",
+      "skill": "甘露",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#notice-2424-wuguotai 甘露 · 由暗置副将交换等量装备，体力未损失不能交换数量不同的组合",
+        "国战#notice-2424-wuguotai 甘露 · 国战、身份及界版均排除废弃的武器栏，延迟到达的交换不撤下原装备"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": "notice-2424-wuguotai",
+      "skill": "补益",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#notice-2424-wuguotai 补益 · 同势力获救后可命令来源，拒绝时再回复一次且不重复发动"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": "notice-2446-bianfuren",
+      "skill": "挽危",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#notice-2446-bianfuren 挽危 · 对方顺手牵羊选择装备后可改给手牌，拒绝时不明置"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": "notice-2446-bianfuren",
+      "skill": "约俭",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#notice-2446-bianfuren 约俭 · 友方手牌上限按体力上限，非敌对用牌回合末回复",
+        "国战#notice-2446-bianfuren 约俭 · 指定过异势力则不能额外回复"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 655,
+      "skill": "节钺",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#655 节钺 · 准备阶段非魏对象可拒绝，额外摸三张或执行后摸一张",
+        "身份#655 节钺 · 六种军令均能从随机二选一进入并完成，各自只执行一次"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 152,
+      "skill": "仁德",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#152 仁德 · 暗副将每名目标只赠一次，第二张可选择桃，下一阶段清除记录",
+        "国战#152 仁德 · 一次给出多张也只触发一次，可以拒绝且不强制回血"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 161,
+      "skill": "英姿",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#161 英姿/反间 · 明置后锁定多摸，反间弃掉同花色手牌及装备，保留异色牌",
+        "国战#161 英姿/反间 · 拒绝明置正常摸两张，选择体力流失时受赠者保留牌"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 161,
+      "skill": "反间",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#161 英姿/反间 · 明置后锁定多摸，反间弃掉同花色手牌及装备，保留异色牌",
+        "国战#161 英姿/反间 · 拒绝明置正常摸两张，选择体力流失时受赠者保留牌"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 92,
+      "skill": "鸩毒",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#92 鸩毒 · 拒绝暗副将技能不亮将，发动时先令对方用酒，再造成伤害"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 92,
+      "skill": "戚乱",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#92 戚乱 · 自己回合外杀死两人按人头摸六张，不含他人击杀"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 170,
+      "skill": "恂恂",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#170 恂恂 · 仅本人可见四张，重连后按所选次序摸牌，剩余两张置底",
+        "国战#170 恂恂 · 跳过摸牌阶段不询问，拒绝后原状摸牌且不亮将"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 170,
+      "skill": "忘隙",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#170 忘隙 · 双向按点逐一决定，自己造成的自伤及无来源伤害不触发"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 9,
+      "skill": "奋威",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#9 奋威/奇袭 · 首次亮将赠己方阴阳鱼，黑牌拆装备，重亮不重复",
+        "国战#9 奋威 · 亮将后南蛮与万箭只结算自身目标，身份奋威不应触发"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 9,
+      "skill": "奇袭",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#9 奋威/奇袭 · 首次亮将赠己方阴阳鱼，黑牌拆装备，重亮不重复"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 52,
+      "skill": "挑衅",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#52 挑衅 · 明置副将选择能打到自己的角色，拒绝出杀时拆牌"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 52,
+      "skill": "天覆",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#52 天覆 · 仅主将，单独时限本回合黑桃，队列内同伴回合可用梅花"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 321,
+      "skill": "横江",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#321 横江 · 按实际传导记录受伤异势力，原目标与后续目标一起生效，逐席到期",
+        "国战#321 横江 · 普通伤害和未连环属性伤害不会给出发动窗口"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 322,
+      "skill": "闺秀",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#322 闺秀/存嗣 · 明置摸牌，移除副将回血，可把勇决和两张牌留给自己"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 322,
+      "skill": "存嗣",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#322 闺秀/存嗣 · 明置摸牌，移除副将回血，可把勇决和两张牌留给自己",
+        "国战#322 存嗣 · 受赠勇决允许盟友收回首次用牌的杀，第二张牌或外人不能收回"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 51,
+      "skill": "屯田",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#51 屯田/急袭 · 主将暗置拒绝不亮牌，接受后减距，用田取牌再恢复距离"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 51,
+      "skill": "急袭",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#51 屯田/急袭 · 主将暗置拒绝不亮牌，接受后减距，用田取牌再恢复距离"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 51,
+      "skill": "资粮",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#51 资粮 · 副将不能急袭，仅在同势力受伤后可交田，被救济者得到原牌"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 54,
+      "skill": "激昂",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#54 激昂 · 暗副将成为决斗目标后先摸牌，明将用红杀仅触发一次"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 54,
+      "skill": "鹰扬",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#54 鹰扬 · 双方拼点牌同时公开后可改点，增减效果仅作用于本次"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 54,
+      "skill": "魂殇",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#54 魂殇 · 副将濒危时亮将，英魂可拒绝，英姿强制摸三张并按体力上限留牌"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 165,
+      "skill": "反馈",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#165 反馈/鬼才 · 多点伤害只取一次，鬼才可以用装备，主将副将均不走身份版本"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 165,
+      "skill": "鬼才",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#165 反馈/鬼才 · 多点伤害只取一次，鬼才可以用装备，主将副将均不走身份版本"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 43,
+      "skill": "放逐",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#43 放逐 · 按公告补充国战技能，暗将受伤可放弃，翻面后依已损体力摸牌"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 43,
+      "skill": "行殇",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#43 行殇 · 承接阵亡者装备和手牌，判定区的牌仍进入弃牌堆"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 314,
+      "skill": "淑慎",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#314 淑慎/神智 · 一次弃牌严格大于体力另触发一次，回复只令己方摸牌",
+        "国战#314 淑慎 · 分次损失不相加，弃牌阶段的多选与断线恢复只算同一批"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 314,
+      "skill": "神智",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#314 淑慎/神智 · 一次弃牌严格大于体力另触发一次，回复只令己方摸牌"
+      ]
+    },
+    {
+      "mode": "kingdoms",
+      "id": 317,
+      "skill": "双刃",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "国战#317 双刃 · 平点仅限制对他人用牌，仍能吃桃和装备，离开阶段解除",
+        "国战#317 双刃 · 胜出后可选择拼点对手的盟友，跨越距离并保留用杀次数"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 597,
+      "skill": "乱武",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#597 乱武/帷幕 · 限定技依座次执行，失去体力后升级，拒绝黑锦囊，轮首取回防具"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 597,
+      "skill": "帷幕",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#597 乱武/帷幕 · 限定技依座次执行，失去体力后升级，拒绝黑锦囊，轮首取回防具",
+        "身份#597 帷幕 · 记录实际指定，由他人指定两次则下轮得不到牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 597,
+      "skill": "完杀",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#597 完杀 · 一级仅选手牌，私下分给濒死者以外的玩家，自救后本轮不能再次查看",
+        "身份#597 完杀 · 二级选装备与判定牌，余牌可弃；选零张时允许交出空集合"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 506,
+      "skill": "离间",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#506 离间/闭月 · 多人决斗以座次决定，撤回不支付，同人受伤仍只计一次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 506,
+      "skill": "闭月",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#506 离间/闭月 · 多人决斗以座次决定，撤回不支付，同人受伤仍只计一次",
+        "身份#506 闭月 · 仅体力流失不算伤害，伤害点数不重复计入"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 507,
+      "skill": "乱击",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#507 乱击/血裔 · 两种花色合为万箭，闪摸三张封顶，指定群将至多摸两张"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 507,
+      "skill": "血裔",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#507 乱击/血裔 · 两种花色合为万箭，闪摸三张封顶，指定群将至多摸两张",
+        "身份#507 血裔 · 非主公无手牌上限加成或收益"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 512,
+      "skill": "明策",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#512 明策 · 赠牌人选牌，接受方决定，积策后可延迟至下次出牌发动"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 512,
+      "skill": "智迟",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#512 智迟 · 先受伤再防止伤害，体力流失不受影响，回合结束清空"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 562,
+      "skill": "易宠",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#562 易宠/诬诽 · 获得手牌和装备、只收下一张同花色，杀的来源归雀，下一回合解除"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 562,
+      "skill": "诬诽",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#562 易宠/诬诽 · 获得手牌和装备、只收下一张同花色，杀的来源归雀，下一回合解除"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 567,
+      "skill": "慧夭",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#567 慧夭/雀颂 · 模拟伤害触发反馈，不扣额外体力，结束时复原并摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 567,
+      "skill": "雀颂",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#567 慧夭/雀颂 · 模拟伤害触发反馈，不扣额外体力，结束时复原并摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 572,
+      "skill": "武圣",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#572 武圣 · 长距离指定非主公，连用三次杀后封锁，身份局每次补两张",
+        "身份#572 武圣/义绝 · 任意手牌可响应南蛮，致命伤害每目标仅防止一次，群体锦囊取消该目标"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 572,
+      "skill": "义绝",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#572 武圣/义绝 · 任意手牌可响应南蛮，致命伤害每目标仅防止一次，群体锦囊取消该目标"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 577,
+      "skill": "奇才",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#577 奇才 · 只可装入开放空栏，接下来三张普通锦囊归技能所有者，延时锦囊不计",
+        "身份#577 集智/奇才 · 远距离顺手牵羊，集智所得牌本回合不占手牌上限"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 577,
+      "skill": "集智",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#577 集智/奇才 · 远距离顺手牵羊，集智所得牌本回合不占手牌上限"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 578,
+      "skill": "天香",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#578 天香/红颜 · 黑桃交给另一人视为红桃，防止两点并改为原来源对其一点",
+        "身份#578 天香 · 方块交还两张后原伤害仍结算，未消费标记在准备阶段清算"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 578,
+      "skill": "红颜",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#578 天香/红颜 · 黑桃交给另一人视为红桃，防止两点并改为原来源对其一点",
+        "身份#578 红颜 · 可指定他人的红桃判定结果，牌的原花色不变"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 579,
+      "skill": "兽法",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#579 兽法/咒鳞/御象 · 获甲改变双向距离，兔效果固定，本回合第二次造成伤害不触发",
+        "身份#579 兽法 · 预定豹鹰熊三种效果各自处理伤害、获得牌和弃装备"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 579,
+      "skill": "咒鳞",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#579 兽法/咒鳞/御象 · 获甲改变双向距离，兔效果固定，本回合第二次造成伤害不触发"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 579,
+      "skill": "御象",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#579 兽法/咒鳞/御象 · 获甲改变双向距离，兔效果固定，本回合第二次造成伤害不触发"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 559,
+      "skill": "征建",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#559 征建/众斥 · 同一角色反复上交仅计一人，奇数局三人交牌升级并承受杀增伤",
+        "身份#559 征建 · 满足获得牌要求后不追缴"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 559,
+      "skill": "众斥",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#559 征建/众斥 · 同一角色反复上交仅计一人，奇数局三人交牌升级并承受杀增伤"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 566,
+      "skill": "苦谏",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#566 苦谏 · 标两张牌，打出一张摸二，弃另一张时双方各弃一"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 566,
+      "skill": "睿敛",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#566 睿敛 · 轮初指定自己，回合末只有实际弃过的类别可以选择"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 569,
+      "skill": "明任",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#569 明任/贞良 · 任只在本人面板可见，按体力差弃同色牌，回合外其他人响应后翻回阳"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 569,
+      "skill": "贞良",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#569 明任/贞良 · 任只在本人面板可见，按体力差弃同色牌，回合外其他人响应后翻回阳"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 596,
+      "skill": "悖逆",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#596 悖逆 · 远处角色可以出虚拟杀，选择取牌时仅能获得对方场上的牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 596,
+      "skill": "定法",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#596 定法 · 弃牌阶段累计四张触发，体力回复和两张弃置分支独立"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 609,
+      "skill": "急御",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#609 急御 · 两种不同类别都使用后才可再次发动"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 609,
+      "skill": "灌沙",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#609 灌沙 · 按手牌和装备总数替换，手牌上限按去重牌名增加"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 614,
+      "skill": "谙达",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#614 谙达 · 濒死时给异色两牌自救，给牌后本轮不再询问",
+        "身份#614 谙达/助国 · 无来源可直接救人，补牌最多者可对远处使用杀"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 614,
+      "skill": "助国",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#614 谙达/助国 · 无来源可直接救人，补牌最多者可对远处使用杀",
+        "身份#614 助国 · 超过五张须弃到五张，未摸牌额外回复"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 634,
+      "skill": "积戾",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#634 积戾 · 暗选二且未被指定，结束阶段摸两张，同轮数字排除"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 634,
+      "skill": "恃术",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#634 恃术 · 他人回合取得牌，补偿只接受另一类别，亦可弃置所得牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 505,
+      "skill": "安国",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#505 安国 · 开局授予，移动不重复，非持有者致命伤害被防止",
+        "身份#505 安国 · 被守护角色濒死时回复至一，支付体力或上限，护甲挡体力但仍可传导"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 558,
+      "skill": "势吓",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#558 势吓 · 拼点胜则防伤害不防流失，目标回合结束后解除",
+        "身份#558 势吓/镇抚 · 同点未赢时随机弃一张，结束阶段可赠护甲"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 558,
+      "skill": "镇抚",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#558 势吓/镇抚 · 同点未赢时随机弃一张，结束阶段可赠护甲"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 573,
+      "skill": "义烈",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#573 义烈 · 仅无烈时防止一次，保护对象伤害他人回血，结束流失清标记"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 588,
+      "skill": "蹒襄",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#588 蹒襄/臣节 · 同一对象两种选项交替，受益方不同，目标死亡时清空三区再摸四"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 588,
+      "skill": "臣节",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#588 蹒襄/臣节 · 同一对象两种选项交替，受益方不同，目标死亡时清空三区再摸四"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 590,
+      "skill": "谦逊",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#590 谦逊/连营 · 谦逊暂扣后回合结束收回，连营只向发动者展示，移去牌名虚拟决斗",
+        "身份#590 谦逊 · 记录同名锦囊一次，选择放弃扣牌不抹除记录"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 590,
+      "skill": "连营",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#590 谦逊/连营 · 谦逊暂扣后回合结束收回，连营只向发动者展示，移去牌名虚拟决斗"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 595,
+      "skill": "博鉴",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#595 博鉴 · 比较相邻出牌阶段数量和花色数，相同则交给他人该阶段用过的实体牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 595,
+      "skill": "济危",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#595 济危 · 他人回合有人失牌则摸一张，准备阶段分完手中较多颜色且不能留给自己"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 598,
+      "skill": "缓释",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#598 缓释 · 先私看顶牌，用顶牌改判时原判定和替换实体各结算一次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 598,
+      "skill": "弘援",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#598 弘援/明哲 · 摸两张可令两人各摸一张，回合外失牌两次分别充能，非基本牌额外摸牌",
+        "身份#598 弘援 · 他人一次失去两张只触发一次，排位目标摸两张"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 598,
+      "skill": "明哲",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#598 弘援/明哲 · 摸两张可令两人各摸一张，回合外失牌两次分别充能，非基本牌额外摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 509,
+      "skill": "仁德",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#509 仁德/章武 · 分配两张牌、以仁望出杀，同回合不能再转化，章武回收并失去技能",
+        "身份#509 仁德/激将 · 可用仁望出闪，激将锁定符合条件的蜀将，拒绝后跳过一次出牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 509,
+      "skill": "章武",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#509 仁德/章武 · 分配两张牌、以仁望出杀，同回合不能再转化，章武回收并失去技能"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 509,
+      "skill": "激将",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#509 仁德/激将 · 可用仁望出闪，激将锁定符合条件的蜀将，拒绝后跳过一次出牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 510,
+      "skill": "挑衅",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#510 挑衅/志继 · 四人分别交牌和出杀，弃牌回复蓄力，觉醒北伐限制用牌至下一回合"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 510,
+      "skill": "志继",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#510 挑衅/志继 · 四人分别交牌和出杀，弃牌回复蓄力，觉醒北伐限制用牌至下一回合"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 513,
+      "skill": "奇袭",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#513 奇袭 · 不能重复猜花色，并列最多也算命中，按错次弃判定牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 513,
+      "skill": "奋威",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#513 奋威 · 两张威分别取消延时锦囊和取得威牌，不能重复发动"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 552,
+      "skill": "制衡",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#552 制衡/统业 · 准备时兑现装备数预测，制衡弃光手牌消耗业并额外摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 552,
+      "skill": "统业",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#552 制衡/统业 · 准备时兑现装备数预测，制衡弃光手牌消耗业并额外摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 552,
+      "skill": "救援",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#552 救援 · 吴将使用桃救主，额外回复并摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 557,
+      "skill": "祸首",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#557 祸首/再起 · 从弃牌堆取得南蛮，四次伤害只蓄力一次，选择弃牌恢复"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 557,
+      "skill": "再起",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#557 祸首/再起 · 从弃牌堆取得南蛮，四次伤害只蓄力一次，选择弃牌恢复"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 561,
+      "skill": "激昂",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#561 激昂 · 全部手牌作为决斗，另选一人后失去体力并按目标数摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 561,
+      "skill": "制霸",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#561 制霸/魂姿 · 濒死时发动，吴将依次受伤，脱离濒死后觉醒并获得护甲和技能"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 561,
+      "skill": "魂姿",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#561 制霸/魂姿 · 濒死时发动，吴将依次受伤，脱离濒死后觉醒并获得护甲和技能"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 576,
+      "skill": "行殇",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#576 行殇/颂威 · 主公按魏将数加颂，取消不耗标记，限两次并恢复一个装备栏",
+        "身份#576 行殇 · 伤害每回合计一次，死亡独立计数，复原翻面和横置且不触发旧行殇",
+        "身份#576 行殇 · 追思阵亡者后失去三技，继承武将印次并能实际发动，不带主公技"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 576,
+      "skill": "颂威",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#576 行殇/颂威 · 主公按魏将数加颂，取消不耗标记，限两次并恢复一个装备栏"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 576,
+      "skill": "放逐",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#576 放逐 · 手牌类别限制覆盖主动使用与被动出闪，响应杀仍可打出，到目标回合结束复原",
+        "身份#576 放逐 · 禁技与永久失技分离，禁响应仅限其他角色用牌，不能拦截求桃"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 555,
+      "skill": "借兵",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#555 借兵 · 伤害后排除来源，随机拿到装备后亮出并立即使用",
+        "身份#555 借兵 · attack 攻车防止取得，耐久只减一次且不得伪造使用",
+        "身份#555 借兵 · defense 攻车防止取得，耐久只减一次且不得伪造使用"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 555,
+      "skill": "扞难",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#555 扞难 · 拼点胜者造成伤害，同点不伤害"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 565,
+      "skill": "烈刃",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#565 烈刃 · 杀指定后拼点，获胜可在结算结束后伤害原目标之外的一人"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 565,
+      "skill": "巨象",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#565 巨象 · 免疫并接收其他人用的南蛮，未用过时产生新实体，已用则不再产生"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 570,
+      "skill": "募讨",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#570 募讨/毅谋 · 火杀、雷杀加入分配，最后收牌者伤害上限二，近邻可补一杀",
+        "身份#570 募讨 · 换位后沿实际座次交杀并伤害最后一人"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 570,
+      "skill": "毅谋",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#570 募讨/毅谋 · 火杀、雷杀加入分配，最后收牌者伤害上限二，近邻可补一杀",
+        "身份#570 毅谋 · 受伤者可交出一张手牌再摸一张"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 583,
+      "skill": "刚烈",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#583 刚烈 · 记录多名伤害者，复仇两人，本局不能再次选中"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 589,
+      "skill": "弓骑",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#589 弓骑 · 扩展射程，弃黑牌后远处目标无法用红色实体闪"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 589,
+      "skill": "解烦",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#589 解烦 · 背水让范围内角色弃牌并摸足数，击杀恢复"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 607,
+      "skill": "精策",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#607 精策 · 三张牌分别置于三六九位，预测命中依次摸一二三张，重连保留暗选"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 646,
+      "skill": "定镇",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#646 定镇/攸业 · 被限制者本轮不能以锦囊指定来源，未造成伤害的回合结束存蓄，伤害后分出"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 646,
+      "skill": "攸业",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#646 定镇/攸业 · 被限制者本轮不能以锦囊指定来源，未造成伤害的回合结束存蓄，伤害后分出"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 671,
+      "skill": "奇制",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#671 奇制/进趋 · 蓄力消耗后每用牌私看并弃一张，两次用牌可充能，结束按曾有最高点摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 671,
+      "skill": "进趋",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#671 奇制/进趋 · 蓄力消耗后每用牌私看并弃一张，两次用牌可充能，结束按曾有最高点摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 673,
+      "skill": "法恩",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#673 法恩/定品 · 上张由自己使用，可先摸；下位用牌须弃，最多失牌者获得两张"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 673,
+      "skill": "定品",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#673 法恩/定品 · 上张由自己使用，可先摸；下位用牌须弃，最多失牌者获得两张"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 675,
+      "skill": "秉德",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#675 秉德 · 每个花色单独计数，一致可连用但不得重复花色"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 675,
+      "skill": "清滔",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#675 清滔 · 跳过摸牌阶段或拒绝时结束阶段可重铸，酒与普通杀给牌数不同"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 568,
+      "skill": "五灵",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#568 五灵 · 自排顺序，虎只增伤单目标牌，熊每回合防止一点，鹤猿鹿依次生效后结束"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 568,
+      "skill": "游医",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#568 游医 · 只收入弃牌阶段所弃，公共仁区全部弃置后各回复一点"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 574,
+      "skill": "诡谋",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#574 诡谋 · 随机开局与重新记录后仅选最少者，私看手牌分给第三人"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 574,
+      "skill": "州贤",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#574 州贤 · 对方不弃同类别牌时取消杀，仍亮明牌堆顶三张，支付则正常受伤"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 581,
+      "skill": "榻谟",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#581 榻谟/定州 · 主公座次固定，玩家身份和手牌不随座次错位，换走装备和判定牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 581,
+      "skill": "定州",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#581 榻谟/定州 · 主公座次固定，玩家身份和手牌不随座次错位，换走装备和判定牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 581,
+      "skill": "智盟",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#581 智盟 · 奇数与发动者平分时多一张，团战排除手牌过多目标"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 587,
+      "skill": "义从",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#587 义从/趫猛 · 轮初进取缩短距离，以扈杀人后补充蓄力，轮次变化时距离恢复",
+        "身份#587 义从 · 守备方向只增加他人至你的距离，扈可出闪"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 587,
+      "skill": "趫猛",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#587 义从/趫猛 · 轮初进取缩短距离，以扈杀人后补充蓄力，轮次变化时距离恢复"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 591,
+      "skill": "来寿",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#591 来寿 · 致命伤害防止且提升等量上限，达到九后准备阶段直接死亡",
+        "身份#591 来寿 · 非主公准备阶段死亡，处理行殇或正常弃牌后交接下一位"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 591,
+      "skill": "乱群",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#591 乱群 · 同时展示前仅本人可见，取得同色牌，异色者首杀限来敏且不能出闪"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 594,
+      "skill": "孛明",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#594 孛明 · 发牌后根据初始花色数找到对应攻击范围的武器"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 594,
+      "skill": "仇铓",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#594 仇铓 · 主动单杀增加伤害，作为目标时可背水弃双方武器并闪后取牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 593,
+      "skill": "渠冲",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#593 渠冲/大攻车·进击 · 取消不付费，持有者独占装备区，轮数加伤上限三，耐久耗尽即移出游戏",
+        "身份#593 渠冲/大攻车·守御 · 由渠冲转交不掉耐久，先抵消伤害，超额部分正常扣血",
+        "身份#593 渠冲 · 重铸后每个回合移出弃牌堆装备，攒够费用后才能再造",
+        "身份#593 渠冲 · 旧房中已排队的失效攻车使用不能消费第二次耐久"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 593,
+      "skill": "大攻车·进击",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#593 渠冲/大攻车·进击 · 取消不付费，持有者独占装备区，轮数加伤上限三，耐久耗尽即移出游戏",
+        "身份#593 大攻车·进击 · 不能当作黑色装备转换，顺手和拆牌只扣耐久，不能复制到其他牌区",
+        "身份#593 大攻车·进击 · 旧存档滞留的无效改判使用原判定牌且只结算一次",
+        "身份#593 大攻车·进击 · 破军和征荣可指定车，只扣耐久，混合扣置仅保存真实移出的手牌",
+        "身份#593 大攻车·进击 · 徐氏自己问卦也不能将车置底，正常牌仍可交换"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 593,
+      "skill": "大攻车·守御",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#593 渠冲/大攻车·守御 · 由渠冲转交不掉耐久，先抵消伤害，超额部分正常扣血",
+        "身份#593 大攻车·守御 · 鬼道、鬼才、缓释只列合法替换牌，替换判定不损耗车",
+        "身份#593 大攻车·守御 · 活墨不能以车响应，来牌拆除仍可点选车",
+        "身份#593 大攻车·守御 · 推锋、表召、箜声、兴学、通博均仅提供可实际移出的牌",
+        "身份#593 大攻车·守御 · 摧阵废栏与减伤各耗一次耐久，旧车留场，转出后拒绝重新置入"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 593,
+      "skill": "逊节",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#593 逊节 · 没有自己的车且来源体力更高才判定，红色减一点，黑色或已有车均不减"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 500,
+      "skill": "英姿",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#500 英姿 · 三个条件独立判断，本回合固定并在新回合清空"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 500,
+      "skill": "反间",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#500 反间 · 扣牌期间保密，猜错失去体力且不能再用相同花色，猜对或翻面封止"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 501,
+      "skill": "洛神",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#501 洛神 · 五人局按座次从指定角色开始并跳过自己，黑牌不占上限，红牌弃置"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 501,
+      "skill": "倾国",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#501 倾国 · 可用黑手牌闪避，装备区黑牌不能选"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 504,
+      "skill": "行图",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#504 行图 · 约数摸牌，倍数可越过杀的次数，非倍数仍受限"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 504,
+      "skill": "爵制",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#504 爵制 · 批选拒绝单张和重复，点数取模为零获得 K，重放相同"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 503,
+      "skill": "奔袭",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#503 奔袭 · 弃置两张缩短距离，下一张杀可多选两名，命中三人只摸五张",
+        "身份#503 奔袭 · 首张无中生有也可增加目标，不造成伤害不摸五张"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 563,
+      "skill": "孤厉",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#563 孤厉/骜肆 · 全部手牌当杀无视藤甲，补到上限后只可对受伤者继续用杀"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 563,
+      "skill": "骜肆",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#563 孤厉/骜肆 · 全部手牌当杀无视藤甲，补到上限后只可对受伤者继续用杀"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 580,
+      "skill": "伺怠",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#580 伺怠 · 基本牌全付，包含闪先弃牌，包含桃的杀命中后降低上限"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 580,
+      "skill": "竭御",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#580 竭御 · 记录他人伤害牌目标次数，取得不同名基本牌并重置"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 630,
+      "skill": "催进",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#630 催进 · 范围内他人杀可弃牌加伤，未命中时补牌并反伤，远处不能触发"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 642,
+      "skill": "镇军",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#642 镇军 · 仅选择非黑色杀，按真实伤害量摸牌；拒绝后可对其攻击范围内角色伤害"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 508,
+      "skill": "连环",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#508 连环 · 梅花可重复重铸，转化铁索限一次，扣血仅弃未横置目标手牌",
+        "身份#508 涅槃/连环 · 濒死复原并清空三区，升级后铁索可选三人，无须失去体力"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 508,
+      "skill": "涅槃",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#508 涅槃/连环 · 濒死复原并清空三区，升级后铁索可选三人，无须失去体力"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 511,
+      "skill": "眩惑",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#511 眩惑/恩怨 · 标记在赠牌后生效，每批只拿一张，至多五次，给回三张后解除"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 511,
+      "skill": "恩怨",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#511 眩惑/恩怨 · 标记在赠牌后生效，每批只拿一张，至多五次，给回三张后解除",
+        "身份#511 恩怨 · 未满三张时流失体力并令施加者回复"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 514,
+      "skill": "苦肉",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#514 苦肉/诈降 · 赠桃流失两点得四甲，前两张杀不限距离次数且不能响应，后续正常"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 514,
+      "skill": "诈降",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#514 苦肉/诈降 · 赠桃流失两点得四甲，前两张杀不限距离次数且不能响应，后续正常"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 553,
+      "skill": "怃戎",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#553 怃戎 · 双方各自暗选，四个结果与不足两牌跳过下次摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 553,
+      "skill": "矢志",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#553 矢志 · 一体力时闪只能作为普通杀"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 556,
+      "skill": "国色",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#556 国色 · 方块入判定区，拆除后再转化，四次共用上限"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 556,
+      "skill": "流离",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#556 流离 · 红桃转移杀再标记另一席，使用者不可选，额外阶段只执行一次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 564,
+      "skill": "奋励",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#564 奋励/平寇 · 并列最多可跳阶段，三段全跳伤三人并随机取得装备"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 564,
+      "skill": "平寇",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#564 奋励/平寇 · 并列最多可跳阶段，三段全跳伤三人并随机取得装备"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 127,
+      "skill": "巧说",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#127 巧说 · 借刀只可移除持刀人，移除后被杀者的武器不会被夺",
+        "身份#127 巧说/纵适 · 拼点胜出拿低点牌，下一张杀增加一个目标"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 208,
+      "skill": "黠慧",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#208 黠慧 · 不能用受限牌凑够丈八或父魂的出杀、响应代价",
+        "身份#208 连诛/黠慧 · 交出黑色手牌后受赠者锁牌，体力减少解除"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 296,
+      "skill": "固政",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#296 固政 · 同一实体牌弃置、捡回后再次弃置，保留弃牌次数但只可退还一次",
+        "身份#296 直谏/固政 · 装备交出和自己使用都摸牌，归还弃牌后取余牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 233,
+      "skill": "集智",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#233 集智/奇才 · 锦囊摸基本可弃换上限，防具不可弃但能被顺走"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 233,
+      "skill": "奇才",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#233 集智/奇才 · 锦囊摸基本可弃换上限，防具不可弃但能被顺走"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 236,
+      "skill": "结姻",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#236 结姻/枭姬 · 移装备给男性触发枭姬，体力较少者回复"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 236,
+      "skill": "枭姬",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#236 结姻/枭姬 · 移装备给男性触发枭姬，体力较少者回复"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 240,
+      "skill": "观微",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#240 观微 · 两张同花色用牌后弃牌，行动者获得额外出牌阶段"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 240,
+      "skill": "公清",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#240 公清 · 短武器限制多点伤害，长武器增伤"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 241,
+      "skill": "翊赞",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#241 翊赞/龙渊 · 至少一张基本牌，第三次使用后准备阶段升级"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 241,
+      "skill": "龙渊",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#241 翊赞/龙渊 · 至少一张基本牌，第三次使用后准备阶段升级"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 242,
+      "skill": "秉正",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#242 秉正/舍宴 · 令受赠者手牌数等于体力后补牌，五谷可减少目标"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 242,
+      "skill": "舍宴",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#242 秉正/舍宴 · 令受赠者手牌数等于体力后补牌，五谷可减少目标"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 243,
+      "skill": "威虏",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#243 威虏 · 下回合出牌阶段失至一点，回合末按原损失数值恢复"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 243,
+      "skill": "赠刀",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#243 赠刀 · 每次造成伤害只消耗一张"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 244,
+      "skill": "过论",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#244 过论/送丧 · 交换点数较小摸牌，未伤时送丧增加上限并触发展骥"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 244,
+      "skill": "送丧",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#244 过论/送丧 · 交换点数较小摸牌，未伤时送丧增加上限并触发展骥"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 245,
+      "skill": "击虚",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#245 击虚 · 有杀时追加猜错的远处目标，未猜错则结束阶段"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 246,
+      "skill": "清忠",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#246 清忠/卫境 · 额外两张须在阶段末与最少者交换，每轮一次无牌使用闪"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 246,
+      "skill": "卫境",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#246 清忠/卫境 · 额外两张须在阶段末与最少者交换，每轮一次无牌使用闪"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 248,
+      "skill": "集军",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#248 集军/方统 · 自己装备武器后判定收方，三十六点造成三点雷伤"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 248,
+      "skill": "方统",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#248 集军/方统 · 自己装备武器后判定收方，三十六点造成三点雷伤"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 256,
+      "skill": "问计",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#256 问计/屯江 · 获得同名牌不可响应，若指定别人则不得屯江"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 256,
+      "skill": "屯江",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#256 问计/屯江 · 获得同名牌不可响应，若指定别人则不得屯江"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 257,
+      "skill": "机捷",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#257 机捷/急援 · 底牌仅本人可看，交给其他人可令其补牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 257,
+      "skill": "急援",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#257 机捷/急援 · 底牌仅本人可看，交给其他人可令其补牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 260,
+      "skill": "贪狈",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#260 贪狈/伺盗 · 对特定目标可越距再出杀并连续指定后顺手牵羊"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 260,
+      "skill": "伺盗",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#260 贪狈/伺盗 · 对特定目标可越距再出杀并连续指定后顺手牵羊"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 261,
+      "skill": "凶镬",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#261 凶镬/杀绝 · 发放暴戾提升伤害，重伤进入濒死回收杀与标记",
+        "身份#261 凶镬 · 处罚随机结果可重放，火伤不会因已清除的标记额外增加"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 261,
+      "skill": "杀绝",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#261 凶镬/杀绝 · 发放暴戾提升伤害，重伤进入濒死回收杀与标记"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 265,
+      "skill": "怠攻",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#265 怠攻 · 来源只能交出缺少的花色，一回合不重复"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 265,
+      "skill": "昭心",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#265 昭心 · 立望补牌，范围内角色摸牌阶段末取得并可被伤害"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 266,
+      "skill": "谦冲",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#266 谦冲/尚俭 · 空装备选基本牌无距无次数，失两张在回合末补齐"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 266,
+      "skill": "尚俭",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#266 谦冲/尚俭 · 空装备选基本牌无距无次数，失两张在回合末补齐"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 267,
+      "skill": "马术",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#267 马术/鞬出 · 远座可杀，弃装备禁止闪，弃普通牌让对方拿杀"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 267,
+      "skill": "鞬出",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#267 马术/鞬出 · 远座可杀，弃装备禁止闪，弃普通牌让对方拿杀"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 268,
+      "skill": "连环",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#268 连环/涅槃 · 梅花牌可连三人，出牌阶段主动复原并限一次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 268,
+      "skill": "涅槃",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#268 连环/涅槃 · 梅花牌可连三人，出牌阶段主动复原并限一次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 269,
+      "skill": "双雄",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#269 双雄 · 选择红牌后黑色手牌作决斗，因决斗受伤可获得对方的杀"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 270,
+      "skill": "乱击",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#270 乱击 · 两种花色皆禁重复，响应者补牌，全员闪避按目标数回补"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 270,
+      "skill": "血裔",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#270 血裔 · 仅主公获得其他群将对应上限"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 174,
+      "skill": "司敌",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#174 司敌 · 使用闪后屯一张牌，敌将进入出牌阶段时减杀"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 175,
+      "skill": "慎断",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#175 慎断 · 黑色基本牌弃置后转为无距离限制的兵粮"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 175,
+      "skill": "勇略",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#175 勇略 · 移走判定牌，虚拟杀未中摸一张"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 179,
+      "skill": "强识",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#179 强识 · 展示其他人手牌后使用同类牌可摸一张"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 179,
+      "skill": "献图",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#179 献图 · 摸两张再交两张，目标没杀敌失去一点体力"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 180,
+      "skill": "谮毁",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#180 谮毁/骄矜 · 对方拒绝代打成为额外目标，以一件装备抵消男性伤害"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 180,
+      "skill": "骄矜",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#180 谮毁/骄矜 · 对方拒绝代打成为额外目标，以一件装备抵消男性伤害"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 181,
+      "skill": "奋励",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#181 奋励/平寇 · 手牌并列最高可跳过摸牌并于回合末造成伤害"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 181,
+      "skill": "平寇",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#181 奋励/平寇 · 手牌并列最高可跳过摸牌并于回合末造成伤害"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 184,
+      "skill": "窃听",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#184 窃听/献州 · 借入他人装备后献出，限定技只能一次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 184,
+      "skill": "献州",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#184 窃听/献州 · 借入他人装备后献出，限定技只能一次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 196,
+      "skill": "义舍",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#196 义舍/布施/米道 · 米可被伤者拿走或改判，最后一张移出回复一次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 196,
+      "skill": "布施",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#196 义舍/布施/米道 · 米可被伤者拿走或改判，最后一张移出回复一次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 196,
+      "skill": "米道",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#196 义舍/布施/米道 · 米可被伤者拿走或改判，最后一张移出回复一次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 197,
+      "skill": "避乱",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#197 避乱/礼下 · 摸牌换距离，射程外角色结束阶段逐步靠近"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 197,
+      "skill": "礼下",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#197 避乱/礼下 · 摸牌换距离，射程外角色结束阶段逐步靠近"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 198,
+      "skill": "乱战",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#198 乱战 · 伤害次数扩展目标，少选后重计"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 199,
+      "skill": "雉盗",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#199 雉盗 · 首次造成伤害各拿一个区域的一张，不能再攻击他人"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 199,
+      "skill": "寄篱",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#199 寄篱 · 红色火杀指定距离一的人时追加自己"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 200,
+      "skill": "征南",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#200 征南/撷芳 · 女性减少距离，另一人阵亡后摸三张获得武圣"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 200,
+      "skill": "撷芳",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#200 征南/撷芳 · 女性减少距离，另一人阵亡后摸三张获得武圣"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 201,
+      "skill": "鼓舌",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#201 鼓舌/激词 · 与饶舌相等可再拼点，未赢取得标记",
+        "身份#201 鼓舌 · 七枚饶舌立即死亡"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 201,
+      "skill": "激词",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#201 鼓舌/激词 · 与饶舌相等可再拼点，未赢取得标记"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 202,
+      "skill": "郡兵",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#202 郡兵/去疾 · 空手回合末交换一张，弃黑牌为别人回血自身失去体力"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 202,
+      "skill": "去疾",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#202 郡兵/去疾 · 空手回合末交换一张，弃黑牌为别人回血自身失去体力"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 203,
+      "skill": "机巧",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#203 机巧/玲珑 · 弃装备取锦囊，没有坐骑与防具时上限加一且可用八阵"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 203,
+      "skill": "玲珑",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#203 机巧/玲珑 · 弃装备取锦囊，没有坐骑与防具时上限加一且可用八阵"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 205,
+      "skill": "弘德",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#205 弘德/定叛 · 得两张令他人摸牌，收回装备须受到伤害"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 205,
+      "skill": "定叛",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#205 弘德/定叛 · 得两张令他人摸牌，收回装备须受到伤害"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 208,
+      "skill": "连诛",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#208 连诛/黠慧 · 交出黑色手牌后受赠者锁牌，体力减少解除"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 62,
+      "skill": "竭缘",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#62 竭缘 · 黑牌增伤，红牌减伤至零，同一伤害不反复询问"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 62,
+      "skill": "焚心",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#62 焚心 · 非主公可与死者交换身份，一局一次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 63,
+      "skill": "庸肆",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#63 庸肆/觊玺 · 界袁术按势力数摸牌，弃牌后满三个平安回合觉醒"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 63,
+      "skill": "觊玺",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#63 庸肆/觊玺 · 界袁术按势力数摸牌，弃牌后满三个平安回合觉醒"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 74,
+      "skill": "陈情",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#74 陈情 · 四种花色弃牌救援，重复濒死不能重用"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 74,
+      "skill": "默识",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#74 默识 · 结束阶段依次重用前两张牌，不能把本次出牌再记入"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 77,
+      "skill": "雪恨",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#77 雪恨/虎啸/武继 · 展示牌仅能作杀，升级后结算摸牌，背水同时解距和火伤"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 77,
+      "skill": "虎啸",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#77 雪恨/虎啸/武继 · 展示牌仅能作杀，升级后结算摸牌，背水同时解距和火伤"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 77,
+      "skill": "武继",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#77 雪恨/虎啸/武继 · 展示牌仅能作杀，升级后结算摸牌，背水同时解距和火伤"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 79,
+      "skill": "星舞",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#79 星舞/落雁 · 存牌授予天香与流离，凑齐三花色移除并先弃装备后伤害"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 79,
+      "skill": "落雁",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#79 星舞/落雁 · 存牌授予天香与流离，凑齐三花色移除并先弃装备后伤害"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 86,
+      "skill": "引兵",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#86 引兵/绝地 · 受杀减少存牌，绝地赠余牌并回复补牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 86,
+      "skill": "绝地",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#86 引兵/绝地 · 受杀减少存牌，绝地赠余牌并回复补牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 116,
+      "skill": "马术",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#116 马术/潜袭 · 摸弃后指定距离一者，同色手牌无法用于闪"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 116,
+      "skill": "潜袭",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#116 马术/潜袭 · 摸弃后指定距离一者，同色手牌无法用于闪"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 128,
+      "skill": "陷嗣",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#128 陷嗣 · 逆为独立牌区，对手移去两张逆视为出杀"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 130,
+      "skill": "纵玄",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#130 纵玄/直言 · 按选择顺序置顶，将摸到的装备直接安装并回复"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 130,
+      "skill": "直言",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#130 纵玄/直言 · 按选择顺序置顶，将摸到的装备直接安装并回复"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 131,
+      "skill": "胆守",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#131 胆守 · 多次发动分别弃牌、索牌和造成伤害"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 151,
+      "skill": "妄尊",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#151 妄尊/同疾 · 只减主公本回合手牌上限，手牌过多时强制成为杀的目标"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 151,
+      "skill": "同疾",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#151 妄尊/同疾 · 只减主公本回合手牌上限，手牌过多时强制成为杀的目标"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 273,
+      "skill": "掠命",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#273 掠命/屯军 · 猜中两伤、猜错随机获得，限定装备保留原防具"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 273,
+      "skill": "屯军",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#273 掠命/屯军 · 猜中两伤、猜错随机获得，限定装备保留原防具"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 275,
+      "skill": "断粮",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#275 断粮/截辎 · 只对手牌不少于自己的角色不限距离，跳摸触发一次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 275,
+      "skill": "截辎",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#275 断粮/截辎 · 只对手牌不少于自己的角色不限距离，跳摸触发一次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 276,
+      "skill": "祸首",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#276 祸首/再起 · 南蛮改来源，入弃牌堆的红牌决定可选人数"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 276,
+      "skill": "再起",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#276 祸首/再起 · 南蛮改来源，入弃牌堆的红牌决定可选人数"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 277,
+      "skill": "巨象",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#277 巨象/烈刃 · 取得他人南蛮，指定杀的目标后先拼点，没赢交换两牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 277,
+      "skill": "烈刃",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#277 巨象/烈刃 · 取得他人南蛮，指定杀的目标后先拼点，没赢交换两牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 278,
+      "skill": "观潮",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#278 观潮 · 第二张开始严格递增摸牌，反向后无法续接"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 278,
+      "skill": "逊贤",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#278 逊贤 · 回合外响应闪交给他人，每回合一次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 279,
+      "skill": "安东",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#279 安东 · 两种分支，查看手牌时隔离其他席位"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 279,
+      "skill": "应势",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#279 应势 · 用杀伤害取一酬，被置酬者阵亡归还剩余酬"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 280,
+      "skill": "姝勇",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#280 姝勇/镇南 · 用杀取得判定牌，对低体力多目标牌使用者先反击"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 280,
+      "skill": "镇南",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#280 姝勇/镇南 · 用杀取得判定牌，对低体力多目标牌使用者先反击"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 280,
+      "skill": "许身",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#280 许身 · 因失去体力濒死，授予最后救起者武圣、当先"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 281,
+      "skill": "纵傀",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#281 纵傀/骨疽/拜假 · 低血优先、一轮一次、七次伤害觉醒并蚕食攻防"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 281,
+      "skill": "骨疽",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#281 纵傀/骨疽/拜假 · 低血优先、一轮一次、七次伤害觉醒并蚕食攻防"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 281,
+      "skill": "拜假",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#281 纵傀/骨疽/拜假 · 低血优先、一轮一次、七次伤害觉醒并蚕食攻防"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 282,
+      "skill": "行殇",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#282 行殇/放逐 · 受伤时目标自选弃牌失血，阵亡时可以改为回复"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 282,
+      "skill": "放逐",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#282 行殇/放逐 · 受伤时目标自选弃牌失血，阵亡时可以改为回复"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 282,
+      "skill": "颂威",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#282 颂威 · 其他魏势力判定黑色可令主公摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 283,
+      "skill": "英魂",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#283 英魂/破虏 · 英魂按损失体力补牌，击杀和死亡各算一次破虏"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 283,
+      "skill": "破虏",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#283 英魂/破虏 · 英魂按损失体力补牌，击杀和死亡各算一次破虏"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 285,
+      "skill": "勤国",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#285 勤国 · 使用装备回血并额外出杀，同栏换装不重复回血"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 289,
+      "skill": "守邺",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#289 守邺 · 双方暗选后揭示，成功防止并取得实体牌，失败正常受伤"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 289,
+      "skill": "烈直",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#289 烈直 · 依次拆两名目标，受伤后至结束阶段前失效"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 291,
+      "skill": "挑衅",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#291 挑衅/志继 · 可选远方目标，空手觉醒后界观星能在结束阶段重开"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 291,
+      "skill": "志继",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#291 挑衅/志继 · 可选远方目标，空手觉醒后界观星能在结束阶段重开"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 292,
+      "skill": "悲歌",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#292 悲歌/断肠 · 红桃按伤害回复，方块摸三，伤害来源杀死本人后失去技能"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 292,
+      "skill": "断肠",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#292 悲歌/断肠 · 红桃按伤害回复，方块摸三，伤害来源杀死本人后失去技能"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 294,
+      "skill": "化身",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#294 化身/新生 · 三张私有起始化身，换掉未亮出的两张，每点伤害获得一张"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 294,
+      "skill": "新生",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#294 化身/新生 · 三张私有起始化身，换掉未亮出的两张，每点伤害获得一张"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 295,
+      "skill": "激昂",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#295 激昂/魂姿/制霸 · 红杀摸牌，二血觉醒后英姿强制多摸，主公拼点收牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 295,
+      "skill": "魂姿",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#295 激昂/魂姿/制霸 · 红杀摸牌，二血觉醒后英姿强制多摸，主公拼点收牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 295,
+      "skill": "制霸",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#295 激昂/魂姿/制霸 · 红杀摸牌，二血觉醒后英姿强制多摸，主公拼点收牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 296,
+      "skill": "直谏",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#296 直谏/固政 · 装备交出和自己使用都摸牌，归还弃牌后取余牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 297,
+      "skill": "享乐",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#297 享乐/放权/若愚 · 不弃基本牌杀无效，放权增加手牌上限并安排额外回合，若愚只限主公"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 297,
+      "skill": "放权",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#297 享乐/放权/若愚 · 不弃基本牌杀无效，放权增加手牌上限并安排额外回合，若愚只限主公"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 297,
+      "skill": "若愚",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#297 享乐/放权/若愚 · 不弃基本牌杀无效，放权增加手牌上限并安排额外回合，若愚只限主公"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 298,
+      "skill": "仁释",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#298 仁释/武缘/怀子 · 受伤时收杀扣上限，交出红色火杀同时回血多摸"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 298,
+      "skill": "武缘",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#298 仁释/武缘/怀子 · 受伤时收杀扣上限，交出红色火杀同时回血多摸"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 298,
+      "skill": "怀子",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#298 仁释/武缘/怀子 · 受伤时收杀扣上限，交出红色火杀同时回血多摸"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 209,
+      "skill": "芳魂",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#209 芳魂/扶汉 · 杀伤获梅影，闪转杀再获梅影，替换武将并继承累计上限",
+        "身份#209 芳魂 · 雷杀可换闪，响应后摸牌并扣标记"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 209,
+      "skill": "扶汉",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#209 芳魂/扶汉 · 杀伤获梅影，闪转杀再获梅影，替换武将并继承累计上限"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 210,
+      "skill": "绮胄",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#210 绮胄/闪袭 · 装备花色变化同步技能，弃闪后只向发动者开放对方手牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 210,
+      "skill": "闪袭",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#210 绮胄/闪袭 · 装备花色变化同步技能，弃闪后只向发动者开放对方手牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 212,
+      "skill": "下书",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#212 下书 · 交手牌后领取暗牌，不公开未亮出的牌面"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 212,
+      "skill": "宽释",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#212 宽释 · 只防大伤害且消耗一次，下回合跳摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 213,
+      "skill": "连计",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#213 连计/谋逞 · 青釭剑永久变七宝刀，随机杀命中满血目标立即觉醒"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 213,
+      "skill": "谋逞",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#213 连计/谋逞 · 青釭剑永久变七宝刀，随机杀命中满血目标立即觉醒",
+        "身份#213 谋逞 · 矜功衍生锦囊可无懈，未造成伤害在结束阶段失去体力"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 216,
+      "skill": "谦雅",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#216 谦雅/说盟 · 成为锦囊目标时移交手牌，出牌结束拼点胜后摸两张"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 216,
+      "skill": "说盟",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#216 谦雅/说盟 · 成为锦囊目标时移交手牌，出牌结束拼点胜后摸两张"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 217,
+      "skill": "矫诏",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#217 矫诏/殚心 · 最近敌人声明，受伤两次后任意手牌改作普通锦囊"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 217,
+      "skill": "殚心",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#217 矫诏/殚心 · 最近敌人声明，受伤两次后任意手牌改作普通锦囊"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 218,
+      "skill": "督粮",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#218 督粮/腹鳞 · 查看顶牌后取得基本牌，原手牌仍计入上限"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 218,
+      "skill": "腹鳞",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#218 督粮/腹鳞 · 查看顶牌后取得基本牌，原手牌仍计入上限"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 220,
+      "skill": "止戈",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#220 止戈/宗祚 · 体力按势力数增加，要求攻击者交装备或杀"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 220,
+      "skill": "宗祚",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#220 止戈/宗祚 · 体力按势力数增加，要求攻击者交装备或杀"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 221,
+      "skill": "极奢",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#221 极奢/链祸 · 上限最低一，空手横置两人后增加首段火伤并传导"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 221,
+      "skill": "链祸",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#221 极奢/链祸 · 上限最低一，空手横置两人后增加首段火伤并传导"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 222,
+      "skill": "讥谀",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#222 讥谀/瑰藻 · 黑桃弃置翻面且封花色，弃牌阶段弃异花色回复"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 222,
+      "skill": "瑰藻",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#222 讥谀/瑰藻 · 黑桃弃置翻面且封花色，弃牌阶段弃异花色回复"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 223,
+      "skill": "寝情",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#223 寝情/贿生 · 只对伤害来源亮牌，一次生效后不可再贿赂同一人"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 223,
+      "skill": "贿生",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#223 寝情/贿生 · 只对伤害来源亮牌，一次生效后不可再贿赂同一人",
+        "身份#223 贿生 · 取消展示后正常承伤，藤甲修正只发生一次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 224,
+      "skill": "滔乱",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#224 滔乱 · 仿用同名牌本局一次，拒绝补牌会关闭技能到回合末"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 225,
+      "skill": "忠鉴",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#225 忠鉴/才识 · 同点同色同时满足，才识增限后不可对他人用牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 225,
+      "skill": "才识",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#225 忠鉴/才识 · 同点同色同时满足，才识增限后不可对他人用牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 226,
+      "skill": "福绵",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#226 福绵/怠宴 · 切换增益可追加两个目标，连续选择同一人失体力"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 226,
+      "skill": "怠宴",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#226 福绵/怠宴 · 切换增益可追加两个目标，连续选择同一人失体力"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 227,
+      "skill": "问卦",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#227 问卦 · 非技能拥有者亦能发动，两人从另一端各摸一张"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 227,
+      "skill": "伏诛",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#227 伏诛 · 牌堆只剩两张杀时依次对男性使用，保留属性"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 228,
+      "skill": "守玺",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#228 守玺 · 指定牌名后拒绝缴牌令杀无效，已用牌名不再出现"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 228,
+      "skill": "惠民",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#228 惠民 · 展示等量手牌，指定起点后按座次发牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 229,
+      "skill": "清弦",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#229 清弦 · 三方依次比较装备，受伤、摸牌、回复均可结算"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 229,
+      "skill": "绝响",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#229 绝响 · 凶手失装备和体力，接收者可弃场上梅花牌继承绝响"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 231,
+      "skill": "复难",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#231 复难/诫训 · 获得他人响应牌，弃光手牌使复难升级",
+        "身份#231 复难 · 二级所得杀无人响应时摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 231,
+      "skill": "诫训",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#231 复难/诫训 · 获得他人响应牌，弃光手牌使复难升级"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 95,
+      "skill": "战意",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#95 战意 · 弃基本牌后首次基本牌增伤，转化不另扣血",
+        "身份#95 战意 · 锦囊分支禁无懈，装备分支弃二取一"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 96,
+      "skill": "穆穆",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#96 穆穆 · 获得防具后当前回合不能使用或打出杀"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 96,
+      "skill": "魅步",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#96 魅步 · 指定对方获得止息，锦囊使用后结束阶段"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 97,
+      "skill": "镇卫",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#97 镇卫 · 杀无效且本回合结束返还使用者，牌区和重连一致",
+        "身份#97 镇卫 · 黑色锦囊改由文聘承受，先摸一张"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 127,
+      "skill": "纵适",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#127 巧说/纵适 · 拼点胜出拿低点牌，下一张杀增加一个目标"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 132,
+      "skill": "惴恐",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#132 惴恐 · 已受伤，赢得回合开始的拼点，主动者无法指定其他人"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 132,
+      "skill": "求援",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#132 求援 · 被求援者交闪后仅伏皇后响应，拒绝则一起成为目标"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 136,
+      "skill": "贞烈",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#136 贞烈 · 失去一点体力使杀无效并弃置出牌者手牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 136,
+      "skill": "秘计",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#136 秘计 · 自选摸牌数，分给多名其他角色"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 147,
+      "skill": "不屈",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#147 不屈 · 创点数不同回复到一，重复时仍需救援"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 147,
+      "skill": "奋激",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#147 奋激 · 空手者回合结束可获两张，周泰失去一点体力"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 148,
+      "skill": "蛊惑",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#148 蛊惑 · 非红桃真杀被质疑仍有效，缠怨只在一点体力封锁其他技能",
+        "身份#148 蛊惑 · 假杀被质疑直接作废，质疑方不摸牌"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 149,
+      "skill": "雷击",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#149 雷击/鬼道 · 用闪后不能判自己，改判为梅花先回血再造成雷伤"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 149,
+      "skill": "鬼道",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#149 雷击/鬼道 · 用闪后不能判自己，改判为梅花先回血再造成雷伤"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 149,
+      "skill": "黄天",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#149 黄天 · 群势力向主公交闪，每阶段至多一次"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 152,
+      "skill": "仁德",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#152 仁德 · 送第二张后可使用虚拟基本牌，不能重复送给同一人"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 152,
+      "skill": "激将",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#152 激将 · 主公请其他蜀将提供杀响应"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 58,
+      "skill": "影箭",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#58 影箭/释衅 · 准备时越距出杀，仅免疫火伤"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 58,
+      "skill": "释衅",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#58 影箭/释衅 · 准备时越距出杀，仅免疫火伤"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 61,
+      "skill": "天命",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#61 天命 · 弃二摸二后只有体力唯一最高者能跟随"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 61,
+      "skill": "密诏",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#61 密诏 · 赠牌后密选拼点，胜者对负者出杀，阶段内不可重用"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 67,
+      "skill": "马术",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#67 马术/决死 · 越过原距离，目标弃非杀时虚拟决斗"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 67,
+      "skill": "决死",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#67 马术/决死 · 越过原距离，目标弃非杀时虚拟决斗"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 69,
+      "skill": "追击",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#69 追击/誓仇 · 对体力不高于自己者的距离固定为一，少一点体力可杀两人"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 69,
+      "skill": "誓仇",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#69 追击/誓仇 · 对体力不高于自己者的距离固定为一，少一点体力可杀两人"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 72,
+      "skill": "缜略",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#72 缜略 · 阻断延时锦囊，不为普通锦囊开无懈窗口"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 72,
+      "skill": "间书",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#72 间书 · 黑色手牌赠出后拼点，同点两人均失去体力"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 72,
+      "skill": "拥嫡",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#72 拥嫡 · 提升另一名男性体力上限并启用其印刷主公技"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 73,
+      "skill": "伪溃",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#73 伪溃 · 查看他人手牌仅当事人可见，发现闪强制免费杀"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 73,
+      "skill": "励战",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#73 励战 · 结束回合可选多名受伤角色，满体力者不可选"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 85,
+      "skill": "甚贤",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#85 甚贤 · 回合外他人弃基本牌可摸一张，弃锦囊不触发"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 85,
+      "skill": "枪舞",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#85 枪舞 · 判定后低点杀越距，高点杀不占次数"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 98,
+      "skill": "残蚀",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#98 残蚀/归命/仇海 · 主公统计其他吴将并支付用牌代价，空手增伤"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 98,
+      "skill": "归命",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#98 残蚀/归命/仇海 · 主公统计其他吴将并支付用牌代价，空手增伤"
+      ]
+    },
+    {
+      "mode": "identity",
+      "id": 98,
+      "skill": "仇海",
+      "kind": "engine",
+      "passed": true,
+      "tests": [
+        "身份#98 残蚀/归命/仇海 · 主公统计其他吴将并支付用牌代价，空手增伤"
+      ]
+    },
+    {
+      "mode": "identity",
       "id": 235,
       "skill": "制衡",
       "kind": "engine",
@@ -3223,7 +10604,8 @@
       "kind": "engine",
       "passed": true,
       "tests": [
-        "身份#645 天涛 · 同区多目标，未弃杀者失去体力，其他区域不受影响"
+        "身份#645 天涛 · 同区多目标，未弃杀者失去体力，其他区域不受影响",
+        "身份#645 天涛 · 只弃自己装备时体力不变"
       ]
     },
     {

@@ -2,17 +2,20 @@ import {skillSourceId} from './shared'
 import {reveal} from './reveals';
 import {rememberLook} from './match-memory'
 import { canSlash } from './cards';
+import { kingdomSkills } from './kingdoms'
 import {moveToHand, ask, discard, emit, label, log, opt, order, push, random, red, remove, skill, takeTop } from './shared';
 import type { Game, Option, Task } from './types';
 
 const activeSkills=['仁德','激将','制衡','苦肉','反间','结姻','青囊','离间'];
 const once=['制衡','反间','结姻','青囊','离间'];
+const benevolent=(g:Game,seat:number)=>!!g.players[seat].kingdom&&kingdomSkills(g.players[seat]).some(s=>s.skillId==='mobile:kingdoms:152:仁德')
 
 function targets(g:Game,seat:number,s:string,chosen:number[]):number[]{
   return order(g,seat).filter(i=>{
     const p=g.players[i];
     if(chosen.includes(i))return false;
     switch(s){
+      case '仁德':return i!==seat&&(!benevolent(g,seat)||!g.turn.kg24Recipients?.includes(i))
       case '激将':return canSlash(g,seat,i);
       case '结姻':return i!==seat&&p.gender==='男'&&p.hp<p.maxHp;
       case '青囊':return p.hp<p.maxHp;
@@ -31,6 +34,7 @@ export function generalOptions(g:Game,seat:number):Option[]{
   const p=g.players[seat];
   const replaced:Record<string,string>={界黄盖:'苦肉',界周瑜:'反间',界华佗:'青囊'};
   return activeSkills.filter(s=>s!==replaced[p.hero]&&skill(g,seat,s)&&(!once.includes(s)||!g.turn[s])).filter(s=>{
+    if(p.kingdom&&g.edition==='mobile'&&s==='反间')return false
     if(s==='苦肉')return !p.kingdom||p.hp>0;
     const people=targets(g,seat,s,[]);
     if(s==='激将') return !g.turn.failedJijiang && people.length>0 && (g.turn.slashes<1||p.equip.some(id=>['诸葛连弩','元戎精械弩'].includes(g.cards[id].name)))
@@ -65,6 +69,16 @@ export function handleGeneral(g:Game,t:Task):boolean{
         ask(g,seat,s+' · '+prompt,[...choices,opt('cancel','取消')],{skill:s,selectedCards:ids,selectedSeats:chosen});break;
       }
       const to=chosen[0];
+      if(s==='仁德'&&benevolent(g,seat)){
+        if(!targets(g,seat,s,[]).includes(to)||!ids.length||!ids.every(id=>p.hand.includes(id)))break
+        const previous=g.turn.kg24GiftCount??0
+        g.turn.kg24GiftCount=previous+ids.length
+        ;(g.turn.kg24Recipients??=[]).push(to)
+        emit(g,{type:'skill',from:seat,to,label:s,amount:ids.length})
+        if(previous<2&&g.turn.kg24GiftCount>=2)push(g,{k:'kg24Rende',seat})
+        for(const id of ids)moveToHand(g,to,id)
+        break
+      }
       if(s!=='激将')delete g.turn.failedJijiang;
       if(once.includes(s))g.turn[s]=true;
       emit(g,{type:'skill',from:seat,to,label:s,...(chosen.length>1?{targets:chosen}: {})});
@@ -112,7 +126,7 @@ export function handleGeneral(g:Game,t:Task):boolean{
       emit(g,{type:'skill',from:seat,label:'观星'});
       const ids:number[]=[];
       const alive=order(g,seat).length;
-      const count=p.hero==='界诸葛亮'?(alive<4?3:5):Math.min(5,alive);
+      const count=p.hero==='界诸葛亮'||p.flags.westStarGaze?(alive<4?3:5):Math.min(5,alive);
       for(let i=0;i<count;i++){const id=takeTop(g);if(id!==undefined){g.table.push(id);ids.push(id);}}
       rememberLook(g,seat,ids,'观星');
       push(g,{k:'arrange',seat,ids,top:[],bottom:[]});break;
@@ -121,7 +135,7 @@ export function handleGeneral(g:Game,t:Task):boolean{
       const ids:number[]=t.ids,top:number[]=t.top,bottom:number[]=t.bottom;
       if(!ids.length){
         for(const id of [...top,...bottom]) remove(g,id);
-        if(p.hero==='界诸葛亮'&&!top.length&&bottom.length&&g.phase==='准备阶段')g.turn.gazeAgain=true;
+        if((p.hero==='界诸葛亮'||p.flags.westStarGaze)&&!top.length&&bottom.length&&g.phase==='准备阶段')g.turn.gazeAgain=true;
         g.pile.unshift(...bottom.slice().reverse());g.pile.push(...top.slice().reverse());
         log(g,p.name+' 观星，'+top.length+' 张置于牌堆顶，'+bottom.length+' 张置于牌堆底。');break;
       }

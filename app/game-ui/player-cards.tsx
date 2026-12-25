@@ -12,6 +12,7 @@ import CardArt from './card-art'
 import type { CardBatch } from './multi-card-picker'
 import { Camp } from './library'
 import { Icon, Portrait } from './visuals'
+import { KingdomPair } from './kingdom-table'
 import type { Action, Card, Decision, Player, Room } from './types'
 import './player-cards.css'
 
@@ -22,7 +23,7 @@ const suits: Record<string, string> = {
   黑桃: '♠',
   梅花: '♣',
 }
-const ranks: Record<number, string> = { 1: 'A', 11: 'J', 12: 'Q', 13: 'K' }
+const ranks: Record<number, string> = { 0: '—', 1: 'A', 11: 'J', 12: 'Q', 13: 'K' }
 const legacyCard =
   /^(?:kg:(?:head|deputy):)?(?:card|recast|lianhuan|wusheng|longdan|qixi|guose|liuli|discard|axe|spear|add):(\d+)(?::lianhuan)?$/
 export function optionCard(option: Option) {
@@ -274,7 +275,7 @@ export function CardDetail({
           </div>
           <h2 id="dialog-title">{card.name}</h2>
           <p>
-            {card.suit} {ranks[card.rank] || card.rank} ·{' '}
+            {card.suit} {card.rank ? ranks[card.rank] || card.rank : ''} ·{' '}
             {info?.type || '游戏牌'}
           </p>
           {info?.range && <p>攻击范围 {info.range}</p>}
@@ -378,7 +379,7 @@ export function PlayerDetail({
       <div className="player-dossier">
         {hero ? (
           <div className="dossier-art">
-            <Portrait index={hero.portrait} />
+            {player.kingdom?<KingdomPair pair={player.kingdom}/>:<Portrait index={hero.portrait} />}
           </div>
         ) : (
           <div className="dossier-art missing-art">
@@ -415,14 +416,16 @@ export function PlayerDetail({
         <h3>武将技能</h3>
         {player.silenced && <p>断肠生效，武将技能已失去。</p>}
         {hero ? (
-          hero.skills.map((s) => (
-            <div className="skill" key={s.name}>
-              <h4>{s.name}{(player.silenced || player.disabledSkills?.includes(s.name)) ? ' · 失效' : player.extraSkills?.includes(s.name) ? ' · 获得' : ''}{printedSkillClass(player?.hero,s.name) && <small className="dossier-skill-class">{printedSkillClass(player?.hero,s.name)}</small>}</h4>
+          hero.skills.map((s) => {
+            const heroId = player.extraSkillSources?.[s.name] ?? player.heroId
+            const kind = printedSkillClass(player.hero, s.name, heroId)
+            return <div className="skill" key={s.name}>
+              <h4>{s.name}{(player.silenced || player.disabledSkills?.includes(s.name)) ? ' · 失效' : player.extraSkills?.includes(s.name) ? ' · 获得' : ''}{kind && <small className="dossier-skill-class">{kind}</small>}</h4>
               <p>{s.description}</p>
               {s.description.startsWith('主公技') && player.role && player.role !== '主公' && !(room.mode==='team3v3'&&(seat===1||seat===4)) && <p>本局身份为{player.role}，无法发动主公技。</p>}
-              <RelatedSkills name={s.name} context={{heroName:player.hero,kingdoms:!!player.kingdom,edition:player.godZhaoyunEdition}}/>
+              <RelatedSkills name={s.name} context={{heroName:player.hero,heroId,kingdoms:!!player.kingdom,edition:player.godZhaoyunEdition}}/>
             </div>
-          ))
+          })
         ) : (
           <p>选将完成并公开后显示。</p>
         )}

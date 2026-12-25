@@ -1,8 +1,9 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
-import { act, applyCardBatch, arrangeStargaze, createGame, getDecision, view, type Game } from '../../game/engine'
+import { act, applyCardBatch, arrangeStargaze, getDecision, view, type Game } from '../../game/engine'
+import { startPractice } from '../../game/practice/setup'
 import { chooseHeuristicOption } from '../../game/practice/bot'
 import { challengeAct, challengeResult, lessons, startChallenge, weekly, weekOf } from '../../game/practice/challenges'
-import { competitiveSizes, isCompetitive, roleCounts, tableModes, type CompetitiveMode } from '../../game/room-rules'
+import { isCompetitive, roleCounts, tableModes } from '../../game/room-rules'
 import { humanDecision } from '../../game/skill-ui'
 import { Modal } from '../../app/game-ui/dialog'
 import { MotionPreferenceControl, MotionPreferenceProvider, useMotionPreference } from '../../app/game-ui/motion-preference'
@@ -29,7 +30,7 @@ const modeDescriptions: Record<(typeof available)[number], string> = {
   standard: '纯标准五人身份局，使用标准版与 EX 共 108 张牌。',
   identity: '五人身份局，含军争篇，包含主公、忠臣、反贼与内奸，适合日常节奏与身份推理练习。',
   military8: '完整八人军争篇，启用全武将池与 160 张军争牌堆，考验大局控场与联动。',
-  kingdoms: '六人经典国战，双将暗置与势力协同，注重亮将时机与珠联璧合。',
+  kingdoms: '六人国战，双将暗置与势力协同，注重亮将时机与珠联璧合。',
   duel1v1: '双人对决单挑模式，紧凑节奏下检验单将强度与手牌精算。',
   team2v2: '双人组队对抗，强调二四号位联动与集火配合。',
   team3v3: '三人统帅阵列，前锋与主帅分工明确，侧重阵型推进。',
@@ -125,7 +126,7 @@ function PracticeTableView({
                   <Icon name="bolt" size={14} />
                 </MotionPreferenceControl>
               </div>
-              <button type="button" className="hud-code" onClick={onRestart} title="重新开始本局演练">
+              <button type="button" className="hud-icon" onClick={onRestart} title="重新开始本局演练">
                 重开
               </button>
               {onReturnOnline && (
@@ -216,9 +217,11 @@ export default function Practice() {
   const bridge = useShellBridge()
   const [run, setRun] = useState<Run | null>(null),
     [version, update] = useState(0)
-  const [teamEdition,setTeamEdition]=useState<'classic'|'mobile'>('mobile')
+  const [edition, setEdition] = useState<'classic' | 'mobile'>('mobile')
   const [mode, setMode] = useState<(typeof available)[number]>('identity'),
-    [strategy, setStrategy] = useState<Strategy>('v16')
+    [selectedStrategy, setStrategy] = useState<Strategy>('v16'),
+    [fallback, setFallback] = useState(false)
+  const strategy: Strategy = run && fallback ? 'heuristic' : selectedStrategy
   const [working, setWorking] = useState(false),
     [usedModel, setUsedModel] = useState(false),
     [notice, setNotice] = useState(''),
@@ -235,6 +238,7 @@ export default function Practice() {
     still.current++
     setWorking(false)
     setUsedModel(false)
+    setFallback(false)
     setScoreState('')
     setNotice('')
     setDialog(null)
@@ -243,10 +247,8 @@ export default function Practice() {
   }
 
   function playLocal() {
-    const size = mode === 'military8' ? 8 : mode === 'kingdoms' ? 6 : mode === 'identity' || mode === 'standard' ? 5 : competitiveSizes[mode as CompetitiveMode]
-    const ruleset = mode === 'military8' || mode==='team3v3'&&teamEdition==='mobile' ? 'all' : 'standard'
     const playerNames = [bridge?.authUser?.handle || '你', ...names.slice(1)]
-    reset({ game: createGame(playerNames.slice(0, size), undefined, ruleset, 'random', mode,0,undefined,mode==='team3v3'?teamEdition:undefined), choices: [], memoryKey: {}, mode })
+    reset({ game: startPractice(playerNames, mode, edition), choices: [], memoryKey: {}, mode })
   }
 
   function lesson(challenge: Challenge, weeklyWeek?: string) {
@@ -275,6 +277,7 @@ export default function Practice() {
   useEffect(() => {
     if (!run || run.challenge || run.game.winner || isMine) return
     let cancelled = false
+    const controller = new AbortController()
     const serial = still.current,
       game = run.game
     const timer = setTimeout(async () => {
@@ -287,11 +290,11 @@ export default function Practice() {
           try {
             choice = strategy === 'v16'
               ? (await import('./practice-inverse')).inverseChoice(game,run.memoryKey)
-              : await (await import('./practice-inference')).neuralChoice(game)
+              : await (await import('./practice-inference')).neuralChoice(game,controller.signal)
             if (!cancelled) setUsedModel(true)
           } catch {
             if (cancelled) return
-            setStrategy('heuristic')
+            setFallback(true)
             setNotice(strategyLabels[strategy]+' 暂不可用，已使用启发式策略继续。')
             choice = chooseHeuristicOption(game)
           }
@@ -307,6 +310,7 @@ export default function Practice() {
     }, 150)
     return () => {
       cancelled = true
+      controller.abort()
       clearTimeout(timer)
     }
   }, [run, version, strategy, isMine])
@@ -392,7 +396,8 @@ export default function Practice() {
   const meName = bridge?.authUser?.handle || '你'
 
   if (run && board) {
-    const modeVal = board.mode ?? run.mode
+    const modeVal = run.game.mode === 'identity' && run.game.edition === 'mobile' && run.game.poolRevision === 2
+      ? run.game.mode : board.mode ?? run.mode
     const tableRoom: Room = {
       code: run.week ? 'WEEK' : run.challenge ? 'DEMO' : 'SOLO',
       matchNumber: version,
@@ -420,7 +425,7 @@ export default function Practice() {
         mine: idx === 0,
         ...(idx > 0 ? { model: run.challenge ? '教学策略' : strategyLabels[strategy] } : {}),
       })),
-      game: board,
+      game: board.mode === modeVal ? board : { ...board, mode: modeVal },
       pendingSeat: own ? own.seat : null,
       modelPending: !!own && own.seat !== 0,
       decision: !outcome && own && isMine ? humanDecision(run.game, own) : null,
@@ -488,13 +493,23 @@ export default function Practice() {
                 ))}
               </div>
             </div>
-            {mode==='team3v3'&&<div className="practice-field-group">
+            <div className="practice-field-group">
               <span className="practice-field-label">武将版本</span>
-              <div className="practice-ai">
-                <button type="button" aria-pressed={teamEdition==='mobile'} onClick={()=>setTeamEdition('mobile')}>移动版 · 全将池</button>
-                <button type="button" aria-pressed={teamEdition==='classic'} onClick={()=>setTeamEdition('classic')}>经典版 · 标准将</button>
-              </div>
-            </div>}
+              {mode === 'team2v2' ? (
+                <span>经典版 · 欢乐成双固定将池</span>
+              ) : (
+                <div className="practice-ai practice-editions" role="group" aria-label="武将版本">
+                  <button type="button" aria-pressed={edition === 'mobile'} onClick={() => setEdition('mobile')}>
+                    <span>移动版</span>
+                    <small>{mode === 'duel1v1' ? '含单挑专属' : mode === 'kingdoms' ? '国战双将' : '全将池'}</small>
+                  </button>
+                  <button type="button" aria-pressed={edition === 'classic'} onClick={() => setEdition('classic')}>
+                    <span>经典版</span>
+                    <small>{mode === 'military8' ? '全将池' : mode === 'kingdoms' ? '国战双将' : mode === 'duel1v1' ? '单挑将池' : '标准将'}</small>
+                  </button>
+                </div>
+              )}
+            </div>
             <div className="practice-field-group">
               <span className="practice-field-label">敌阵智囊</span>
               <div className="practice-ai">

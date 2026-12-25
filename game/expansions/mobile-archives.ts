@@ -2,7 +2,7 @@ import { ruleFor } from '../military'
 import { reveal } from '../reveals'
 import { ask, discard, effectiveSuit, emit, label, log, moveToHand, opt, push, random, red, remove, skill, takeTop } from '../shared'
 import type { Game, Option, Task } from '../types'
-import { cardsOf } from './choices'
+import { cardsOf, offeredCards } from './choices'
 import { jileiLocked } from './mobile-council'
 import { chooseCards, chooseSeats, chooseZone, others } from './picks'
 
@@ -59,7 +59,7 @@ function archivePick(g:Game,t:Task){
 
 function exchange(g:Game,seat:number,give:number[],take:number[]){
   const books:number[]=g.players[seat].flags.mobileBooks
-  const hand=cardsOf(g,seat).filter(id=>!give.includes(id))
+  const hand=offeredCards(g,seat).filter(id=>!give.includes(id))
   const rest=books.filter(id=>!take.includes(id))
   const next={k:'mobileBookPair',seat,give,take}
   if(give.length>take.length){
@@ -80,14 +80,17 @@ export function handleArchives(g:Game,t:Task):boolean {
   const {seat,to,card,from,picked}=t
   const p=g.players[seat]
   switch(t.k){
-    case 'mobileTuifeng':
-      if(skill(g,seat,'推锋')&&cardsOf(g,seat).length){
-        chooseCards(g,seat,'推锋',cardsOf(g,seat),{k:'mobileStoreFeng',seat})
+    case 'mobileTuifeng':{
+      const legal=cardsOf(g,seat).filter(id=>!jileiLocked(g,seat,id))
+      if(skill(g,seat,'推锋')&&legal.length){
+        chooseCards(g,seat,'推锋',legal,{k:'mobileStoreFeng',seat})
         g.decision!.privateToActor=true
       }
       break
+    }
     case 'mobileStoreFeng':
-      remove(g,card);(p.flags.mobileFeng??=[]).push(card)
+      if(jileiLocked(g,seat,card)||remove(g,card)===false)break
+      ;(p.flags.mobileFeng??=[]).push(card)
       emit(g,{type:'skill',from:seat,label:'推锋'})
       break
     case 'mobileKuangbi':
@@ -100,8 +103,9 @@ export function handleArchives(g:Game,t:Task):boolean {
     case 'mobileArchivePick':archivePick(g,t);break
     case 'mobileArchivePay':
       if(t.name==='匡弼'){
-        for(const id of picked){remove(g,id);(g.players[from].flags.mobileKuangbi??=[]).push(id)}
-        ;(g.players[from].flags.kuangbiSources??=[]).push({from:seat,n:picked.length})
+        const transferred=picked.filter((id:number)=>remove(g,id)!==false)
+        ;(g.players[from].flags.mobileKuangbi??=[]).push(...transferred)
+        if(transferred.length)(g.players[from].flags.kuangbiSources??=[]).push({from:seat,n:transferred.length})
       }else{
         g.turn.duanfaCount=(g.turn.duanfaCount??0)+picked.length
         push(g,event(seat,'断发'),{k:'discard',cards:picked},{k:'draw',seat,n:picked.length})
@@ -127,7 +131,7 @@ export function handleArchives(g:Game,t:Task):boolean {
       break
     }
     case 'mobileTongbo':
-      if(skill(g,seat,'通博')&&p.flags.mobileBooks?.length&&cardsOf(g,seat).length)
+      if(skill(g,seat,'通博')&&p.flags.mobileBooks?.length&&offeredCards(g,seat).length)
         ask(g,seat,'通博 · 是否交换等量的书？',[opt('yes','发动通博',{k:'mobileBookPair',seat,give:[],take:[]}),opt('pass','放弃发动')],{skill:'通博'})
       break
     case 'mobileBookPair':
@@ -136,6 +140,8 @@ export function handleArchives(g:Game,t:Task):boolean {
       break
     case 'mobileBookSwap':{
       const books:number[]=p.flags.mobileBooks
+      const supplied=offeredCards(g,seat)
+      if(t.give.length!==t.take.length||!t.give.every((id:number)=>supplied.includes(id))||!t.take.every((id:number)=>books.includes(id)))break
       for(const id of t.give)remove(g,id)
       for(const id of t.take){books.splice(books.indexOf(id),1);moveToHand(g,seat,id)}
       books.push(...t.give)

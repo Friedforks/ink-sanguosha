@@ -7,13 +7,13 @@ type Point = { x: number; y: number }
 const xy = (p: Point) => p.x.toFixed(2) + ' ' + p.y.toFixed(2)
 
 /** A ring inside the seats keeps a passive connection clear of both the centre and unrelated portraits. */
-export function TableChains({players, positions}: {players: Player[]; positions: Point[]}) {
-  const seats = players.filter(p => p.alive && p.chained).map(p => p.seat)
+export function TableChains({players, positions, tableOrder}: {players: Player[]; positions: Point[]; tableOrder?:number[]}) {
+  const seats = (tableOrder??players.map(p=>p.seat)).flatMap((s,i) => players[s]?.alive && players[s].chained ? [i] : [])
   if (seats.length < 2) return null
 
   const n = positions.length
   // Tuck the chain inward as it passes seats that aren't linked, including the viewer's own seat.
-  const ring = positions.map((point, seat) => seats.includes(seat) ? point : {
+  const ring = (tableOrder?.map(s=>positions[s])??positions).map((point, seat) => seats.includes(seat) ? point : {
     x: 50 + (point.x - 50) * .56, y: 50 + (point.y - 50) * .56,
   })
   const gaps = seats.map((seat, i) => (seats[(i + 1) % seats.length] - seat + n) % n)
@@ -34,7 +34,7 @@ export function TableChains({players, positions}: {players: Player[]; positions:
     strokes.push(curve)
   }
   const path = strokes.join(' ')
-  return <svg className="table-chains" data-linked-seats={seats.join(',')}
+  return <svg className="table-chains" data-linked-seats={seats.map(i=>tableOrder?.[i]??i).join(',')}
     viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
     <path d={path} className="table-chain-shadow" />
     <path d={path} className="table-chain-metal" />

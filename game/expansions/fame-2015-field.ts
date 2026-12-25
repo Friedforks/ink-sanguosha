@@ -4,7 +4,7 @@ import { reveal } from '../reveals'
 import { ask, discard, draw, emit, moveToHand, opt, order, push, random, red, remove, skill, skillSourceId } from '../shared'
 import type { Game, Option, Task } from '../types'
 import { chooseCards, chooseSeats, chooseZone, others } from './picks'
-import { cardsOf } from './choices'
+import { cardsOf, offeredCards } from './choices'
 
 function available(g: Game, seat: number, name: string) {
   return g.active === seat && g.phase === '出牌阶段' && !g.turn.mobileUsed?.[name] && skill(g,seat,name)
@@ -307,11 +307,10 @@ export function handleFame2015Field(g: Game, t: Task): boolean {
       push(g,{k:'draw',seat:to,n:1},{k:'fameXingxueChoose',seat:to})
       break
     case 'fameXingxueChoose':
-      if (g.players[seat].alive) chooseCards(g,seat,'兴学',cardsOf(g,seat),{k:'fameXingxueTop',seat},false)
+      if (g.players[seat].alive) chooseCards(g,seat,'兴学',offeredCards(g,seat),{k:'fameXingxueTop',seat},false)
       break
     case 'fameXingxueTop':
-      if (cardsOf(g,seat).includes(card)) {
-        remove(g,card)
+      if (offeredCards(g,seat).includes(card)&&remove(g,card)!==false) {
         g.pile.push(card)
       }
       break

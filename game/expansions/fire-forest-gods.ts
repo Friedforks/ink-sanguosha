@@ -1,10 +1,11 @@
+import { addToDiscard } from '../shared'
 import {rememberLook} from '../match-memory'
 import {setFameFace} from './limit-fame-support'
-import {addToHand,ask,discard,emit,label,log,opt,order,push,random,remove,skill,takeTop} from '../shared'
+import {addToHand,ask,discard,emit,label,log,opt,order, nextSeat,push,random,remove,skill,takeTop} from '../shared'
 import type {Game,Option,Task} from '../types'
 
 // 2010 print FAQ, pp. 15–16. https://ks3-cn-beijing.ksyun.com/attachment/74ad98665ac744c138ba8c988d85d149#page=15
-const others=(g:Game,seat:number)=>order(g,seat+1).filter(i=>i!==seat)
+const others=(g:Game,seat:number)=>order(g,nextSeat(g,seat)).filter(i=>i!==seat)
 const target=(g:Game,seats:number[],next:(i:number)=>Task)=>seats.map(i=>opt('target:'+i,g.players[i].name,next(i)))
 const decline=()=>opt('pass','放弃发动')
 const stars=(g:Game,seat:number):number[]=>g.players[seat].flags.stars??[]
@@ -20,7 +21,7 @@ export function clearWeather(g:Game,seat:number){
 export function onGodDeath(g:Game,seat:number){
   clearWeather(g,seat)
   const p=g.players[seat]
-  if(p.flags.stars){g.discard.push(...p.flags.stars);p.flags.stars=[]}
+  if(p.flags.stars){addToDiscard(g,undefined,...p.flags.stars);p.flags.stars=[]}
 }
 export function divineBattleDamage(g:Game,from:number|null,to:number,n:number){
   for(const i of [from,to]){
@@ -44,7 +45,7 @@ export function fireForestGodOptions(g:Game,seat:number):Option[]{
 }
 function spendStars(g:Game,seat:number,ids:number[]){
   g.players[seat].flags.stars=stars(g,seat).filter(i=>!ids.includes(i))
-  g.discard.push(...ids)
+  addToDiscard(g,undefined,...ids)
 }
 export function handleFireForestGod(g:Game,t:Task):boolean{
   const {seat,to,name}=t,p=g.players[seat]

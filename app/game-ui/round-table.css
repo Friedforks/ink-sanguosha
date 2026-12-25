@@ -391,11 +391,13 @@
 .round-seat:hover .portrait {
   transform: scale(1.05);
 }
-.round-role,
-.seat-self {
+.round-role {
   position: absolute;
   top: 2px;
   left: 2px;
+}
+.round-role,
+.seat-self {
   padding: 1px 3px;
   background: #27362be0;
   border: 1px solid #ccb2728c;
@@ -405,23 +407,58 @@
   border-radius: 2px;
 }
 .seat-self {
-  left: auto;
-  right: 2px;
   color: #ffe4ae;
   background: #803e2e;
 }
 .round-name {
   position: absolute;
   bottom: 3px;
-  left: 2px;
-  right: 2px;
-  font: 700 clamp(15px, 1.4vw, 21px) / 1.15 var(--serif);
+  left: 1px;
+  right: 1px;
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  font: 700 clamp(15px, 1.4vw, 21px) / 1.1 var(--mo-serif, var(--serif));
   color: #f9edce;
-  letter-spacing: 0.05em;
   text-shadow: 0 1px 3px #20281e;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+/* Use the actual caption width, including the wider responding-seat border.
+   Each kingdom name stays under its own half when there is room. */
+.round-name > span {
+  font-size: min(1em, calc(98cqw / var(--name-units)));
+}
+.round-name[data-pair] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.round-name[data-pair] > span {
+  font-size: min(1em, calc(48cqw / var(--name-units)));
+}
+@container (max-width: 78px) {
+  .round-name[data-pair] > span {
+    grid-column: 1 / -1;
+    font-size: min(10px, calc(98cqw / var(--name-units)));
+    line-height: 1;
+  }
+}
+@media (max-width: 679px), (orientation: landscape) and (max-height: 550px) {
+  .seat-frame .round-role,
+  .round-seat .seat-frame .seat-faction {
+    top: 0;
+    padding: 0 1px;
+    font: 700 8px/1.08 var(--mo-sans, var(--sans));
+    writing-mode: horizontal-tb;
+  }
+  .seat-frame .round-role { left: 0; }
+  .round-seat .seat-frame .seat-faction {
+    min-width: 12px;
+    padding-bottom: 2px;
+  }
+  .round-seat .seat-phase { top: -9px; }
+  .round-seat .round-name {
+    bottom: 1px;
+    line-height: 1.02;
+  }
 }
 .seat-strip {
   display: flex;
@@ -687,7 +724,7 @@
     padding-bottom: 6px;
   }
   .round-seat {
-    width: clamp(48px, 14.5vw, 76px);
+    width: clamp(54px, 14.5vw, 76px);
   }
   .seat-frame {
     height: clamp(46px, 14vw, 72px);
@@ -806,7 +843,13 @@
     height: clamp(245px, 66dvh, 355px);
   }
   .round-seat {
-    width: 47px;
+    width: 59px;
+  }
+  /* The bottom seat sits immediately below the live action caption here. */
+  .seat-position[data-ring-index="0"] .seat-phase {
+    top: 2px;
+    left: -4px;
+    transform: translateX(-100%);
   }
   .seat-frame {
     height: 41px;

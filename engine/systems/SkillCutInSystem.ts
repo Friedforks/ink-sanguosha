@@ -65,7 +65,8 @@ export class SkillCutInSystem {
     this.resize()
     this.pose()
     this.host.foreground.ticker.add(this.tick)
-    if (actor?.portrait) {
+    // Generated nameplates are already represented by the faction seal and owner text.
+    if (actor?.portrait && !actor.portrait.startsWith('data:')) {
       void this.host.atlas.image(actor.portrait).then(texture => {
         if (this.revision !== revision || !this.root.visible) return
         this.portrait.texture = texture

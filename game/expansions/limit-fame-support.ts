@@ -1,3 +1,4 @@
+import { frontier } from './frontier'
 import {offerFaen} from './mobile-council'
 import { inAttackRange, canSlash } from '../cards'
 import { ruleFor } from '../military'
@@ -10,6 +11,7 @@ export function setFameFace(g:Game,seat:number,flipped:boolean,sober=false) {
   const p=g.players[seat]
   if(!!p.flags.flipped===flipped)return
   p.flags.flipped=flipped
+  for(const rule of frontier(g,'flip'))rule.flip?.(g,seat,flipped)
   offerFaen(g,seat)
   if(p.hero!=='界曹植'||!skill(g,seat,'酒诗')||(!sober&&!p.flags.jieChengzhang))return
   const tricks=g.pile.filter(id=>['锦囊','延时'].includes(ruleFor(g.cards[id].name).type))

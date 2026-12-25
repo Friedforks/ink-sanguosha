@@ -1,5 +1,5 @@
 import { inverseModel, inverseProvider, supportsInverse } from '../lib/inverse-model';
-import type { InverseState } from './inverse';
+import { inverseModelRun, type InverseState } from './inverse';
 import {getDecision,view,type Game} from "../game/engine";
 import {ruleTransition,type Actor,type RuleSlot} from './rule-transition';
 import {currentStargaze,humanDecision} from "../game/skill-ui";
@@ -45,7 +45,7 @@ export interface Room {
  phase:"lobby"|"playing"|"ended"|"closed"; game:Game|null; paused:string|null; blocked:number|null;
  lease:{id:string;decision:string;until:number;deadline?:number;reply?:ModelResult}|null; retry:string|null; watch:number; notice:string;
  draftDeadline?:number;
- timer?:{id:string;expires:number}|null;
+ timer?:{id:string;expires:number;skillWindow?:string}|null;
 }
 export type Data=Record<string,unknown>;
 export function str(value:unknown,max=48){return typeof value==="string"?value.trim().slice(0,max):"";}
@@ -65,7 +65,7 @@ export function makeRoom(code:string,uid:string,data:Data,now:number):Room {
  if(typeof mode!=='string'||!Object.hasOwn(tableModes,mode))fail('未知的对战玩法。');
  const size=integer(data.size,2,8,'请选择有效的牌桌人数。');
  if(!validModeSize(mode,size))fail('该玩法不支持所选人数。');
- const edition=isCompetitive(mode)&&mode!=='team3v3'?'classic':data.edition??'mobile';
+ const edition=mode==='team2v2'||mode==='duel1v1'&&data.edition==null?'classic':data.edition??'mobile';
  if(edition!=='classic'&&edition!=='mobile')fail('未知的武将版本。');
  const ruleset=data.ruleset??(mode==='team3v3'&&edition==='mobile'?'all':'standard');
  if(!validRuleset(ruleset,edition))fail('未知的武将包。');
@@ -125,6 +125,7 @@ export function project(r:Room,uid:string,as:unknown,now=Date.now()) {
    ...(team?{teamChat:r.teamChat?.[team]??[]}:{}),...(r.seasonPool?{seasonPool:r.seasonPool}:{}),
    decisionDeadline:r.paused||hiddenResponse?null:(rawDecision?.seat===owned?r.draftDeadline:undefined)??r.timer?.expires??null,serverNow:now,
    seats:r.seats.map((s,index)=>({index,kind:s.kind,name:s.name,ownerName:r.members[s.owner]??"",mine:s.owner===uid,provider:s.ai?.provider,model:s.ai?.model,effort:s.ai?(s.ai.effort??defaultEffort(s.ai.provider)):undefined,limit:s.ai?.limit,
+     ...(s.kind==='model'&&s.ai?.provider===inverseProvider?{modelRun:inverseModelRun}:{}),
      ...(s.trustee?{trustee:true}:{}),
      ...(s.ai?{keepForRematch:s.ai.keepForRematch===true,needsKey:r.phase==='lobby'&&s.ai.provider!==inverseProvider&&!s.ai.cipher}:{}),
      ...(s.ai?.provider==='custom'&&s.owner===uid?{endpoint:s.ai.endpoint}:{}),
@@ -133,6 +134,14 @@ export function project(r:Room,uid:string,as:unknown,now=Date.now()) {
    ...(deathWatch?{deathWatch}:{}),game,pendingSeat,modelPending,decision:visibleDecision};
 }
 export function modelScope(r:Room,i:number){return seatKeyScope(r.code,i,r.seats[i].owner);}
+// 狂才: conserve the same deadline through card → target → cancel, across
+// reconnects and model leases. Response prompts get their own five seconds.
+function kuangcaiWindow(g:NonNullable<Room['game']>) {
+ const used=g.turn.eastKuangcai, d=g.decision
+ if(!d||d.seat!==g.active||g.phase!=='出牌阶段'||!Number.isInteger(used)||used<0)return
+ const response=d.timedResponse||d.privateResponse
+ return {key:g.turns+'/'+g.active+'/'+(response?'r'+d.id:used),ms:1000*(response?5:Math.max(1,5-used))}
+}
 export function syncTimer(r:Room,now:number){
  const d=r.game?.decision;
  const parallel=Object.keys(r.game?.competition?.pending??{}).length>0;
@@ -141,7 +150,14 @@ export function syncTimer(r:Room,now:number){
  if(r.phase!=='playing'||r.paused||!d){
    const changed=!!r.timer;r.timer=null;return changed;
  }
- if(r.timer?.id===d.id)return false;
+ const window=kuangcaiWindow(r.game!)
+ if(r.timer?.id===d.id&&r.timer.skillWindow===window?.key)return false;
+ if(window){
+   const keep=r.timer?.skillWindow===window.key?r.timer.expires:undefined
+   const lease=r.lease?.decision===d.id?r.lease.deadline:undefined
+   r.timer={id:d.id,expires:Math.min(keep??now+window.ms,lease??Infinity),skillWindow:window.key}
+   return true
+ }
  const ai=r.seats[d.seat].ai;
  const deadline=r.lease?.decision===d.id?r.lease.deadline:undefined;
  const freePick=r.game?.draftMode==='free'&&r.game.phase==='选将'&&d.options[0]?.id.startsWith('hero:');

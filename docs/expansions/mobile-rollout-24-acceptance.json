@@ -1,0 +1,549 @@
+{
+  "v16LocalExtra": {
+    "seedStart": 851000,
+    "classic138": {
+      "mode": "team2v2",
+      "edition": "classic",
+      "games": 128,
+      "draws": 0,
+      "restores": 283,
+      "decisions": 30069,
+      "max": 652
+    },
+    "classic139": {
+      "mode": "team2v2",
+      "edition": "classic",
+      "games": 128,
+      "draws": 1,
+      "restores": 416,
+      "decisions": 40831,
+      "examples": [
+        {
+          "seed": 851018,
+          "acts": 3190,
+          "rounds": 120,
+          "draw": true
+        }
+      ],
+      "max": 3190
+    }
+  },
+  "offlineReplayCheck": {
+    "classic138": {
+      "enabled": false,
+      "actionsVerified": false
+    },
+    "classic139": {
+      "enabled": true,
+      "actionsVerified": true,
+      "actions": 348,
+      "rounds": 12
+    },
+    "flag": "INK_CANDIDATE_FAME2015"
+  },
+  "excludedServerProbes": [
+    {
+      "mode": "team2v2",
+      "ticks": 1600,
+      "lastRound": 64,
+      "reason": "runner limit reached while game progressed",
+      "closed": true
+    },
+    {
+      "mode": "military8",
+      "reason": "first replay client expected a room wrapper on a replay response",
+      "closed": true
+    },
+    {
+      "mode": "team2v2",
+      "ticks": 322,
+      "lastRound": 20,
+      "reason": "offline verifier used classic 138 instead of production 139",
+      "closed": true
+    }
+  ],
+  "checked": "2026-12-24",
+  "engineFingerprint": "a50e20d1736d3343d64b9575578331e11acf32dd01b9bb28908f4bb007da0731",
+  "csvSha256": "751bf3b980d10c123d940ca06b65d8290a189ee8d5879977e05d39f1bfc2f7ec",
+  "goWholeMatches": {
+    "identity": {
+      "games": 46,
+      "reconnects": 149,
+      "actions": 7130,
+      "newPrints": 321
+    },
+    "military8": {
+      "games": 41,
+      "reconnects": 152,
+      "actions": 7312,
+      "newPrints": 321
+    },
+    "kingdoms": {
+      "games": 29,
+      "reconnects": 113,
+      "actions": 5791,
+      "head": 34,
+      "deputy": 34
+    },
+    "duel1v1": {
+      "games": 32,
+      "reconnects": 351,
+      "actions": 4709,
+      "newPrints": 3
+    }
+  },
+  "flash": {
+    "rules": 97,
+    "choices": 77,
+    "calls": 12,
+    "input": 11652,
+    "output": 16863,
+    "newKingdomPrints": 34,
+    "newDuelPrints": 3
+  },
+  "flashBatches": [
+    {
+      "batch": 1,
+      "model": "deepseek-flash",
+      "at": "2026-12-24T03:24:17.646Z",
+      "input": 776,
+      "output": 737,
+      "kind": "rule",
+      "passed": 12,
+      "total": 12,
+      "cases": [
+        "58",
+        "61",
+        "67",
+        "69",
+        "85",
+        "303",
+        "307",
+        "353",
+        "437",
+        "506",
+        "512",
+        "kg322"
+      ]
+    },
+    {
+      "batch": 2,
+      "model": "deepseek-flash",
+      "at": "2026-12-24T03:52:17.884Z",
+      "input": 916,
+      "output": 1571,
+      "kind": "rule",
+      "passed": 14,
+      "total": 14,
+      "cases": [
+        "614",
+        "559",
+        "634",
+        "609",
+        "403",
+        "411",
+        "421",
+        "422",
+        "428",
+        "127",
+        "132",
+        "136",
+        "147",
+        "kg324"
+      ]
+    },
+    {
+      "batch": 3,
+      "model": "deepseek-flash",
+      "at": "2026-12-24T04:09:17.738Z",
+      "input": 999,
+      "output": 1816,
+      "kind": "rule",
+      "passed": 16,
+      "total": 16,
+      "cases": [
+        "64",
+        "210",
+        "212",
+        "213",
+        "216",
+        "217",
+        "221",
+        "228",
+        "429",
+        "430",
+        "432",
+        "436",
+        "440",
+        "444",
+        "492",
+        "556"
+      ]
+    },
+    {
+      "batch": 4,
+      "model": "deepseek-flash",
+      "at": "2026-12-24T05:15:34.675Z",
+      "input": 963,
+      "output": 1908,
+      "kind": "rule",
+      "passed": 15,
+      "total": 15,
+      "cases": [
+        "593/guard",
+        "593/move",
+        "593/redirect",
+        "593/attack",
+        "593/judge",
+        "569/visibility",
+        "569/restore",
+        "649/trap",
+        "296/return",
+        "312/retry",
+        "374/pile",
+        "441/choices",
+        "387/switch",
+        "324/slot",
+        "429/version"
+      ]
+    },
+    {
+      "batch": 51,
+      "model": "deepseek-flash",
+      "at": "2026-12-24T04:29:33.598Z",
+      "input": 1111,
+      "output": 1581,
+      "kind": "choice",
+      "passed": 17,
+      "total": 17,
+      "cases": [
+        "671",
+        "555",
+        "577",
+        "229",
+        "273",
+        "411",
+        "596",
+        "433",
+        "201",
+        "270",
+        "408",
+        "245",
+        "383",
+        "148",
+        "217",
+        "609",
+        "377"
+      ]
+    },
+    {
+      "batch": 52,
+      "model": "deepseek-flash",
+      "at": "2026-12-24T04:29:38.479Z",
+      "input": 1138,
+      "output": 921,
+      "kind": "choice",
+      "passed": 17,
+      "total": 17,
+      "cases": [
+        "261",
+        "352",
+        "236",
+        "73",
+        "371",
+        "509",
+        "578",
+        "553",
+        "506",
+        "296",
+        "387",
+        "61",
+        "500",
+        "384",
+        "152",
+        "428",
+        "566"
+      ]
+    },
+    {
+      "batch": 53,
+      "model": "deepseek-flash",
+      "at": "2026-12-24T04:29:44.191Z",
+      "input": 1204,
+      "output": 1153,
+      "kind": "choice",
+      "passed": 17,
+      "total": 17,
+      "cases": [
+        "334",
+        "218",
+        "403",
+        "513",
+        "303",
+        "510",
+        "184",
+        "507",
+        "366",
+        "388",
+        "225",
+        "385",
+        "570",
+        "222",
+        "291",
+        "244",
+        "429"
+      ]
+    },
+    {
+      "batch": 54,
+      "model": "deepseek-flash",
+      "at": "2026-12-24T04:29:48.946Z",
+      "input": 957,
+      "output": 1002,
+      "kind": "choice",
+      "passed": 13,
+      "total": 13,
+      "cases": [
+        "614",
+        "382",
+        "567",
+        "589",
+        "260",
+        "445",
+        "213",
+        "351",
+        "420",
+        "72",
+        "558",
+        "257",
+        "210"
+      ]
+    },
+    {
+      "batch": 61,
+      "model": "deepseek-flash",
+      "at": "2026-12-24T05:27:39.748Z",
+      "input": 956,
+      "output": 855,
+      "kind": "choice",
+      "passed": 13,
+      "total": 13,
+      "cases": [
+        "323",
+        "668",
+        "618",
+        "568",
+        "600",
+        "638",
+        "591",
+        "441",
+        "623",
+        "661",
+        "611",
+        "608",
+        "674"
+      ]
+    },
+    {
+      "batch": 81,
+      "model": "deepseek-flash",
+      "at": "2026-12-24T06:26:29.692Z",
+      "input": 878,
+      "output": 1543,
+      "kind": "rule",
+      "passed": 14,
+      "total": 14,
+      "cases": [
+        "kg9",
+        "kg26",
+        "kg28",
+        "kg34",
+        "kg43",
+        "kg51",
+        "kg52",
+        "kg54",
+        "kg87",
+        "kg88",
+        "kg92",
+        "kg106",
+        "kg113",
+        "kg147"
+      ]
+    },
+    {
+      "batch": 82,
+      "model": "deepseek-flash",
+      "at": "2026-12-24T06:27:03.847Z",
+      "input": 916,
+      "output": 2462,
+      "kind": "rule",
+      "passed": 14,
+      "total": 14,
+      "cases": [
+        "kg152",
+        "kg161",
+        "kg165",
+        "kg170",
+        "kg308",
+        "kg311",
+        "kg314",
+        "kg317",
+        "kg318",
+        "kg320",
+        "kg321",
+        "kg322",
+        "kg323",
+        "kg324"
+      ]
+    },
+    {
+      "batch": 83,
+      "model": "deepseek-flash",
+      "at": "2026-12-24T06:27:33.865Z",
+      "input": 838,
+      "output": 1314,
+      "kind": "rule",
+      "passed": 12,
+      "total": 12,
+      "cases": [
+        "kg325",
+        "kg327",
+        "kgnotice-2368-gongsunzan",
+        "kgnotice-2368-caohong",
+        "kgnotice-2424-wuguotai",
+        "kgnotice-2446-bianfuren",
+        "duel299/1",
+        "duel299/2",
+        "duel300/1",
+        "duel300/2",
+        "duel301/1",
+        "duel301/2"
+      ]
+    }
+  ],
+  "v16Server": [
+    {
+      "mode": "duel1v1",
+      "size": 2,
+      "edition": "mobile",
+      "ticks": 288,
+      "callCount": 248,
+      "rounds": 21,
+      "actions": 288,
+      "newPlayed": [
+        "mobile:identity:299"
+      ],
+      "publicFirstPageFrames": 8,
+      "fullFirstPageFrames": 8,
+      "verified": true,
+      "closed": true
+    },
+    {
+      "mode": "identity",
+      "size": 5,
+      "edition": "mobile",
+      "ticks": 212,
+      "callCount": 191,
+      "rounds": 7,
+      "actions": 212,
+      "newPlayed": [
+        "mobile:identity:197",
+        "mobile:identity:310"
+      ],
+      "publicFirstPageFrames": 8,
+      "fullFirstPageFrames": 8,
+      "verified": true,
+      "closed": true
+    },
+    {
+      "mode": "kingdoms",
+      "size": 6,
+      "edition": "mobile",
+      "ticks": 167,
+      "callCount": 150,
+      "rounds": 4,
+      "actions": 167,
+      "newPlayed": [
+        "mobile:kingdoms:311",
+        "mobile:kingdoms:323",
+        "mobile:kingdoms:notice-2368-gongsunzan",
+        "mobile:kingdoms:152",
+        "mobile:kingdoms:notice-2368-caohong",
+        "mobile:kingdoms:34"
+      ],
+      "publicFirstPageFrames": 8,
+      "fullFirstPageFrames": 8,
+      "verified": true,
+      "closed": true
+    },
+    {
+      "mode": "military8",
+      "size": 8,
+      "edition": "mobile",
+      "ticks": 458,
+      "callCount": 418,
+      "rounds": 17,
+      "actions": 458,
+      "newPlayed": [
+        "mobile:identity:366",
+        "mobile:identity:179",
+        "mobile:identity:151"
+      ],
+      "publicFirstPageFrames": 8,
+      "fullFirstPageFrames": 8,
+      "verified": true,
+      "closed": true
+    },
+    {
+      "mode": "standard",
+      "size": 5,
+      "edition": "mobile",
+      "ticks": 150,
+      "callCount": 129,
+      "rounds": 5,
+      "actions": 150,
+      "newPlayed": [
+        "mobile:identity:391",
+        "mobile:identity:647",
+        "mobile:identity:557"
+      ],
+      "publicFirstPageFrames": 8,
+      "fullFirstPageFrames": 8,
+      "verified": true,
+      "closed": true
+    },
+    {
+      "mode": "team3v3",
+      "size": 6,
+      "edition": "mobile",
+      "ticks": 250,
+      "callCount": 231,
+      "rounds": 4,
+      "actions": 250,
+      "newPlayed": [
+        "mobile:identity:261",
+        "mobile:identity:493",
+        "mobile:identity:598",
+        "mobile:identity:303"
+      ],
+      "publicFirstPageFrames": 8,
+      "fullFirstPageFrames": 8,
+      "verified": true,
+      "closed": true
+    },
+    {
+      "mode": "team2v2",
+      "size": 4,
+      "edition": "classic",
+      "ticks": 348,
+      "callCount": 317,
+      "rounds": 12,
+      "actions": 348,
+      "newPlayed": [],
+      "publicFirstPageFrames": 8,
+      "fullFirstPageFrames": 8,
+      "verified": true,
+      "closed": true
+    }
+  ]
+}

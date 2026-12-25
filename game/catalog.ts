@@ -12,6 +12,8 @@ import { shadowEntries } from './expansions/shadow.roster'
 import { thunderEntries } from './expansions/thunder.roster'
 import { divine } from './expansions/divine.roster'
 import { classicPrint, baseIds, printHero, xiaoguoText, type Edition, type Print, type PrintedSkill } from './editions'
+import { duelPrints } from './expansions/frontier/duel-roster'
+import { frontierPrints } from './expansions/frontier/roster'
 import {mobileIdentityRoster, identityMobilePacks, playableIdentityMobileEntries, type IdentityMobilePack} from './expansions/identity-mobile.roster'
 import { FAME_2015_PACK_NAME, mobileFame2015Heroes, mobileFame2015Ids, FAME_2015_PACK, FAME_2015_PACK_LABEL, fame2015CandidateEnabled, playableFame2015Heroes } from './expansions/fame-2015-candidate'
 export const mythologyNames = {wind:'风',fire:'火',forest:'林',mountain:'山',shadow:'阴',thunder:'雷'} as const
@@ -20,12 +22,12 @@ export const expansionNames = {
   ...identityMobilePacks,
   ...(fame2015CandidateEnabled() ? { [FAME_2015_PACK]: FAME_2015_PACK_LABEL } : {}),
 }
-const mobileOnlyPacks = { fame2013:'一将成名2013', fame2014:'一将成名2014', fame2016:'一将成名2016', mou:'谋系列', shi:'势系列' } as const
+const mobileOnlyPacks = { fame2013:'一将成名2013', fame2014:'一将成名2014', fame2016:'一将成名2016', fame2017:'原创设计2017', mou:'谋系列', shi:'势系列' } as const
 export type Pack = 'standard' | keyof typeof expansionNames | 'fame2015' | keyof typeof mobileOnlyPacks
 export type Ruleset = 'standard' | 'expansion' | 'all' | Exclude<Pack,'standard'>
 export type Hero = Print & {
   pack: Pack
-  name: string; faction: '魏' | '蜀' | '吴' | '群' | '神'; hp: number; gender: '男' | '女'
+  name: string; faction: '魏' | '蜀' | '吴' | '群' | '神' | '魔'; hp: number; gender: '男' | '女'
   skills: PrintedSkill[]; portrait: number
 }
 export type CardInfo = { type: CardType; description: string; range?: number }
@@ -33,6 +35,17 @@ const info = (type: CardType, description: string, range?: number): CardInfo => 
 import { kingdomCardMeta } from './kingdoms-catalog'
 export const cardMeta: Record<string, CardInfo> = {
   ...militaryRules,...kingdomCardMeta,
+  '陷坚·武器': info('武器','陷坚占用武器栏。失去时恢复原牌名，并受到折锐造成的一点伤害。',1),
+  '陷坚·防具': info('防具','陷坚占用防具栏。失去时恢复原牌名，并受到折锐造成的一点伤害。'),
+  '陷坚·+1马': info('+1马','陷坚占用防御坐骑栏。失去时恢复原牌名，并受到折锐造成的一点伤害。'),
+  '陷坚·-1马': info('-1马','陷坚占用进攻坐骑栏。失去时恢复原牌名，并受到折锐造成的一点伤害。'),
+  七宝刀: info('武器','连计衍生装备。以杀攻击时忽略防具，对未受伤目标伤害提高一点。',2),
+  美人计: info('锦囊','选择一名有手牌的其他男性。每名女性依次取得他一张手牌，再交给你一张手牌。你与该男性中手牌较少者对较多者造成一点伤害。'),
+  笑里藏刀: info('锦囊','另一名角色先按照已损失体力摸牌，最多摸五张，随后受到你的一点伤害。'),
+  愁醴: info('基本','魔曹植的衍生牌。同花色的无点数酒，不占手牌上限。从手牌使用后返回，须使用同花色锦囊才可再用。'),
+  霹雳车: info('武器','衍生装备。对另一名角色造成伤害时，可令其弃置装备区的全部牌。',9),
+  '大攻车·进击': info('武器','衍生装备，耐久二。独占装备区。造成伤害时可消耗一点耐久，让伤害增加当前轮数，至多增加三点。除渠冲外，移出装备区改为减一点耐久。耗尽即销毁。',9),
+  '大攻车·守御': info('武器','衍生装备，耐久三。独占装备区。每受一点伤害，自动用一点耐久抵消。除渠冲外，移出装备区改为减一点耐久。耗尽即销毁。',9),
   杀: info('基本','出牌阶段通常限一次。对攻击范围内的一名其他角色使用，对方须出闪，否则受到你造成的1点伤害。'),
   闪: info('基本','杀或万箭齐发对你结算时，可使用一张闪抵消其对你的效果。有些技能也会要求打出闪。'),
   桃: info('基本','出牌阶段为自己回复1点体力，或在一名角色濒死时为其回复1点体力。'),
@@ -164,7 +177,7 @@ const addedMobilePrints: [number, Pack, Entry][] = [
     ['急袭','任一回合结束时，可弃置该回合角色一张牌，然后对本回合曾成为你用牌目标的任意名其他角色使用一张不计距离的顺手牵羊。']]],
   [645,'sp',['神','神姜维',4,'男',
     ['星魂','出牌阶段限一次。查看牌堆顶五张，可用手牌等量交换并重新排序。指定另一人从你的手牌和牌堆顶共展示五张，对其逐张使用展示的杀。'],
-    ['天涛','锁定技。结束阶段，弃尽自己一个区域的牌，再依次弃置任选其他角色相同区域各一张。这次有弃牌且未弃杀者各失去一点体力。'],
+    ['天涛','锁定技。结束阶段，弃尽自己一个区域的牌，再依次弃置任选其他角色相同区域各一张。因此被弃掉非杀牌的其他角色各失去一点体力。'],
     ['神霈','限定技。进入濒死时，可按本局累计进入濒死的次数回复体力，向一人造成相同点数雷电伤害并获得回天。'],
     ['回天','由神霈解锁。体力比你多的角色结束回合时，可摸一张并获得一个额外回合。发动后，下一轮开始时你死亡。']]],
   [235,'breakthrough',['吴','界孙权',4,'男',
@@ -250,12 +263,15 @@ const addedMobilePrints: [number, Pack, Entry][] = [
     ['自守','摸牌时可额外摸存活势力数张牌，代价是本回合用牌只能以自己为目标。'],
     ['宗室','锁定技。手牌上限增加存活势力数。准备阶段手牌多于当前体力时，本回合用杀没有次数上限。']]],
 ]
-export const mobileHeroes:Hero[] = [
+const originalMobileHeroes:Hero[] = [
   ...mythologyHeroes.flatMap(h=>baseIds[h.name]?[printHero(h,'identity',baseIds[h.name])]:[]),
   printHero({...thunderYuanShu, name:'仲帝袁术'}, 'identity', 346),
   ...newHeroes.map((h,i)=>printHero(h,'identity',ids[i])),
   ...mobileFame2015Heroes().map(h=>printHero(h,'identity',mobileFame2015Ids[h.name])),
   ...[...extraPrints, ...addedMobilePrints].map(([id,pack,entry])=>printHero(makeHeroes([entry],pack,3000+id)[0],'identity',id)),
+]
+export const mobileHeroes:Hero[]=[...originalMobileHeroes,
+  ...frontierPrints.map(({id,entry,pack})=>printHero(makeHeroes([entry],pack??'sp',3000+id)[0],'identity',id)),
 ]
 export const expansionNamesFor=(edition?:Edition)=>edition==='mobile'?{...expansionNames,...mobileOnlyPacks,fame2015:FAME_2015_PACK_NAME}:expansionNames
 // These are original Ink designs. The numeric mobile registry is exclusively
@@ -283,6 +299,8 @@ export const inkDemonHeroes = [
     合流:'锁定技。江令生效前，目标猜测你的军令。猜中则你与目标各摸一张牌，猜错则你摸两张牌。猜测不会取消军令。',
   }),
 ]
+// Keep duel candidates addressable by ID without adding them to identity or command pools.
+export const mobileDuelHeroes:Hero[]=duelPrints.map(({id,entry})=>printHero(makeHeroes([entry],'standard',3000+id)[0],'identity',id))
 export const playableMobileHeroes:Hero[]=[...mobileHeroes,...inkDemonHeroes]
 // Three distinct, face-up single generals for 3v3 only. Preserve the national
 // printing's IDs and skill texts, but use the single-general health budget.
@@ -292,14 +310,19 @@ const commandKingdomPrints:Hero[]=['关羽','黄月英','许褚'].map(name=>{
   return {...print,name:'国战'+name,pack:'standard',hp:single.hp}
 })
 const commandMobileHeroes=[...playableMobileHeroes,...commandKingdomPrints]
-export function team3v3Heroes(ruleset:Ruleset='all',edition?:Edition):Hero[] {
-  return ruleset==='all'&&edition==='mobile'?commandMobileHeroes:heroesForRuleset(ruleset,edition)
+// A saved RNG state is meaningful only against the exact ordered population used to create it.
+const originalPool=[...originalMobileHeroes,...inkDemonHeroes]
+const originalCommandPool=[...originalPool,...commandKingdomPrints]
+const originalPools=new Map<Ruleset,Hero[]>([['all',originalPool]])
+export function team3v3Heroes(ruleset:Ruleset='all',edition?:Edition,poolRevision=2):Hero[] {
+  if(ruleset==='all'&&edition==='mobile')return poolRevision===1?originalCommandPool:commandMobileHeroes
+  return heroesForRuleset(ruleset,edition,poolRevision)
 }
 const mobilePools=new Map<Ruleset,Hero[]>([['all',playableMobileHeroes]])
 const classicHeroes=heroes.map(h=>classicPrint(h,'identity'))
 const classicPools=new Map<Ruleset,Hero[]>([['all',classicHeroes]])
-const printIndex=new Map([...classicHeroes,...commandMobileHeroes].map(h=>[h.heroId!,h]))
-const byMobileName=new Map(commandMobileHeroes.map(h=>[h.name,h]))
+const printIndex=new Map([...classicHeroes,...commandMobileHeroes,...mobileDuelHeroes].map(h=>[h.heroId!,h]))
+const byMobileName=new Map([...commandMobileHeroes,...mobileDuelHeroes].map(h=>[h.name,h]))
 export function identityHero(name:string,edition?:Edition,id?:string) {
   if(id){
     const hero=printIndex.get(id)
@@ -307,10 +330,11 @@ export function identityHero(name:string,edition?:Edition,id?:string) {
   }
   return edition==='mobile'?byMobileName.get(name):heroes.find(h=>h.name===name)
 }
-export function heroesForRuleset(ruleset:Ruleset='standard',edition?:Edition):Hero[] {
+export function heroesForRuleset(ruleset:Ruleset='standard',edition?:Edition,poolRevision=2):Hero[] {
   if(edition){
-    const source=edition==='mobile'?playableMobileHeroes:classicHeroes
-    const cache=edition==='mobile'?mobilePools:classicPools
+    const original=edition==='mobile'&&poolRevision===1
+    const source=original?originalPool:edition==='mobile'?playableMobileHeroes:classicHeroes
+    const cache=original?originalPools:edition==='mobile'?mobilePools:classicPools
     let pool=cache.get(ruleset)
     if(!pool){
       pool=source.filter(h=>h.pack==='standard'||(ruleset==='expansion'?Object.hasOwn(mythologyNames,h.pack):h.pack===ruleset))
@@ -323,7 +347,7 @@ export function heroesForRuleset(ruleset:Ruleset='standard',edition?:Edition):He
   return ruleset === 'all' ? heroes : ruleset === 'expansion' ? mythologyHeroes : heroes.filter(h => h.pack === 'standard' || h.pack === ruleset)
 }
 export function rulesetName(mode:Ruleset='standard') {
-  if (mode==='fame2013'||mode==='fame2014'||mode==='fame2016'||mode==='mou'||mode==='shi') return mobileOnlyPacks[mode]
+  if (mode==='fame2013'||mode==='fame2014'||mode==='fame2016'||mode==='fame2017'||mode==='mou'||mode==='shi') return mobileOnlyPacks[mode]
   return mode === 'standard' ? '标准版' : mode === 'expansion' ? '神话再临 · 六包' : mode==='all' ? '全部身份武将' : mode==='fame2015' ? FAME_2015_PACK_LABEL : mode in identityMobilePacks ? expansionNames[mode] : '神话再临 · '+expansionNames[mode]
 }
 export function validRuleset(mode:unknown,edition?:Edition):mode is Ruleset {
@@ -331,6 +355,6 @@ export function validRuleset(mode:unknown,edition?:Edition):mode is Ruleset {
   return mode==='standard'||mode==='expansion'||mode==='all'||(typeof mode==='string'&&(Object.hasOwn(expansionNames,mode)||(mode==='fame2015'&&(edition==='mobile'||fame2015CandidateEnabled()))))
 }
 export function packName(pack: Pack): string {
-  if (pack==='fame2013'||pack==='fame2014'||pack==='fame2016'||pack==='mou'||pack==='shi') return mobileOnlyPacks[pack]
+  if (pack==='fame2013'||pack==='fame2014'||pack==='fame2016'||pack==='fame2017'||pack==='mou'||pack==='shi') return mobileOnlyPacks[pack]
   return pack === 'standard' ? '标准' : pack === 'fame2015' ? FAME_2015_PACK_LABEL : expansionNames[pack]
 }

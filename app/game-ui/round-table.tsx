@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { SeatCard, markers } from '../../components/battle/SeatCard'
 import { CenterPlayStage } from '../../components/battle/CenterPlayStage'
+import { ringOffset } from '../../game/seat-order'
 import { useHandRangePreview, useSeatDistances } from './hooks/use-seat-distances'
 import { BattleCanvas } from '../../components/battle/BattleCanvas'
 import { Icon } from './visuals'
@@ -131,13 +132,14 @@ export function RoundTable({
   const impact = liveResponse ? null : elementalImpact(e)
   // Controls use the current decision while the table finishes showing each confirmed action.
   const resolution = picking ? null : resolutionView(g, liveResponse ? null : e)
+  const offset = (s:number) => ringOffset(s,anchor,g.players.length,g.tableOrder)
   const positions = g.players.map((p) =>
-    seatPoint(p.seat, anchor, g.players.length),
+    seatPoint(offset(p.seat), 0, g.players.length),
   )
   const seatLayout = g.players.map(p=>[p.statuses?.length ?? p.skillState?.length ?? 0,p.equip.length,p.judge.length].join(':')).join('/')
-  const {stageRef,geometry} = useTableGeometry(viewKey+'/'+anchor+'/'+seatLayout)
+  const {stageRef,geometry} = useTableGeometry(viewKey+'/'+anchor+'/'+seatLayout+'/'+(g.tableOrder?.join(',')??''))
   const previewCard = useHandRangePreview(stageRef, g.players.find(p => p.seat === personal)?.hand, viewKey)
-  const distances = useSeatDistances(g.players, personal, previewCard)
+  const distances = useSeatDistances(g.players, personal, previewCard, g.tableOrder)
   const {reduced} = useMotionPreference()
   const director = useCombatDirector({scope:viewKey+'/'+playback.jump, frame:e, reveals:g.reveals,
     quick:playback.speed==='quick', actor:e?.type==='skill' ? visibleActor(g.players.find(p=>p.seat===e.from),e.label) : undefined})
@@ -177,9 +179,9 @@ export function RoundTable({
             <div className="felt-rule" />
           </div>
         </div>
-        {measuredSeats && <TableChains players={g.players} positions={measuredSeats} />}
+        {measuredSeats && <TableChains players={g.players} tableOrder={g.tableOrder} positions={measuredSeats} />}
         <BattleCanvas key={viewKey} currentSeat={g.winner ? null : g.active}
-          chainedSeats={g.players.filter(p => p.alive && p.chained).map(p => p.seat)}
+          chainedSeats={(g.tableOrder?.map(i=>g.players[i])??g.players).filter(p => p.alive && p.chained).map(p => p.seat)}
           arrows={arrows} reduced={reduced} onHostChange={director}/>
         <TargetArrows links={links} pulse={!!e && e.playId === resolution?.id}
           stage={geometry} impact={picking ? null : impact}/>
@@ -271,7 +273,7 @@ export function RoundTable({
               statusChange={playback.changes[p.seat]}
               roleGuess={canMarkRole(room, p) ? roleMarks[p.seat] : undefined}
               point={positions[p.seat]}
-              ringIndex={(p.seat - anchor + g.players.length) % g.players.length}
+              ringIndex={offset(p.seat)}
               me={personal === p.seat}
               turn={g.active === p.seat && !g.winner}
               pending={room.pendingSeat === p.seat}

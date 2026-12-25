@@ -1,4 +1,5 @@
 import {heroesForRuleset,identityHero,team3v3Heroes} from './catalog'
+import {arrival, mobileDuel, openingHand} from './expansions/frontier/duel'
 import {duelHeroes} from './ranked-pool'
 import {ask, discard, draw, log, opt, push, random, shuffled} from './shared'
 import {closePlay} from './resolution'
@@ -31,7 +32,7 @@ export function startCompetition(g:Game) {
     const warm=duel?i!==first:pairs?i===0||i===3:i>=3
     p.role=warm?'暖色':'冷色'
   })
-  const eligible=duel?duelHeroes():pairs?heroesForRuleset(g.ruleset,g.edition):team3v3Heroes(g.ruleset,g.edition)
+  const eligible=duel?duelHeroes(g.edition,g.poolRevision??1):pairs?heroesForRuleset(g.ruleset,g.edition,g.poolRevision??1):team3v3Heroes(g.ruleset,g.edition,g.poolRevision??1)
   const names=shuffled(g,eligible.filter(h=>!g.seasonPool?.heroes.includes(h.name)).map(h=>h.name))
   if(pairs){
     g.players.forEach((_,i)=>c.picks[i]=names.slice(5*i,5*i+5))
@@ -40,7 +41,7 @@ export function startCompetition(g:Game) {
     if(!duel&&names.length<16)throw Error('统率三军需要至少十六名未禁用的武将')
     c.pool=names.slice(0,duel?10:16).map((hero,i)=>({
       hero,open:!duel||i<6,
-      ...(!duel&&g.edition==='mobile'?{heroId:identityHero(hero,g.edition)?.heroId}:{}),
+      ...((!duel||mobileDuel(g))&&g.edition==='mobile'?{heroId:identityHero(hero,g.edition)?.heroId}:{}),
     }))
     if(duel)push(g,{k:'competitionPick',first:1-first})
     else ask(g,4,'暖色主帅 · 选择轮选先后',[opt('draft:first','我方先选',{k:'competitionPick',first:4}),opt('draft:second','对方先选',{k:'competitionPick',first:1})])
@@ -64,9 +65,9 @@ export function seatDecision(g:Game,seat?:number|null) {
 function assignHero(g:Game,seat:number,hero:string) {
   const p=g.players[seat]
   // Pre-expansion saves store only the original name in picks and lineups.
-  const mobileCommand=g.mode==='team3v3'&&g.edition==='mobile'
+  const mobileCommand=g.mode==='team3v3'&&g.edition==='mobile'||mobileDuel(g)
   const h=mobileCommand?identityHero(hero,g.edition,g.competition!.pool.find(s=>s.hero===hero)?.heroId)
-    :heroesForRuleset(g.ruleset,g.edition).find(v=>v.name===hero)
+    :heroesForRuleset(g.ruleset,g.edition,g.poolRevision??1).find(v=>v.name===hero)
   if(!h||h.name!==hero)throw Error('布阵武将版本无效')
   if(mobileCommand){p.heroId=h.heroId;p.edition=g.edition}
   p.hero=h.name;p.faction=h.faction;p.gender=h.gender;p.maxHp=h.hp+Number(g.mode==='team3v3'&&commanders.includes(seat))
@@ -104,7 +105,7 @@ export function competitionTask(g:Game,t:Task):boolean {
       }
       g.phase='布阵完成'
       c.lineup=c.lineup.map(q=>duel?q.slice(1):[])
-      const divine=g.players.flatMap((p,seat)=>p.faction==='神'?[{k:'divineFaction',seat}]:[])
+      const divine=g.players.flatMap((p,seat)=>p.faction==='神'||p.faction==='魔'?[{k:'divineFaction',seat}]:[])
       push(g,...divine,{k:'competitionOpening'})
       return true
     }
@@ -175,8 +176,11 @@ export function competitionBurial(g:Game,dead:number,killer?:number) {
       g.stack=[];push(g,{k:'startTurn',seat:1-dead})
     }
     p.flags={};p.alive=true
-    assignHero(g,dead,next);draw(g,dead,4)
-    log(g,p.name+' 换将，'+next+' 出场并摸四张牌。')
+    assignHero(g,dead,next)
+    const n=openingHand(g,dead)
+    draw(g,dead,n)
+    log(g,p.name+' 换将，'+next+' 出场并摸'+(n===4?'四':n)+'张牌。')
+    arrival(g,dead)
   }else if(g.mode==='team2v2'){
     const ally=g.players.findIndex(q=>q.role===p.role&&q.alive)
     if(ally>=0)draw(g,ally,1)

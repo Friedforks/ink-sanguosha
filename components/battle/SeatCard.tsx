@@ -119,7 +119,14 @@ export function SeatCard({
   inspect?: () => void
   openZone: (zone:SeatZone, id?:number) => void
 }) {
-  const h = identityHero(player.hero, player.edition, player.heroId)
+  // The projected slots are the only source for a dual-general caption. An
+  // identity printing or a previously visible name may belong to a hidden slot.
+  const pair = player.kingdom
+  const h = !pair && player.hero ? identityHero(player.hero, player.edition, player.heroId) : undefined
+  const names = pair ? [pair.head ?? '暗将', pair.deputy ?? '暗将'] : [player.hero || '待选武将']
+  const general = pair
+    ? pair.head || pair.deputy ? names.join(' · ') : '双将暗置'
+    : player.hero
   const performer =
     event?.type === 'skill' || event?.type === 'equip' || event?.type === 'card'
   const seat = performer
@@ -162,9 +169,9 @@ export function SeatCard({
         data-chained={linked || undefined}
         title={
           pickable
-            ? '选择' + (player.hero || player.name) + '为目标'
-            : h
-              ? '查看' + h.name + '的状态、技能与牌区'
+            ? '选择' + (general || player.name) + '为目标'
+            : general
+              ? '查看' + general + '的状态、技能与牌区'
               : '查看' + player.name + '的牌区'
         }
         aria-label={
@@ -173,7 +180,7 @@ export function SeatCard({
           '席 ' +
           player.name +
           ' ' +
-          (h ? h.name + (pickable ? '，选择为目标' : '，查看技能') : '待选武将') +
+          (general ? general + (pickable ? '，选择为目标' : '，查看技能') : '待选武将') +
           (player.flipped?'，已翻面':'') + (linked ? '，铁索横置' : '') + (roleGuess ? '，私人标记：疑似' + roleGuess : '')
         }
         onPointerEnter={(ev) => {
@@ -189,8 +196,8 @@ export function SeatCard({
         <span className="seat-frame">
           {player.faction && <span className="seat-faction" data-faction={player.faction}>{player.faction}</span>}
           <span className="seat-faces"><span className="seat-portrait">
-            {player.kingdom?<KingdomPair pair={player.kingdom}/>:h ? (
-              <Portrait index={h.portrait} />
+            {pair?<KingdomPair pair={pair}/>:h ? (
+              <Portrait index={h.portrait} style={{backgroundPosition:'center top'}} />
             ) : (
               <Icon name="fan" size={30} />
             )}
@@ -199,8 +206,9 @@ export function SeatCard({
           <span className={'round-role' + (roleGuess ? ' private-role-badge' : '')} title={roleGuess ? '私人标记 · 疑似' + roleGuess : undefined}>
             {player.role || (roleGuess ? '疑·' + roleGuess : seatNumerals[player.seat] + '席')}
           </span>
-          {me && <span className="seat-self">我</span>}
-          <span className="round-name">{player.kingdom?[player.kingdom.head??'暗将',player.kingdom.deputy??'暗将'].join(' · '):player.hero || '待选武将'}</span>
+          <span className="round-name" data-pair={pair ? '' : undefined}>
+            {names.map((name,slot)=><span key={slot} style={{'--name-units':Array.from(name).length} as CSSProperties}>{name}</span>)}
+          </span>
         </span>
         <span className="seat-strip">
           <HpMagatama hp={player.hp} maxHp={player.maxHp} />
@@ -210,6 +218,7 @@ export function SeatCard({
           </span>
         </span>
         <span className="seat-owner"><span>{player.name}</span>
+          {me && <span className="seat-self">我</span>}
           {distance && !me && distance.distance > 0 && <span className="seat-distance" title={'座次和装备距离 ' + distance.distance}>距 {distance.distance}</span>}
         </span>
         {(mark || phase) && (
@@ -272,9 +281,9 @@ export function SeatCard({
           className="inspect-seat"
           data-ring-index={ringIndex}
           aria-label={
-            h ? '查看' + h.name + '技能' : '查看' + player.name + '的席位详情'
+            general ? '查看' + general + '技能' : '查看' + player.name + '的席位详情'
           }
-          title={'查看' + (h?.name || player.name) + '的状态、技能和装备'}
+          title={'查看' + (general || player.name) + '的状态、技能和装备'}
           style={{ left: point.x + '%', top: point.y + '%' }}
           onClick={inspect}
         >

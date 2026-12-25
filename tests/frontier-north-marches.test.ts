@@ -1,0 +1,167 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { arena,batch,choose,ids } from './frontier-north-fixture'
+import { conserved,give,pick,play,run } from '../game/card-test-support'
+import { canSlash,playable } from '../game/cards'
+import { discard,skill } from '../game/shared'
+
+test('身份#509 仁德/章武 · 分配两张牌、以仁望出杀，同回合不能再转化，章武回收并失去技能',()=>{
+  const g=arena(509)
+  g.round=3;g.players[0].hp=1
+  const a=give(g,0,'杀'),b=give(g,0,'藤甲','equip')
+  run(g,{k:'playPhase',seat:0})
+  assert.equal(g.players[0].flags.northKind,2)
+  choose(g,'skill:仁德','target:2')
+  batch(g,a,b)
+  assert.equal(g.players[0].flags.northKind,4)
+  assert.equal(g.players[2].hand.length,2)
+  choose(g,'rende:雷杀','seat:1')
+  assert.equal(g.players[1].hp,3)
+  assert.equal(g.players[0].flags.northKind,2)
+  assert.ok(!ids(g).includes('rende:桃'))
+  pick(g,'skill:章武')
+  assert.equal(g.players[0].hp,4)
+  assert.equal(g.players[2].hand.length,0)
+  assert.equal(g.players[0].hand.length,2)
+  assert.equal(skill(g,0,'仁德',true),false)
+  assert.ok(!ids(g).includes('skill:仁德')&&!ids(g).includes('skill:章武'))
+  conserved(g)
+})
+test('身份#509 仁德/激将 · 可用仁望出闪，激将锁定符合条件的蜀将，拒绝后跳过一次出牌',()=>{
+  const g=arena(509)
+  g.players[1].faction='蜀'
+  g.players[0].flags.northKind=2
+  run(g,{k:'slash',from:1,to:0},{k:'play',seat:0})
+  choose(g,'rende:闪','end','target:2','target:1','skip')
+  assert.equal(g.players[0].hp,4)
+  assert.equal(g.players[0].flags.northKind,0)
+  assert.equal(g.players[1].flags.northMissPlay,true)
+  g.active=1;g.turn={slashes:0}
+  run(g,{k:'playPhase',seat:1})
+  assert.equal(g.turn.skipPlay,true)
+  assert.equal(g.players[1].flags.northMissPlay,undefined)
+  conserved(g)
+})
+test('身份#510 挑衅/志继 · 四人分别交牌和出杀，弃牌回复蓄力，觉醒北伐限制用牌至下一回合',()=>{
+  const g=arena(510)
+  const a=give(g,2,'杀'),b=give(g,1,'藤甲','equip')
+  run(g,{k:'play',seat:0})
+  choose(g,'skill:挑衅','target:1','target:2','target:3','target:4','card:'+b,'card:'+a)
+  assert.ok(g.players[0].hand.includes(b))
+  assert.equal(g.players[0].hp,3)
+  assert.equal(g.players[0].flags.shiCharge,0)
+  assert.ok(!ids(g).includes('skill:挑衅'))
+  pick(g,'end')
+  g.phase='弃牌阶段'
+  discard(g,b)
+  assert.equal(g.players[0].flags.shiCharge,1)
+  g.phase='准备阶段';g.turn={slashes:0}
+  run(g,{k:'turnPreparation',seat:0})
+  choose(g,'target:1','done')
+  assert.equal(g.players[0].maxHp,3)
+  assert.equal(canSlash(g,1,2),false)
+  assert.equal(canSlash(g,1,0),true)
+  g.decision=null;g.stack=[];g.turn={slashes:0}
+  run(g,{k:'turnPreparation',seat:0})
+  assert.equal(canSlash(g,1,2),true)
+  assert.equal(g.players[0].maxHp,3)
+  conserved(g)
+})
+test('身份#513 奇袭 · 不能重复猜花色，并列最多也算命中，按错次弃判定牌',()=>{
+  const g=arena(513)
+  give(g,0,'闪','hand','方块');give(g,0,'杀','hand','黑桃')
+  const a=give(g,1,'乐不思蜀','judge')
+  run(g,{k:'play',seat:0})
+  choose(g,'skill:奇袭','target:1','suit:梅花','again')
+  assert.ok(!ids(g).includes('suit:梅花'))
+  choose(g,'suit:方块','visible:'+a)
+  assert.ok(g.reveals?.some(r=>r.title==='奇袭'&&r.cards.length===2))
+  assert.ok(g.discard.includes(a))
+  assert.ok(!ids(g).includes('skill:奇袭'))
+  conserved(g)
+})
+test('身份#513 奋威 · 两张威分别取消延时锦囊和取得威牌，不能重复发动',()=>{
+  const g=arena(513)
+  const a=give(g,0,'杀'),b=give(g,0,'闪')
+  run(g,{k:'play',seat:0})
+  pick(g,'skill:奋威');batch(g,a,b)
+  choose(g,'target:1','target:2')
+  assert.equal(g.players[0].hand.length,2)
+  assert.ok(!ids(g).includes('skill:奋威'))
+  pick(g,'end');g.active=3
+  const delayed=give(g,3,'乐不思蜀')
+  play(g,delayed,3);choose(g,'seat:1','cancelTarget')
+  assert.ok(g.discard.includes(a)&&g.discard.includes(delayed))
+  assert.equal(g.players[1].judge.length,0)
+  play(g,give(g,3,'决斗'),3)
+  choose(g,'seat:2','take')
+  if(ids(g).includes('pass'))pick(g,'pass')
+  assert.ok(g.players[2].hand.includes(b))
+  assert.equal(g.players[2].hp,3)
+  conserved(g)
+})
+test('身份#552 制衡/统业 · 准备时兑现装备数预测，制衡弃光手牌消耗业并额外摸牌',()=>{
+  const g=arena(552)
+  run(g,{k:'endPhase',seat:0});pick(g,'change')
+  give(g,2,'藤甲','equip')
+  g.turn={slashes:0}
+  run(g,{k:'turnPreparation',seat:0})
+  assert.equal(g.players[0].flags.northYe,1)
+  const cards=[...g.players[0].hand]
+  pick(g,'skill:制衡');batch(g,...cards)
+  assert.equal(g.players[0].hand.length,cards.length+2)
+  assert.equal(g.players[0].flags.northYe,0)
+  assert.ok(!ids(g).includes('skill:制衡'))
+  conserved(g)
+})
+test('身份#552 救援 · 吴将使用桃救主，额外回复并摸牌',()=>{
+  const g=arena(552)
+  g.players[0].hp=1;g.players[1].faction='吴'
+  const a=give(g,1,'桃')
+  run(g,{k:'damage',to:0,from:2,n:1,name:'杀'})
+  pick(g,'card:'+a)
+  assert.equal(g.players[0].hp,2)
+  assert.equal(g.players[0].hand.length,1)
+  conserved(g)
+})
+test('身份#557 祸首/再起 · 从弃牌堆取得南蛮，四次伤害只蓄力一次，选择弃牌恢复',()=>{
+  const g=arena(557)
+  const a=give(g,0,'南蛮入侵'),b=give(g,1,'藤甲','equip')
+  discard(g,a)
+  g.players[0].hp=3
+  run(g,{k:'playPhase',seat:0})
+  pick(g,'card:'+a)
+  assert.equal(g.players[0].flags.shiCharge,1)
+  assert.equal(playable(g,0,'南蛮入侵',[]),false)
+  pick(g,'end')
+  run(g,{k:'packAfterDiscard',seat:0})
+  choose(g,'target:1','discard','card:'+b)
+  assert.equal(g.players[0].hp,4)
+  assert.equal(g.players[0].flags.shiCharge,0)
+  assert.ok(g.discard.includes(b))
+  conserved(g)
+})
+test('身份#561 激昂 · 全部手牌作为决斗，另选一人后失去体力并按目标数摸牌',()=>{
+  const g=arena(561)
+  give(g,0,'闪');give(g,0,'乐不思蜀')
+  run(g,{k:'play',seat:0})
+  choose(g,'skill:激昂','seat:1','target:2')
+  assert.deepEqual(g.players.slice(0,3).map(p=>p.hp),[3,3,3])
+  assert.equal(g.players[0].hand.length,2)
+  assert.ok(!ids(g).includes('skill:激昂'))
+  conserved(g)
+})
+test('身份#561 制霸/魂姿 · 濒死时发动，吴将依次受伤，脱离濒死后觉醒并获得护甲和技能',()=>{
+  const g=arena(561)
+  g.players[0].hp=1
+  g.players[1].faction='吴';g.players[2].faction='吴'
+  run(g,{k:'damage',from:3,to:0,n:1,name:'杀'})
+  pick(g,'invoke')
+  const p=g.players[0]
+  assert.equal(p.maxHp,3);assert.equal(p.hp,2)
+  assert.equal(p.hand.length,3);assert.equal(p.flags.frontierArmor,1)
+  assert.equal(g.players[1].hp,3);assert.equal(g.players[2].hp,3)
+  assert.ok(skill(g,0,'英姿')&&skill(g,0,'英魂'))
+  assert.equal(p.flags.northDominion,true)
+  conserved(g)
+})

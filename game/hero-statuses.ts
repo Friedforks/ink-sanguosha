@@ -159,6 +159,7 @@ export function identityHeroStatuses(g:Game, seat:number, canSeePrivate:boolean)
     add('yanyu','燕语','本阶段已重铸的杀。至少两张时，阶段结束可让一名男性角色摸两张牌。',{value:turn.fameYanyuReforged})
 
   if (f.silenced) add('duanchang','断肠','本局失去全部武将技能。',{tone:'negative'})
+  if (f.lostSkills?.length) add('lost-skills','已失去技能','本局已失去'+f.lostSkills.join('、')+'。',{tone:'negative'})
   if (f.stolenSilence?.length) add('duorui','夺锐','直到你的下个回合结束，这些技能失效：'+f.stolenSilence.join('、')+'。',{tone:'negative'})
   if(active&&turn.duwuDisabled)add('duwu','黩武','本回合不能再次发动。',{tone:'negative'})
   if(f.zhoufu)add('zhoufu','咒','下次判定使用此牌，使用同花色的牌触发影兵。'+(canSeePrivate?describeCard(g,f.zhoufu.card):''),{value:f.zhoufu.count+'/2',sourceSeat:f.zhoufu.from})

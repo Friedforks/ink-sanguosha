@@ -209,10 +209,14 @@ export function handleShadow(g:Game,t:Task):boolean {
     case 'shadowOrangeTo':chooseSeat(g,seat,'遗礼','选择获橘的角色',targetsOf(g,seat),{...t,k:'shadowGrow'});break
     case 'shadowGrow':fx(g,seat,'遗礼',to);if(t.lose)push(g,{k:'loseHp',to:seat,n:1},{k:'shadowOrange',seat:to});else{p.flags.oranges--;push(g,{k:'shadowOrange',seat:to})}break
     case 'shadowTalent':{
-      const ids=(t.ids as number[]).filter(id=>g.discard.includes(id)||p.equip.includes(id)||g.table.includes(id))
+      const ids=(t.ids as number[]).filter(id=>g.cards[id].suit!=='无花色'&&(g.discard.includes(id)||p.equip.includes(id)||g.table.includes(id)))
       if(ids.length)offer(g,seat,'恃才',[{...t,k:'shadowStack',ids}]);break
     }
-    case 'shadowStack':for(const id of t.ids){remove(g,id);g.pile.push(id)}draw(g,seat,1);break
+    case 'shadowStack':{
+      const moved=(t.ids as number[]).filter(id=>g.cards[id].suit!=='无花色'&&remove(g,id)!==false)
+      if(moved.length){g.pile.push(...moved);draw(g,seat,1)}
+      break
+    }
     case 'shadowLord':{
       const ids=(t.ids as number[]).filter(id=>g.discard.includes(id)||g.table.includes(id))
       if(ids.length)offer(g,seat,'立军',[{...t,k:'shadowDonate',ids}]);break
@@ -220,7 +224,7 @@ export function handleShadow(g:Game,t:Task):boolean {
     case 'shadowDonate':for(const id of t.ids)giveCard(g,id,to);offer(g,to,'立军',[{k:'draw',seat,n:1}]);break
     case 'shadowRen':chooseCard(g,seat,'明任',t.optional?'替换武将牌上的任':'将一张手牌作为任',p.hand,{...t,k:'shadowPutRen'},!!t.optional);break
     case 'shadowPutRen':{
-      const old=p.flags.ren;remove(g,card);if(old!=null)giveCard(g,old,seat);p.flags.ren=card;fx(g,seat,'明任')
+      const old=p.flags.ren;remove(g,card);if(old!=null)giveCard(g,old,seat);p.flags.ren=card;p.flags.renFaceDown=false;fx(g,seat,'明任')
       reveal(g,'show','明任',old==null?[card]:[old,card],{seat,captions:old==null?['置为任']:['收回手牌','新任']})
       log(g,p.name+' 以 '+label(g,card)+' 为任'+(old==null?'':'，收回 '+label(g,old))+'。');break
     }

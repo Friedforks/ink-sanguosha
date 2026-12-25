@@ -3,16 +3,17 @@
  * test-to-skill bindings are evidence. Merely drawing a general is not evidence.
  */
 import {spawnSync} from 'node:child_process'
-import {readFileSync,writeFileSync} from 'node:fs'
+import {readFileSync,writeFileSync,readdirSync} from 'node:fs'
 import {parseArgs} from 'node:util'
 import {engineFingerprint} from '../backend/rule-journal'
 import {catalogueSkills} from '../game/skill-references'
-import {mobileHeroes} from '../game/catalog'
+import {mobileHeroes,mobileDuelHeroes} from '../game/catalog'
 import {kingdomHeroesForEdition} from '../game/kingdoms-catalog'
 import type {HeroMode} from '../game/editions'
 
 const {values}=parseArgs({options:{go:{type:'boolean'},write:{type:'boolean'},strict:{type:'boolean'}}})
 const suites=[
+  ...readdirSync('tests').filter(name=>/^frontier-.*\.test\.ts$/.test(name)).sort().map(name=>'tests/'+name),
   'game/hero-suite.test.ts',
   'game/fire-forest.test.ts',
   'game/fire-forest-gods.test.ts',
@@ -52,19 +53,20 @@ if(result.status!==0||result.error) {
 const passed=new Set([...result.stdout.matchAll(/^ok \d+ - (.+)$/gm)].map(m=>m[1].trim().replaceAll('\\#','#')))
 if(!passed.size||/^# (?:skipped|cancelled|todo) [1-9]/m.test(result.stdout))throw Error('测试未全部执行')
 for(const title of passed){
-  const match=/^(身份|国战)#(\d+) ([^ ]+) · /.exec(title)
+  const match=/^(身份|单挑|国战)#(\d+|notice-\d+-[a-z]+) ([^ ]+) · /.exec(title)
   if(match)bindings[title]=[(match[1]==='国战'?'kg':'')+match[2]+' '+match[3].replaceAll('/',' ')]
 }
-const pools={identity:mobileHeroes,kingdoms:kingdomHeroesForEdition('mobile')}
-type Check={id:number;mode:HeroMode;skill:string;kind:'engine'|'room';passed:boolean;tests:string[]}
+const pools={identity:[...mobileHeroes,...mobileDuelHeroes],kingdoms:kingdomHeroesForEdition('mobile')}
+type Check={id:number|string;mode:HeroMode;skill:string;kind:'engine'|'room';passed:boolean;tests:string[]}
 const checks=new Map<string,Check>()
 for(const [title,refs] of Object.entries(bindings)){
   if(!passed.has(title))throw Error('验收场景未运行或已重命名 '+title)
   for(const ref of refs){
     const [owner,...names]=ref.split(' ')
     const mode=owner.startsWith('kg')?'kingdoms':'identity'
-    const id=Number(owner.replace(/^kg/,''))
-    const hero=pools[mode].find(h=>h.officialId===id)
+    const keyPart=owner.replace(/^kg/,'')
+    const id=keyPart.startsWith('notice-')?keyPart:Number(keyPart)
+    const hero=pools[mode].find(h=>typeof id==='string'?mode==='kingdoms'&&h.heroId==='mobile:kingdoms:'+id:h.officialId===id)
     const kind=title.startsWith('mobile free draft')?'room':'engine'
     for(const skill of names){
       if(!hero||!catalogueSkills(hero).some(s=>s.name===skill))throw Error('无对应印次 '+ref)
@@ -78,7 +80,8 @@ for(const [title,refs] of Object.entries(bindings)){
 const uncovered:string[]=[]
 for(const mode of ['identity','kingdoms'] as const){
   for(const h of pools[mode])for(const s of catalogueSkills(h)){
-    if(!checks.has([mode,h.officialId,s.name,'engine'].join('-')))uncovered.push(h.heroId+' '+s.name)
+    const key=h.officialId??('noticeKey' in h?h.noticeKey:undefined)
+    if(!key||!checks.has([mode,key,s.name,'engine'].join('-')))uncovered.push(h.heroId+' '+s.name)
   }
 }
 console.log({passed:passed.size,engineSkills:[...checks.values()].filter(c=>c.kind==='engine').length,uncovered})

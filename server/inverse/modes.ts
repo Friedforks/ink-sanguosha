@@ -1,3 +1,4 @@
+import { seatAt } from '../../game/seat-order'
 /** Mode adapters for V16. Only the acting seat's projection enters scoring.
  * Team colors are recoded relative to a public commander for the historical
  * tactical heads. No synthetic opponents or hidden generals are added. */
@@ -8,6 +9,7 @@ import type {RoleCounts} from '../../game/room-rules'
 import type {DecisionView,DecisionOption} from '../../game/skill-ui'
 import type {Board} from './v8-belief-features'
 import type {InverseState} from './index'
+import {adaptAction,adaptDraft,type V16Adapter} from './v16-adapter'
 import {affinity,chooseAdapted,pause,resume,type V8Context} from './v8-core'
 import {newActor} from './v13-keep'
 import {Observer,utility} from './v16-inverse-features'
@@ -155,7 +157,7 @@ function tactical(c:V8Context,proposed:string,identity:boolean){
       const step=o.id==='direction:0'?1:-1,n=b.players.length
       let weight=1,total=0
       for(let i=1;i<n;i++){
-        const p=b.players[(d.seat+step*i+n)%n]
+        const p=b.players[seatAt(b,d.seat,step*i)]
         if(!p.alive)continue
         total+=weight*rel[p.seat]*(p.hp<=1?1.5:1)
         weight*=.65
@@ -186,7 +188,7 @@ function tactical(c:V8Context,proposed:string,identity:boolean){
   return proposed
 }
 
-export function chooseMode(g:Game,saved?:InverseState):{id:string,state:InverseState}{
+export function chooseMode(g:Game,saved?:InverseState,adapter?:V16Adapter):{id:string,state:InverseState}{
   const menu=getDecision(g)
   if(!menu?.options.length||g.winner)throw Error('Expected a live decision')
   const s=menu.seat
@@ -194,8 +196,12 @@ export function chooseMode(g:Game,saved?:InverseState):{id:string,state:InverseS
   const state=saved??{version:16 as const,seat:s}
   if(menu.options.length===1)return {id:menu.options[0].id,state}
   const visible=view(g,s,false)
+  // A temporarily renamed military card (e.g. 陷坚) can fail the old
+  // deck-based save detector. Only the incremental adapter needs the
+  // authoritative mode of a new mobile identity room.
+  const effectiveMode=g.edition==='mobile'&&g.poolRevision===2&&g.mode==='identity'?g.mode:undefined
   const selected=selection(visible,menu)
-  if(selected&&menu.options.some(o=>o.id===selected))return {id:selected,state}
+  if(selected&&menu.options.some(o=>o.id===selected))return {id:adaptDraft(adapter,visible,menu,selected,effectiveMode),state}
   const b=perspective(visible,s)
   const d={...menu,options:menu.options.map(o=>{
     const match=/^kgRange:(?:head|deputy):(\d+)$/.exec(o.id)
@@ -205,7 +211,7 @@ export function chooseMode(g:Game,saved?:InverseState):{id:string,state:InverseS
   const {rel,tracking}=inferMode(b,s,state,identity)
   const actor=newActor('redirect')
   resume(g,s,state.menu)
-  const id=chooseAdapted(g,c=>tactical(c,actor.pick(c),identity),undefined,{b,d,prior:rel})
+  const id=chooseAdapted(g,c=>adaptAction(adapter,c,tactical(c,actor.pick(c),identity),g.decision?.skillContext,effectiveMode),undefined,{b,d,prior:rel})
   if(!d.options.some(o=>o.id===id))throw Error('Invalid V16 mode decision')
   return {id,state:{version:16,seat:s,menu:pause(g,s),...tracking}}
 }

@@ -3,6 +3,7 @@ import { canSlash, playable } from '../cards'
 import { ask, discard, draw, effectiveSuit, emit, label, opt, order, push, red, remove, skill } from '../shared'
 import type { Game, Option, Task } from '../types'
 import { cardsOf } from './choices'
+import { jileiLocked } from './mobile-council'
 import { chooseSeats, others } from './picks'
 
 const basicName = (name:string) => name==='火杀'||name==='雷杀' ? '杀' : name
@@ -51,7 +52,7 @@ function inkChoices(g:Game, seat:number, req?:Task): string[] {
 }
 
 function inkCosts(g:Game, seat:number, name:string, req?:Task) {
-  return cardsFor(g,seat,req).filter(id => !red(g,id,seat) && cardMeta[g.cards[id].name]?.type !== '基本' &&
+  return cardsFor(g,seat,req).filter(id => !jileiLocked(g,seat,id) && !red(g,id,seat) && cardMeta[g.cards[id].name]?.type !== '基本' &&
     (req || playable(g,seat,name,[id])))
 }
 
@@ -127,9 +128,8 @@ export function handleFame2015Court(g:Game,t:Task):boolean {
       push(g,{k:'fameHuomoPay',seat:t.from,card:t.costs[0],next:{...t,costs:[]}})
       break
     case 'fameHuomoPay':
-      if (skill(g,seat,'活墨') && cardsOf(g,seat).includes(card)) {
+      if (skill(g,seat,'活墨') && cardsOf(g,seat).includes(card) && !jileiLocked(g,seat,card) && remove(g,card)!==false) {
         push(g,t.next)
-        remove(g,card)
         g.pile.push(card)
       }
       break

@@ -3,12 +3,12 @@ import {reveal} from './reveals'
 import {setFameFace,noteFazhengGain} from './expansions/limit-fame-support'
 import {bindKingdomDeclaration} from './kingdoms'
 import {canSlash,distance} from './cards'
-import {moveToHand,addToHand,ask,discard,draw,effectiveSuit,emit,label,log,opt,order,push,random,remove,skill,takeTop} from './shared'
+import {moveToHand,addToHand,ask,discard,draw,effectiveSuit,emit,label,log,opt,order, nextSeat,push,random,remove,skill,takeTop} from './shared'
 import {phaseDrawCount} from './expansions/mountain-gods';
 import type {Game,Option,Task} from './types'
 
 const payable=(g:Game,i:number)=>[...g.players[i].hand,...g.players[i].equip]
-const others=(g:Game,i:number)=>order(g,i+1).filter(j=>j!==i)
+const others=(g:Game,i:number)=>order(g,nextSeat(g,i)).filter(j=>j!==i)
 const targets=(g:Game,seats:number[],next:(i:number)=>Task)=>seats.map(i=>opt('target:'+i,g.players[i].name,next(i)))
 const pass=()=>opt('pass','放弃发动')
 const cancel=()=>opt('cancel','取消选择')
@@ -94,13 +94,20 @@ export function handleForest(g:Game,t:Task):boolean{
       if(h.length)give(g,[h[Math.floor(random(g)*h.length)]],seat);break
     }
     case 'forestExile':{
-      if(p.alive)ask(g,seat,'放逐 · 令另一人摸'+(p.maxHp-p.hp)+'张牌，然后翻面',[
+      if(p.alive)ask(g,seat,p.kingdom&&g.edition==='mobile'?'放逐 · 翻转另一人武将牌，然后令其摸'+(p.maxHp-p.hp)+'张牌':'放逐 · 令另一人摸'+(p.maxHp-p.hp)+'张牌，然后翻面',[
         ...targets(g,others(g,seat),to=>({k:'forestFlip',seat,to,n:p.maxHp-p.hp})),pass()],{skill:'放逐'})
       bindKingdomDeclaration(g,seat,'放逐')
       break
     }
     case 'forestFlip':
-      show(g,seat,'放逐',to);draw(g,to,p.kingdom?Math.max(0,p.maxHp-p.hp):t.n);setFameFace(g,to,!g.players[to].flags.flipped)
+      show(g,seat,'放逐',to)
+      if(p.kingdom&&g.edition==='mobile'){
+        setFameFace(g,to,!g.players[to].flags.flipped)
+        draw(g,to,Math.max(0,p.maxHp-p.hp))
+      }else{
+        draw(g,to,p.kingdom?Math.max(0,p.maxHp-p.hp):t.n)
+        setFameFace(g,to,!g.players[to].flags.flipped)
+      }
       emit(g,{type:'status',to,label:g.players[to].flags.flipped?'翻至背面':'翻至正面'});break
     case 'forestInheritance':{
       const ids=payable(g,to)
@@ -172,12 +179,12 @@ export function handleForest(g:Game,t:Task):boolean{
       if(effectiveSuit(g,seat,t.card)==='黑桃')push(g,{k:'heal',from:seat,to,n:1});break
     case 'forestChaosStart':
       p.flags.chaosUsed=true;show(g,seat,'乱武')
-      push(g,...others(g,seat).map(i=>({k:'forestChaos',seat:i})));break
+      push(g,...others(g,seat).map(i=>({k:'forestChaos',seat:i,chaosOwner:seat})));break
     case 'forestChaos':{
       if(!p.alive)break
       const nearest=Math.min(...others(g,seat).map(i=>distance(g,seat,i)))
       const valid=others(g,seat).filter(i=>distance(g,seat,i)===nearest&&canSlash(g,seat,i))
-      const loss={k:'loseHp',to:seat,n:1}
+      const loss={k:'loseHp',to:seat,n:1,chaosOwner:t.chaosOwner}
       if(!valid.length){push(g,loss);break}
       ask(g,seat,'乱武 · 对最近的一人使用杀，或失去1点体力',[
         ...targets(g,valid,to=>({k:'response',seat,name:'杀',useSlashTo:to,success:[{k:'cardFollowSlash',from:seat,to}],failure:[loss]})),

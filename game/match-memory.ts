@@ -19,7 +19,8 @@ export function journal(g:Game):MatchMemory {
 }
 export function describeCard(g:Game,id:number){
   const c=g.cards[id]
-  return c?c.name+({黑桃:'♠',梅花:'♣',红桃:'♥',方块:'♦'}[c.suit])+({1:'A',11:'J',12:'Q',13:'K'}[c.rank]??c.rank):''
+  if(c?.suit==='无花色')return c.name
+  return c?c.name+({黑桃:'♠',梅花:'♣',红桃:'♥',方块:'♦'}[c.suit])+({0:'—',1:'A',11:'J',12:'Q',13:'K'}[c.rank]??c.rank):''
 }
 export function rememberDecision(g:Game,seat:number,choice:string,extra:number[]=[]){
   const d=g.decision

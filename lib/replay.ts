@@ -22,8 +22,9 @@ export const replayLine=z.object({kind:z.enum(['log','event','reveal','decision'
   action:text.optional(),label:text.optional(),amount:n.optional(),order:n.optional()})
 const frame=z.object({rev:n.nonnegative(),at:n.nonnegative(),round:n,phase:text,active:seat,winner:text.nullable(),
   deckCount:n.nonnegative(),discardCount:n.nonnegative(),pending:seat.nullable(),players:z.array(player).min(2).max(8),
+  tableOrder:z.array(seat).min(2).max(8).optional(),
   choice:z.object({prompt:text,options:z.array(text).max(1000),details:z.array(text).optional()}).optional(),
-  zones:z.object({deck:cards,discard:cards,table:cards}).optional(),
+  zones:z.object({deck:cards,discard:cards,table:cards,removed:cards.optional(),mercy:cards.optional()}).optional(),
   last:card.nullable(),resolution:z.array(text),lines:z.array(replayLine),
   shown:z.array(z.object({title:text,step:text,cards,seat:seat.optional(),note:text.optional(),captions:z.array(text).optional()})),
   score:z.array(text).optional(),review:review.optional()})
@@ -44,8 +45,12 @@ export function parseReplay(input:unknown):ReplayFile {
   const count=file.frames[0].players.length
   let last=-1
   for (const step of file.frames) {
+    if((step.zones?.removed||step.zones?.mercy)&&(file.meta.scope!=='full'||!file.meta.complete))
+      throw new Error('移出游戏的牌与仁区只在终局完整回放中提供。')
     if(step.review&&(file.meta.scope!=='full'||count<2||count>8||step.review.seat>=count))
       throw new Error('复盘采样不符合录像视角或席位。')
+    if(step.tableOrder&&(step.tableOrder.length!==count||new Set(step.tableOrder).size!==count||step.tableOrder.some(s=>s>=count)))
+      throw new Error('回放的座次排列无效。')
     if (step.rev<=last || step.players.length!==count || step.active>=count ||
         step.players.some((p,index)=>p.seat!==index) || (step.pending!==null && step.pending>=count))
       throw new Error('回放的席位或时间线不连续。')

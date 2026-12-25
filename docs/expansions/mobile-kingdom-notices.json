@@ -1,5 +1,9 @@
 {
-  "reviewDateToronto": "2026-12-12",
+  "reviewDateToronto": "2026-12-23",
+  "modeRules": [
+    {"source":"https://www.sanguosha.cn/pc/news-detail-1739.html","applied":"阵法依据场上席位计算。死亡和暂离均不占位置，移除一张武将牌仍在场。当前国战牌堆不含调虎离山。"},
+    {"source":"https://www.sanguosha.cn/pc/news-detail-1605.html","applied":"当前开放的是单势力武将。公告中的双势力将主副均可担任，单一交集跟随该势力，双重交集或搭配野心家时须选定一方。待双势力印次的体力和技能核全后再接入。"}
+  ],
   "standard": {
     "published": "2025-09-19",
     "source": "https://www.sanguosha.cn/pc/news-detail-2152.html",
@@ -15,16 +19,17 @@
       "published": "2025-09-19",
       "source": "https://www.sanguosha.cn/pc/news-detail-2152.html",
       "updates": [
+        {"id":308,"name":"界·魏延","skills":["狂骨"],"scope":"移动版国战标准场","change":"攻略 131 明确国战魏延改为界魏延，公告 2152 的改前效果与该攻略一致。采用公告改后按一次伤害触发，不再按伤害点数重复。"},
         {"id": 17, "name": "夏侯惇", "skills": ["刚烈"], "hp": 2.5, "scope": "除旧国战以外", "change": "公告明确将单将体力从 2 调整为 2.5。"},
         {"id": 19, "name": "许褚", "skills": ["裸衣"], "scope": "移动版国战标准场", "change": "图鉴仍沿用少摸一张的旧版。标准场按公告新版，在摸牌阶段结束时可弃一张牌，使本回合使用杀或决斗对目标造成的伤害增加一点。"},
-        {"id": 43, "name": "曹丕", "skills": ["放逐"], "conflict": true, "change": "公告调整放逐，图鉴国战栏只列行殇。"},
+        {"id": 43, "name": "曹丕", "skills": ["放逐"], "addedSkills":["放逐"], "scope":"移动版国战标准场", "change": "图鉴国战栏只列行殇。公告明确补充放逐，翻面在摸牌前结算。"},
         {"id": 2, "name": "关羽", "skills": ["武圣"], "scope": "移动版国战标准场", "change": "图鉴旧版仅有红牌转杀。标准场按公告新版，保留红牌转普通杀，另使使用方块杀时不受距离限制。"},
-        {"id": 26, "name": "黄忠", "skills": ["烈弓"], "conflict": true, "change": "新增乘势伤害加成。"},
-        {"id": 314, "name": "甘夫人", "skills": ["淑慎"], "conflict": true, "change": "调整目标阵营并增加一次失去多张牌的触发条件。"},
+        {"id": 26, "name": "黄忠", "skills": ["烈弓"], "scope":"移动版国战标准场", "change": "新增乘势伤害加成，沿用项目中双条件满足的判定。"},
+        {"id": 314, "name": "甘夫人", "skills": ["淑慎"], "scope":"移动版国战标准场", "change": "调整目标阵营并增加一次失去多张牌的触发条件。"},
         {"id": 7, "name": "黄月英", "skills": ["集智"], "scope": "移动版国战标准场", "change": "图鉴保留旧版的锦囊类别限制。标准场按公告新版，所有直接使用的实体锦囊均可触发集智，包括延时锦囊。转化牌和虚拟牌除外。"},
-        {"id": 317, "name": "纪灵", "skills": ["双刃"], "conflict": true, "change": "未赢拼点时改为限制对其他人用牌。"},
-        {"id": 318, "name": "田丰", "skills": ["随势"], "conflict": true, "change": "友方死亡时增加弃掉全部手牌的选择。"},
-        {"id": 88, "name": "潘凤", "skills": ["狂斧"], "conflict": true, "change": "增加获得牌的选择并调整可选区域。"},
+        {"id": 317, "name": "纪灵", "skills": ["双刃"], "scope":"移动版国战标准场", "change": "未赢拼点时改为限制对其他人用牌。"},
+        {"id": 318, "name": "田丰", "skills": ["随势"], "scope": "采用移动国战公告版", "change": "友方死亡时增加弃掉全部手牌的选择。"},
+        {"id": 88, "name": "潘凤", "skills": ["狂斧"], "scope": "采用移动国战公告版", "change": "增加获得牌的选择并调整可选区域。"},
         {"id": 82, "name": "乐进", "skills": ["骁果"], "scope": "所有国战模式", "change": "对方弃装备时乐进摸牌，与现行图鉴一致。"}
       ]
     },
@@ -32,37 +37,53 @@
       "published": "2026-07-03",
       "source": "https://www.sanguosha.cn/pc/news-detail-2342.html",
       "updates": [
-        {"id": 9, "name": "甘宁", "skills": ["奋威"], "conflict": true, "change": "新增首次明置时的同势力标记。"},
-        {"id": 28, "name": "夏侯渊", "skills": ["神速"], "conflict": true, "change": "跳过出牌阶段时不再要求弃装备。"},
-        {"id": 34, "name": "典韦", "skills": ["强袭"], "conflict": true, "change": "自身代价从失去体力改为对自己造成伤害。"},
-        {"id": 87, "name": "丁奉", "skills": ["奋迅"], "conflict": true, "change": "改至出牌阶段开始，无弃牌代价。"}
+        {"id": 9, "name": "甘宁", "skills": ["奋威"], "addedSkills":["奋威"], "scope":"移动版国战", "change": "新增首次明置时的同势力标记。标记使用参见官方规则 https://www.sanguosha.com/news/20181102_6118_0814 。"},
+        {"id": 28, "name": "夏侯渊", "skills": ["神速"], "scope": "采用移动国战公告版", "change": "跳过出牌阶段时不再要求弃装备。"},
+        {"id": 34, "name": "典韦", "skills": ["强袭"], "scope": "采用移动国战公告版", "change": "自身代价从失去体力改为对自己造成伤害。"},
+        {"id": 87, "name": "丁奉", "skills": ["奋迅"], "scope": "采用移动国战公告版", "change": "改至出牌阶段开始，无弃牌代价。"}
       ]
     },
     {
       "published": "2026-08-28",
       "source": "https://www.sanguosha.cn/pc/news-detail-2368.html",
       "updates": [
-        {"id": 52, "name": "姜维", "skills": ["天覆"], "hp": 2, "conflict": true, "change": "公告列出主将阵法技，图鉴国战栏仅列挑衅。"},
-        {"id": 325, "name": "蒋钦", "skills": ["鸟翔"], "hp": 2, "conflict": true, "change": "调整红色杀及围攻时的响应条件。"},
-        {"id": 324, "name": "张任", "skills": ["穿心", "锋矢"], "hp": 2, "conflict": true, "change": "重制伤害后和围攻时的两项技能。"}
+        {"id": 52, "name": "姜维", "skills": ["天覆"], "hp": 2, "addedSkills":["天覆"], "scope":"移动版国战", "change": "图鉴列挑衅，公告补充主将阵法技天覆。"},
+        {"id": 325, "name": "蒋钦", "skills": ["鸟翔"], "hp": 2, "scope":"移动版国战", "change": "调整红色杀及围攻时的响应条件。参照 https://sanguosha.com/news/20161009_2668_2019 的队列及围攻判定，已移除阵法召唤。"},
+        {"id": 324, "name": "张任", "skills": ["穿心", "锋矢"], "hp": 2, "scope":"移动版国战", "change": "重制伤害后和围攻时的两项技能。乘势沿用项目中双条件满足的判定。"}
       ]
     },
     {
       "published": "2026-12-03",
       "source": "https://www.sanguosha.cn/pc/news-detail-2446.html",
       "updates": [
-        {"id": 321, "name": "臧霸", "skills": ["横江"], "hp": 2, "conflict": true, "change": "改为属性伤害后解除连环时发动。"},
-        {"id": 322, "name": "糜夫人", "skills": ["存嗣"], "hp": 1.5, "conflict": true, "change": "调整摸牌顺序及勇决的发动条件。"}
+        {"id": 321, "name": "臧霸", "skills": ["横江"], "hp": 2, "scope":"移动版国战", "change": "改为属性伤害后解除连环时发动。"},
+        {"id": 322, "name": "糜夫人", "skills": ["存嗣"], "hp": 1.5, "scope":"移动版国战", "change": "调整摸牌顺序及勇决的发动条件。"}
       ]
     }
   ],
+  "guides": [
+    {"id":92,"name":"何太后","source":"https://www.sanguosha.cn/pc/guide-info-145.html","hp":1.5,"skills":["鸩毒","戚乱"],"hpSource":"https://www.sanguosha.com/news/20150227_7087_1616","change":"攻略核对国战出场。旧公告只作体力依据，戚乱按移动图鉴国战栏，每名击杀摸三张。"},
+    {"id":147,"name":"界周泰","source":"https://www.sanguosha.cn/pc/guide-info-93.html","hp":2,"skills":["不屈","奋激"],"hpSource":"https://guozhan.sanguosha.com/a/kapaiyilan/wujiangpai/wu/2013/0127/72.html","change":"国战周泰二鱼，按移动攻略新周泰的求桃顺序和图鉴国战栏处理创与奋激。"},
+    {"id":152,"name":"界刘备","source":"https://www.sanguosha.cn/pc/guide-info-21.html","hp":2,"skills":["仁德"],"hpSource":"https://guozhan.sanguosha.com/a/kapaiyilan/wujiangpai/shu/2013/0126/48.html","change":"国战刘备二鱼，移动攻略提及界版用于国战。国战栏仅有仁德，出牌阶段累计第二张可视作基本牌。"},
+    {"id":161,"name":"界周瑜","source":"https://www.sanguosha.cn/pc/guide-info-93.html","hp":1.5,"skills":["英姿","反间"],"hpSource":"https://guozhan.sanguosha.com/a/kapaiyilan/wujiangpai/wu/2013/0127/67.html","change":"国战周瑜一鱼半。移动国战攻略明确英姿、反间及小乔、孙策、黄盖的珠联关系。"},
+    {"id":170,"name":"李典","source":"https://www.sanguosha.cn/pc/guide-info-84.html","hp":1.5,"skills":["恂恂","忘隙"],"hpSource":"https://www.sanguosha.com/news/20150227_7087_1616","change":"旧公告仅核对体力。移动攻略核对恂恂先于突袭，忘隙按移动图鉴国战栏每点结算。"},
+    {"id":311,"name":"界小乔","source":"https://www.sanguosha.cn/pc/guide-info-91.html","hp":1.5,"skills":["天香","红颜"],"rules":"https://www.sanguosha.cn/pc/guide-info-145.html","change":"国战攻略 91 核实体力，145 明确可以造成体力流失。改判和天香摸牌上限按移动图鉴国战栏。"},
+    {"id":51,"name":"邓艾","source":"https://www.sanguosha.cn/pc/guide-info-128.html","hp":2,"skills":["屯田","急袭","资粮"],"addedSkills":["急袭","资粮"],"rules":"https://www.sanguosha.com/hero/2065","change":"按国战攻略 96、128 核实两鱼底值。作主将减半鱼，急袭和资粮按主副将互斥。"},
+    {"id":54,"name":"孙策","source":"https://www.sanguosha.cn/pc/guide-info-96.html","hp":2,"skills":["激昂","鹰扬","魂殇"],"addedSkills":["鹰扬","魂殇"],"rules":"https://www.sanguosha.com/hero/2066","change":"国战攻略 96、130 与国战武将牌互证。作副将减半鱼，魂殇给予手牌上限按体力上限计算的英姿。"},
+    {"id":165,"name":"界司马懿","source":"https://www.sanguosha.cn/pc/guide-info-129.html","hp":1.5,"skills":["鬼才","反馈"],"addedSkills":["反馈"],"hpSource":"https://guozhan.sanguosha.com/a/kapaiyilan/wujiangpai/wei/2013/0126/34.html","change":"移动国战攻略明确沿用按次反馈，鬼才可用装备。体力沿用国战司马懿的一鱼半底值。"},
+    {"id":106,"name":"马谡","source":"https://www.sanguosha.cn/pc/guide-info-11.html","hp":1.5,"skills":["散谣","制蛮"],"addedSkills":["散谣"],"change":"国战标签只列制蛮，国战攻略完整列出散谣和制蛮。按攻略实战说明，同势力受益者可变更自己的副将。"},
+    {"id":308,"name":"界魏延","source":"https://www.sanguosha.cn/pc/guide-info-131.html","hp":2,"skills":["狂骨"],"change":"攻略明确界版替代国战旧版，体力与黄忠珠联沿用二鱼版本。当前效果改按国战公告 2152。"},
+    {"id":113,"name":"荀攸","source":"https://www.sanguosha.cn/pc/guide-info-133.html","hp":1.5,"skills":["奇策","智愚"],"change":"图鉴同名技能未区分两种玩法。按国战专文采用奇策目标上限、换副将和荀彧的珠联璧合。"},
+    {"id":320,"name":"蒋琬费祎","source":"https://www.sanguosha.cn/pc/guide-info-90.html","hp":1.5,"skills":["生息","守成"],"change":"以移动国战攻略核对阴阳鱼。生息时点依当前国战图鉴，弃牌阶段开始时检查全回合。"},
+    {"id":323,"name":"陈武董袭","source":"https://www.sanguosha.cn/pc/guide-info-92.html","hp":2,"skills":["断绁","奋命"],"change":"以移动国战攻略核对阴阳鱼，连环顺序按当前图鉴，先目标后自身。"},
+    {"id":327,"name":"吕范","source":"https://www.sanguosha.cn/pc/guide-info-95.html","hp":1.5,"skills":["调度","典财"],"change":"以移动国战攻略核对阴阳鱼。变更副将参照官方攻略 11 的三选一实战和体力上限不变。"}
+  ],
   "unlinked": [
-    {"name": "魏延", "skills": ["狂骨"], "source": "https://www.sanguosha.cn/pc/news-detail-2152.html"},
     {"name": "陆逊", "skills": ["谦逊", "度势"], "source": "https://www.sanguosha.cn/pc/news-detail-2152.html"},
-    {"name": "公孙瓒", "skills": ["义从", "衡轭"], "hp": 2, "source": "https://www.sanguosha.cn/pc/news-detail-2368.html"},
-    {"name": "曹洪", "skills": ["鹤翼"], "hp": 2, "source": "https://www.sanguosha.cn/pc/news-detail-2368.html"},
-    {"name": "吴国太", "skills": ["补益", "甘露"], "hp": 1.5, "source": "https://www.sanguosha.cn/pc/news-detail-2424.html"},
-    {"name": "卞夫人", "skills": ["挽危", "约俭"], "hp": 1.5, "source": "https://www.sanguosha.cn/pc/news-detail-2446.html"},
+    {"key":"notice-2368-gongsunzan","name": "公孙瓒", "skills": ["义从", "衡轭"], "hp": 2,"faction":"群","gender":"男","source": "https://www.sanguosha.cn/pc/news-detail-2368.html"},
+    {"key":"notice-2368-caohong","name": "曹洪", "skills": ["鹤翼"], "hp": 2,"faction":"魏","gender":"男","source": "https://www.sanguosha.cn/pc/news-detail-2368.html"},
+    {"key":"notice-2424-wuguotai","name": "吴国太", "skills": ["补益", "甘露"], "hp": 1.5,"faction":"吴","gender":"女","source": "https://www.sanguosha.cn/pc/news-detail-2424.html","rules":"https://www.sanguosha.com/news/20211018_6841_4719"},
+    {"key":"notice-2446-bianfuren","name": "卞夫人", "skills": ["挽危", "约俭"], "hp": 1.5,"faction":"魏","gender":"女","source": "https://www.sanguosha.cn/pc/news-detail-2446.html","rules":"https://www.sanguosha.cn/pc/guide-info-127.html"},
     {"name": "法正", "skills": ["眩惑", "恩怨"], "source": "https://www.sanguosha.cn/pc/news-detail-2446.html"}
   ]
 }

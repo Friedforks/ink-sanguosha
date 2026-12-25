@@ -11,6 +11,7 @@ import {
   opt,
   order,
   push,
+  reduceMaxHp,
   skill,
 } from '../shared'
 import type { Game, Task, Option } from '../types'
@@ -61,7 +62,7 @@ export function stealAfterDamage(g: Game, s: number | null, to: number) {
     ?.skills.filter(
       (x) =>
         /出牌阶段.{0,4}限一次|每个出牌阶段限一次/.test(x.description) &&
-        !x.description.includes('主公技'),
+        !x.description.includes('主公技') && skill(g,to,x.name,true),
     )
   if (eligible?.length)
     push(g, { k: 'tgOffer', seat: s, to, names: eligible.map((x) => x.name) })
@@ -113,10 +114,7 @@ export function handleGodThunder(g: Game, t: Task): boolean {
         const owned = picked.filter((id) => p.hand.includes(id)).length
         reveal(g,'discard','魄袭',picked,{seat:s,captions:picked.map(id=>p.hand.includes(id)?p.name:enemy.name),note:'四种花色的牌一并弃置'})
         for (const id of picked) discard(g, id)
-        if (owned === 0) {
-          p.maxHp--
-          p.hp = Math.min(p.hp, p.maxHp)
-        }
+        if (owned === 0) reduceMaxHp(g, s)
         if (owned === 1) {
           g.turn.poxiEnd = true
           g.turn.extraHand = (g.turn.extraHand ?? 0) - 1
@@ -147,22 +145,26 @@ export function handleGodThunder(g: Game, t: Task): boolean {
       g.decision!.privateToActor = true
       break
     }
-    case 'tgOffer':
-      if (g.players[to].alive)
+    case 'tgOffer': {
+      // Nested effects can retire a skill before a queued offer or a saved choice resumes.
+      const names: string[] = t.names.filter((name:string) => skill(g,to,name,true))
+      if (names.length)
         ask(
           g,
           s,
           '夺锐 · 选择本回合要获得的技能',
           [
             opt('pass', '放弃发动'),
-            ...t.names.map((name: string) =>
+            ...names.map((name: string) =>
               opt('steal:' + name, name, { k: 'tgSlot', seat: s, to, name }),
             ),
           ],
           { skill: '夺锐' },
         )
       break
+    }
     case 'tgSlot':
+      if (!skill(g,to,t.name,true)) break
       ask(
         g,
         s,
@@ -179,6 +181,7 @@ export function handleGodThunder(g: Game, t: Task): boolean {
       )
       break
     case 'tgSteal':
+      if (!skill(g,to,t.name,true)) break
       closeSlot(g, s, t.slot)
       announce(g, s, '夺锐', to)
       p.flags.lastStealRound = g.round

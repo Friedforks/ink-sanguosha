@@ -1,3 +1,4 @@
+import { frontier } from './expansions/frontier'
 import { effectiveSuit } from './shared'
 import { describeCard, journal } from './match-memory'
 import { revealStepName } from './reveal-steps'
@@ -37,6 +38,7 @@ export function reveal(
     Pick<PublicReveal, 'group' | 'seat' | 'captions' | 'note' | 'hero'>
   > = {},
 ) {
+  if(step==='show')for(const rule of frontier(g,'shown'))rule.shown?.(g,details.seat,ids)
   const rows = (g.reveals ??= [])
   const seq = (rows.at(-1)?.seq ?? 0) + 1
   rows.push({
@@ -104,6 +106,7 @@ const judges: Record<string, string> = {
   windNightmareResult: '武魂',
   forestTyrantResult: '暴虐',
   mountField: '屯田',
+  northModestResult: '逊节',
   mountElegyResult: '悲歌',
   fameAmbushResult: '潜袭',
   fameSecretDraw: '秘计',
@@ -116,18 +119,19 @@ export function judgmentName(then: Task) {
     ? String(then.name)
     : (then.judgeName ?? judges[then.k] ?? '判定')
 }
-export function judgmentOutcome(g: Game, seat: number, id: number, then: Task) {
+export function judgmentOutcome(g: Game, seat: number, id: number, then: Task, judgeRank?:number) {
   const card = g.cards[id],
     suit = effectiveSuit(g, seat, id)
   const red = suit === '红桃' || suit === '方块'
-  const changed = suit !== card.suit ? '红颜视为' + suit + ' · ' : ''
+  const rank=judgeRank??card.rank
+  const changed = judgeRank?'真仪视为'+suit+rank+' · ':suit !== card.suit ? '红颜视为' + suit + ' · ' : ''
   const outcomes: Record<string, string> = {
     乐不思蜀:
       suit === '红桃' ? '判定未生效，正常出牌' : '判定生效，跳过出牌阶段',
     兵粮寸断:
       suit === '梅花' ? '判定未生效，正常摸牌' : '判定生效，跳过摸牌阶段',
     闪电:
-      suit === '黑桃' && card.rank >= 2 && card.rank <= 9
+      suit === '黑桃' && rank >= 2 && rank <= 9
         ? '命中，结算三点雷电伤害'
         : '未命中，传递闪电',
     定品: red ? '陈群翻面' : '受伤角色按已损体力摸牌',
@@ -148,9 +152,11 @@ export function judgmentOutcome(g: Game, seat: number, id: number, then: Task) {
       : '武魂生效，判定角色死亡',
     暴虐: suit === '黑桃' ? '黑桃，主公回复一点体力' : '未触发回复',
     屯田: suit === '红桃' ? '红桃，此牌不成为田' : '可将判定牌置为田',
+    逊节: red ? '红色，减少一点伤害' : '未减少伤害',
     悲歌: {
-      红桃: '受伤者回复一点体力',
-      方块: '受伤者摸两张牌',
+      无花色: '无花色，不生效',
+      红桃: then.upgraded?'受伤者回复'+then.n+'点体力':'受伤者回复一点体力',
+      方块: then.upgraded?'受伤者摸三张牌':'受伤者摸两张牌',
       梅花: '伤害来源弃两张牌',
       黑桃: '伤害来源翻面',
     }[suit],

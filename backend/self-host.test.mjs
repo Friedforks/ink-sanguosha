@@ -11,6 +11,7 @@ import {createInterface} from 'node:readline'
 import test from 'node:test'
 import {fileURLToPath} from 'node:url'
 import {promisify} from 'node:util'
+import {tsImport} from 'tsx/esm/api'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const run = promisify(execFile)
@@ -192,6 +193,23 @@ async function mobileTable(t, mode, size) {
   return {service, data, code, op, players, spectator, state, play, start, connect, frame, sockets}
 }
 
+// Some official national-war releases have a notice key instead of a numeric guide ID.
+// Validate the registered print and the bound option together, not just the string shape.
+const {kingdomHeroesForEdition} = await tsImport('../game/kingdoms-catalog.ts', import.meta.url)
+const kingdomOptions = new Map(kingdomHeroesForEdition('mobile').map(h => [h.heroId, 'kgHero:' + h.name]))
+function registeredKingdomOption({heroId, id}) {
+  return typeof heroId === 'string' && kingdomOptions.has(heroId) && kingdomOptions.get(heroId) === id
+}
+
+test('mobile kingdoms allows registered numeric and notice prints only on their own options', () => {
+  assert.ok(registeredKingdomOption({heroId:'mobile:kingdoms:notice-2368-caohong', id:'kgHero:曹洪'}))
+  const [heroId,id] = [...kingdomOptions].find(([key]) => /^mobile:kingdoms:\d+$/.test(key))
+  assert.ok(registeredKingdomOption({heroId,id}))
+  for (const fake of ['mobile:kingdoms:notice-2368-fake','mobile:kingdoms:999999','mobile:identity:15',undefined])
+    assert.equal(registeredKingdomOption({heroId:fake,id}),false)
+  assert.equal(registeredKingdomOption({heroId,id:'kgHero:曹洪'}),false)
+})
+
 test('mobile kingdoms keeps both private print IDs through a WebSocket reconnect', {timeout: 150_000}, async t => {
   const {players, spectator, state, play, connect} = await mobileTable(t, 'kingdoms', 4)
   const seats = new Set()
@@ -201,7 +219,7 @@ test('mobile kingdoms keeps both private print IDs through a WebSocket reconnect
     const seat = actor.decision.seat
     seats.add(seat)
     const head = actor.decision.options[0]
-    assert.match(head.heroId, /^mobile:kingdoms:\d+$/)
+    assert.ok(registeredKingdomOption(head), 'unregistered or mismatched head print ' + head.heroId)
     const before = await connect(players[seat])
     assert.deepEqual(before.room.decision, actor.decision)
     const pending = await play(actor.decision, head.id)
@@ -211,7 +229,7 @@ test('mobile kingdoms keeps both private print IDs through a WebSocket reconnect
     const {room, ws} = await connect(players[seat])
     assert.deepEqual(room.decision, pending.decision)
     const deputy = room.decision.options[0]
-    assert.match(deputy.heroId, /^mobile:kingdoms:\d+$/)
+    assert.ok(registeredKingdomOption(deputy), 'unregistered or mismatched deputy print ' + deputy.heroId)
     assert.notEqual(head.heroId, deputy.heroId)
     const picked = await play(room.decision, deputy.id)
     const own = picked.game.players[seat].kingdom

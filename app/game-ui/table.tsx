@@ -35,7 +35,7 @@ function TableHeading({ room, copy, children }: { room: Room; copy: () => void; 
       <div className="page-title">
         <div className="eyebrow">
           <span />
-          {tableModes[room.mode??'identity']} · {room.edition==='mobile'?'移动版':'经典版'} · {room.size} 人 · {modeDeckSize(room.mode??'identity')} 张牌 · {room.mode==='kingdoms'?'同势力双将':room.mode==='team3v3'&&room.edition==='mobile'&&room.ruleset==='all'?'全部武将含国战明将 · 16 将轮选':(room.edition==='mobile'&&room.ruleset==='fame2015'?'一将成名2015':rulesetName(room.ruleset))+' · '+(room.draftMode==='free'?'自由选将':'标准抽选')}
+          {tableModes[room.mode??'identity']} · {room.edition==='mobile'?'移动版':'经典版'} · {room.size} 人 · {modeDeckSize(room.mode??'identity')} 张牌 · {room.mode==='kingdoms'?'同势力双将':room.mode==='duel1v1'?'十将轮选 · 首发与两名替补':room.mode==='team3v3'&&room.edition==='mobile'&&room.ruleset==='all'?'全部武将含国战明将 · 16 将轮选':(room.edition==='mobile'&&room.ruleset==='fame2015'?'一将成名2015':rulesetName(room.ruleset))+' · '+(room.draftMode==='free'?'自由选将':'标准抽选')}
         </div>
         <h1>{room.phase === 'lobby' ? '房间准备' : '对弈牌桌'}</h1>
         <div className="table-identity">{isCompetitive(room.mode)?<strong>{competitiveSummary[room.mode]}</strong>:room.mode==='kingdoms'?<strong>魏、蜀、吴、群与野心家</strong>:<IdentityComposition size={room.size} counts={room.roleCounts}/> }</div>
@@ -236,7 +236,7 @@ export function Battle({
     ? g.players.find((player) => player.seat === Number(viewAs))
     : undefined
   const suitGlyph: Record<string, string> = { 黑桃: '♠', 红桃: '♥', 梅花: '♣', 方块: '♦' }
-  const rankGlyph: Record<number, string> = { 1: 'A', 11: 'J', 12: 'Q', 13: 'K' }
+  const rankGlyph: Record<number, string> = { 0: '—', 1: 'A', 11: 'J', 12: 'Q', 13: 'K' }
   const fallen = room.phase === 'playing' && p?.alive === false
   const [dockChoice, setDockChoice] = useState<{key:string; open:boolean} | null>(null)
   const decision = room.decision
@@ -255,7 +255,7 @@ export function Battle({
   const allyIndex=my&&room.mode==='team2v2'?3-my.index:undefined
   const ally=allyIndex!=null&&g.competition?{...g.competition.rosters[allyIndex],name:g.players[allyIndex].name}:undefined
   const heroPick=mine&&decision&&(decision.options[0]?.id.startsWith('hero:')||
-    room.mode==='team3v3'&&decision.options[0]?.id.startsWith('pick-general:')&&decision.options.every(o=>o.heroId))
+    decision.options[0]?.id.startsWith('pick-general:')&&(room.mode==='team3v3'&&decision.options.every(o=>o.heroId)||room.mode==='duel1v1'&&room.edition==='mobile'))
   const targetOptions: Record<number, string> = {}
   if (mine && decision && !batch) {
     for (const option of decision.options) {
@@ -311,7 +311,7 @@ export function Battle({
         </div>
       )}
       {room.notice && <p className="room-notice">{room.notice}</p>}
-      {heroPick&&decision&&<DraftPicker key={room.code+'/'+decision.id} decision={decision} free={room.draftMode==='free'} godZhaoyunEdition={room.game?.godZhaoyunEdition} seconds={seconds} busy={busy} confirm={act} ally={ally} onPreview={ally?(hero)=>run('preselect',{hero,decisionId:decision.id}):undefined}/>}
+      {heroPick&&decision&&<DraftPicker key={room.code+'/'+decision.id} decision={decision} duel={room.mode==='duel1v1'} free={room.draftMode==='free'} godZhaoyunEdition={room.game?.godZhaoyunEdition} seconds={seconds} busy={busy} confirm={act} ally={ally} onPreview={ally?(hero)=>run('preselect',{hero,decisionId:decision.id}):undefined}/>}
       <div className="battle-workspace">
         <div className="battle-field">
         <span className="field-deck" data-deck-anchor aria-label={'牌堆剩余 '+g.deckCount+' 张'} title="牌堆">

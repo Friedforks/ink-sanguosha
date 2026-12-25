@@ -16,6 +16,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { heroes } from '../game/catalog'
+import { mobileSkillForms } from './mobile-skill-forms'
 import { identityPackFor, mobileIdentityRoster, readyIdentityMobile } from '../game/expansions/identity-mobile.roster'
 import { kingdomHeroes } from '../game/kingdoms-catalog'
 
@@ -83,7 +84,7 @@ const STATUS_LABELS: Record<AuditStatus, string> = {
 }
 const SUPPORTED_MODES = ['身份', '国战'] as const
 const FACTIONS_BY_MODE: Record<'身份' | '国战', string[]> = {
-  身份: ['魏', '蜀', '吴', '群', '神'],
+  身份: ['魏', '蜀', '吴', '群', '神', '魔'],
   国战: ['魏', '蜀', '吴', '群'],
 }
 const EXAMPLE_LIMIT = 5
@@ -93,7 +94,7 @@ const DEFAULT_STATUS_DOC = path.join(REPO_ROOT, 'docs', 'expansions', 'mobile-ro
 const STATUS_MARKER = '<!-- generated: mobile-roster-status -->'
 
 function normalizeSkills(skills: string[]): string[] {
-  return Array.from(new Set(skills.map(skill => skill.trim()).filter(Boolean))).sort()
+  return skills.map(skill => skill.trim()).filter(Boolean).sort()
 }
 
 function skillsEqual(a: string[], b: string[]): boolean {
@@ -260,7 +261,8 @@ export function classifyOfficialEntries(entries: OfficialEntry[], units: RosterU
 
     const modeResults: Partial<Record<'身份' | '国战', ModeResult>> = {}
     if (supportedModes.includes('身份')) {
-      modeResults['身份'] = classifyIdentityMode(entry, officialSkills, units)
+      const forms = mobileSkillForms(entry,'identity',entry.skill_names)
+      modeResults['身份'] = classifyIdentityMode(entry, forms?.names ?? officialSkills, units)
     }
     if (supportedModes.includes('国战')) {
       modeResults['国战'] = classifyGuozhanMode(entry, officialSkills, units)

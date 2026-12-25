@@ -2,6 +2,8 @@ import {useEffect,useState,type FormEvent} from 'react'
 import {api} from './platform-request'
 import {preferenceKeys,validPreference,type PreferenceKey} from './cloud-preferences'
 import {notifyPreferenceChanged} from '../../lib/preference-changed'
+import {portraitByName} from '../../app/game-ui/public-portrait'
+import {Icon,Portrait} from '../../app/game-ui/visuals'
 
 const audioDefaults={enabled:true,volume:.34,effectsEnabled:true,effectsVolume:.55,official:false,masterMuted:false}
 const privacyNames={invisible:'隐身',friendSpectate:'向好友显示可观战房号',strangerDM:'接受陌生人私聊',publicHistory:'公开战绩'}
@@ -12,6 +14,15 @@ const initial={motion:'system',player:'quick',spectator:'full',audio:audioDefaul
 function fromStorage(){const raw=localStorage.getItem(preferenceKeys[3]);return {
  motion:localStorage.getItem(preferenceKeys[0])||initial.motion,player:localStorage.getItem(preferenceKeys[1])||initial.player,spectator:localStorage.getItem(preferenceKeys[2])||initial.spectator,
  audio:raw&&validPreference(preferenceKeys[3],raw)?{...audioDefaults,...JSON.parse(raw)} as typeof audioDefaults:audioDefaults}}
+function AvatarField({initialName}:{initialName:string}){
+ const [name,setName]=useState(initialName)
+ const hero=portraitByName(name.trim())
+ return <>
+  {hero?<Portrait index={hero.portrait} className="career-portrait"/>:
+   <span className="career-portrait fallback" aria-hidden="true"><Icon name="user"/></span>}
+  <label>头像武将<input maxLength={24} name="avatar" value={name} onChange={e=>setName(e.target.value)}/></label>
+ </>
+}
 export default function AccountSettings(){
  const [profile,setProfile]=useState<Profile|null>(null),[prefs,setPrefs]=useState(initial),[devices,setDevices]=useState<Device[]>([]),[message,setMessage]=useState(''),[busy,setBusy]=useState(false)
  useEffect(()=>{let mounted=true;const read=()=>{if(mounted)setPrefs(fromStorage())}
@@ -33,7 +44,7 @@ export default function AccountSettings(){
  <label className="check"><input type="checkbox" name="music" defaultChecked={prefs.audio.enabled}/>音乐</label><label>音乐音量<input type="range" name="volume" min="0" max="100" defaultValue={Math.round(100*prefs.audio.volume)}/></label>
  <label className="check"><input type="checkbox" name="effects" defaultChecked={prefs.audio.effectsEnabled}/>音效</label><label>音效音量<input type="range" name="effectVolume" min="0" max="100" defaultValue={Math.round(100*prefs.audio.effectsVolume)}/></label>
  <label className="check"><input type="checkbox" name="mute" defaultChecked={prefs.audio.masterMuted}/>全部静音</label><button disabled={busy}>同步牌桌设置</button></form></section>
- <section><h2>隐私与武将资料</h2><form onSubmit={saveProfile}><label>头像武将<input maxLength={24} name="avatar" defaultValue={profile.avatar}/></label><label>常用武将，最多三名，以逗号隔开<input name="favorites" maxLength={75} defaultValue={profile.favorites.join('，')}/></label>
+ <section><h2>隐私与武将资料</h2><form onSubmit={saveProfile}><AvatarField key={profile.avatar} initialName={profile.avatar??''}/><label>常用武将，最多三名，以逗号隔开<input name="favorites" maxLength={75} defaultValue={profile.favorites.join('，')}/></label>
  {(Object.keys(privacyNames) as (keyof Privacy)[]).map(k=><label className="check" key={k}><input type="checkbox" name={k} defaultChecked={profile.privacy[k]}/>{privacyNames[k]}</label>)}<button disabled={busy}>保存隐私与武将资料</button></form></section>
  <section><h2>登录设备</h2>{devices.map(d=><article key={d.id}><div><strong>{d.device||'浏览器'}</strong><small>{d.ip} · {new Date(d.lastSeen*1000).toLocaleString()}{d.current?' · 本机':''}</small></div>{!d.current&&<button className="plain" disabled={busy} onClick={()=>void run(async()=>{await api('auth/devices/'+encodeURIComponent(d.id),undefined,'DELETE');setDevices(devices.filter(x=>x.id!==d.id));setMessage('已退出该设备。')})}>退出设备</button>}</article>)}</section></>}</>
 }

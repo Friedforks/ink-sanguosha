@@ -1,4 +1,5 @@
 import type { Card, Game } from './types'
+import {frontierPrints} from './expansions/frontier/roster'
 import {cardBatch,cardZone,type MultiCards} from './multi-cards'
 
 export type SkillClass = '主动' | '转化' | '触发' | '锁定' | '限定' | '觉醒' | '转换'
@@ -17,13 +18,6 @@ const groups: Record<SkillClass, readonly string[]> = {
 export const skillClasses: Record<string, SkillClass> = Object.fromEntries(
   (Object.keys(groups) as SkillClass[]).flatMap(kind => groups[kind].map(name => [name,kind])),
 )
-export function printedSkillClass(hero:string|undefined,name:string){
-  if(hero==='势邓艾')return ({屯田:'蓄力',凿险:'锁定',急袭:'触发'} as Record<string,string>)[name]??skillClasses[name]
-  if(hero==='界孙权'&&name==='救援')return '触发'
-  if(hero==='谋诸葛亮')return ({火计:'使命',看破:'触发'} as Record<string,string>)[name]??skillClasses[name]
-  if(hero==='势魏延')return ({忠傲:'使命',狂骨:'触发',困奋:'锁定'} as Record<string,string>)[name]??skillClasses[name]
-  return skillClasses[name]
-}
 Object.assign(skillClasses, {
   血契:'主动',炽锋:'转化',迷弦:'主动',回弦:'锁定',照影:'锁定',借势:'转化',江令:'主动',合流:'锁定',
   良助:'触发',返乡:'觉醒',先辅:'锁定',筹策:'触发',精械:'主动',巧思:'主动',凌人:'触发',伏间:'锁定',
@@ -49,6 +43,47 @@ Object.assign(skillClasses, {
   活墨:'转化', 佐定:'触发', 战绝:'转化', 勤王:'主动',
   骁果:'触发', 短兵:'触发', 奋迅:'主动', 狂斧:'触发', 神智:'触发', 淑慎:'触发', 义从:'锁定',
 } satisfies Record<string, SkillClass>)
+// A heading on an individual print takes precedence over the original skill's class.
+// Changes of timing that have no heading belong to the specific print, not all namesakes.
+type PrintClass = SkillClass | '使命' | '蓄力'
+const retimed: Record<number, Record<string,PrintClass>> = {
+  116:{潜袭:'触发'}, 136:{贞烈:'触发',秘计:'触发'}, 308:{狂骨:'触发'}, 366:{弓骑:'主动'},
+  367:{疬火:'触发'}, 369:{将驰:'触发'}, 371:{安恤:'主动'}, 381:{趫猛:'触发'}, 389:{胆守:'触发'},
+  430:{尚义:'主动'}, 433:{窃听:'触发'}, 434:{谮毁:'触发',骄矜:'触发'}, 435:{司敌:'触发'}, 443:{节钺:'触发'},
+  441:{断粮:'主动'}, 442:{克己:'主动'}, 493:{良助:'主动'}, 496:{邀名:'蓄力'},
+  503:{奔袭:'触发'}, 505:{安国:'触发'}, 509:{激将:'触发'}, 511:{眩惑:'主动'},
+  512:{明策:'主动'}, 513:{奇袭:'主动'}, 514:{苦肉:'触发'}, 578:{天香:'主动'},
+  564:{奋励:'触发',平寇:'触发'}, 576:{行殇:'主动',放逐:'主动'}, 583:{刚烈:'主动'}, 587:{趫猛:'触发'},
+  617:{往烈:'触发'}, 638:{好施:'触发',缔盟:'主动'}, 654:{巧变:'触发',料势:'转化'}, 656:{震袭:'触发'},
+  660:{逆固:'主动'}, 661:{凶图:'主动'}, 662:{炽沄:'触发',焰洄:'触发'}, 663:{良姻:'触发',箜声:'触发'},
+  664:{负隅:'触发',瞻势:'触发'}, 665:{伺锋:'触发'}, 666:{合韵:'主动',音洄:'触发'}, 668:{征辟:'触发'}, 669:{避锋:'触发',宿望:'触发'},
+  670:{闪袭:'转化',绮胄:'触发'}, 672:{武翊:'转化',摧锋:'触发'}, 674:{裨阙:'主动',忠纯:'触发'},
+  675:{秉德:'主动',清滔:'触发'}, 691:{筑殿:'主动',罗材:'主动'}, 698:{维清:'主动',黍离:'主动'},
+  589:{弓骑:'触发',解烦:'主动'}, 590:{谦逊:'触发'}, 642:{镇军:'触发'}, 655:{节钺:'触发'}, 673:{定品:'触发'},
+}
+const classByPrint=new Map<string,Map<string,PrintClass>>()
+const printByName=new Map<string,string>()
+for(const {id,entry} of frontierPrints){
+  const key='mobile:identity:'+id
+  const classes=new Map<string,PrintClass>()
+  for(const row of entry.slice(4)){
+    if(!Array.isArray(row))continue
+    const [name,description]=row
+    const heading=/^(?:主公技[，、。])?(锁定|觉醒|限定|使命|转换|蓄力)技/.exec(description)?.[1] as PrintClass|undefined
+    const kind=heading??retimed[id]?.[name]
+    if(kind)classes.set(name,kind)
+  }
+  if(classes.size){classByPrint.set(key,classes);printByName.set(entry[1],key)}
+}
+export function printedSkillClass(hero:string|undefined,name:string,heroId?:string){
+  const specific=classByPrint.get(heroId??printByName.get(hero??'')??'')?.get(name)
+  if(specific)return specific
+  if(hero==='势邓艾')return ({屯田:'蓄力',凿险:'锁定',急袭:'触发'} as Record<string,string>)[name]??skillClasses[name]
+  if(hero==='界孙权'&&name==='救援')return '触发'
+  if(hero==='谋诸葛亮')return ({火计:'使命',看破:'触发'} as Record<string,string>)[name]??skillClasses[name]
+  if(hero==='势魏延')return ({忠傲:'使命',狂骨:'触发',困奋:'锁定'} as Record<string,string>)[name]??skillClasses[name]
+  return skillClasses[name]
+}
 export const acquiredDescriptions: Record<string,string> = {
   佐幸:'出牌阶段限一次。授予你佐幸的神郭嘉存活且体力上限大于一时，可令其减一点体力上限，然后视为使用一张普通锦囊。',
   威重:'锁定技。体力上限增加或减少后，你摸一张牌。',
@@ -123,7 +158,8 @@ export function humanDecision(g: Game, d: DecisionView): DecisionView {
   const batch=cardBatch(g)
   if(batch)d={...d,multiCards:batch.ui}
   const ctx = stored.skillContext,
-    layout = currentStargaze(g)
+    layout = currentStargaze(g),
+    p = g.players[d.seat]
   const options = d.options.map((option, index) => {
     const next = stored.options[index]?.next
     const revealingChain = next?.[0]?.k === 'kgShow' &&
@@ -145,10 +181,12 @@ export function humanDecision(g: Game, d: DecisionView): DecisionView {
       task?.k === 'windBluffCard' ? '蛊惑' :
       task?.k === 'mountShift' ? '巧变' :
       option.id === 'lord' && task?.k === 'skillEvent' ? task.name : undefined
+    const print = name && option.id.startsWith('skill:') &&
+      ((g.active === d.seat && g.turn.grantedSources?.[name]) || p.flags.frSources?.[name] || p.heroId)
     return {
       ...option,
       ...(cardId !== undefined ? { cardId } : {}),
-      ...(name && (name==='父魂'||Object.hasOwn(skillClasses, name))
+      ...(name && (name==='父魂'||Object.hasOwn(skillClasses, name)||print&&classByPrint.get(print)?.has(name))
         ? { skillName: String(name) }
         : {}),
     }
@@ -156,8 +194,7 @@ export function humanDecision(g: Game, d: DecisionView): DecisionView {
   if (!ctx && !layout && !options.some((o) => o.skillName))
     return { ...d, options }
   const selected = ctx?.selectedCards ?? [],
-    revealed = ctx?.revealed ?? [],
-    p = g.players[d.seat]
+    revealed = ctx?.revealed ?? []
   const visibleIds = layout
     ? [...layout.top, ...layout.bottom]
     : [

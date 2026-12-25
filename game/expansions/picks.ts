@@ -1,9 +1,11 @@
+import { canDiscardZone } from '../cards'
 import type { Game, Task, Option } from '../types'
 import {moveToHand,
   ask,
   label,
   opt,
   order,
+  nextSeat,
   push,
   random,
   remove,
@@ -64,7 +66,7 @@ export function chooseZone(
       }),
     )
   for (const id of [
-    ...(zones.includes('e') ? p.equip : []),
+    ...(zones.includes('e') ? p.equip.filter(id=>!(next.k==='discard'||/弃|丢/.test(next.name??'')||['闪袭','鞬出','讥谀','击虚','寝情','忠鉴','贞烈'].includes(name))||canDiscardZone(g,seat,to,id)) : []),
     ...(zones.includes('j') ? p.judge : []),
   ])
     options.push(opt('card:' + id, label(g, id), { ...next, card: id, to }))
@@ -73,7 +75,7 @@ export function chooseZone(
     ask(g, seat, name + ' · 选择牌区', options, { skill: name })
 }
 export const others = (g: Game, seat: number) =>
-  order(g, seat + 1).filter((i) => i !== seat)
+  order(g,nextSeat(g,seat)).filter((i) => i !== seat)
 export function handTo(g: Game, id: number, to: number) {
   moveToHand(g,to,id)
 }

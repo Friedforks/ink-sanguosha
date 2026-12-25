@@ -15,7 +15,7 @@
 
 <!-- generated: mobile-roster-status -->
 
-## 自动对照结果（2026-12-11T00:08:25.059Z）
+## 自动对照结果（2026-12-24T05:30:21.886Z）
 
 - 官方快照：`docs/expansions/mobile-official-catalogue.json`
 - 快照采集时间：2026-12-11T08:03:55+08:00
@@ -29,25 +29,24 @@
 | --- | ---: |
 | 可确证匹配 `confirmed` | 53 |
 | 待核版 `version_pending` | 91 |
-| 未核实 `unverified` | 1 |
-| 未匹配 `unmatched` | 446 |
+| 未核实 `unverified` | 0 |
+| 未匹配 `unmatched` | 447 |
 
 | 模式 | 可确证匹配 | 待核版 | 未核实 | 未匹配 |
 | --- | ---: | ---: | ---: | ---: |
-| 身份 | 53 | 83 | 1 | 454 |
+| 身份 | 53 | 83 | 0 | 455 |
 | 国战 | 0 | 48 | 0 | 68 |
 
 ### 原因分布
 
 | 原因 | 数量 |
 | --- | ---: |
-| `no_candidate` | 446 |
+| `no_candidate` | 447 |
 | `name_and_skills_match_without_official_id` | 82 |
 | `official_id_and_skills` | 28 |
 | `official_id_and_skills_name_variant` | 25 |
 | `guozhan_match_without_official_id` | 8 |
 | `same_name_skills_differ` | 1 |
-| `unsupported_faction` | 1 |
 
 ### 例子
 
@@ -69,7 +68,7 @@
 
 **未核实 `unverified`**
 
-- ID 698 魔曹植（魔，身份）reason=unsupported_faction
+- （无）
 
 **未匹配 `unmatched`**
 

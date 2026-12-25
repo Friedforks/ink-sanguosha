@@ -2,7 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {act,createGame,getDecision,view,type Game} from '../game/engine'
 import {tableModes,validModeSize,type TableMode} from '../game/room-rules'
-import {chooseInverse,type InverseState} from '../server/inverse'
+import {chooseInverse,chooseInverseWith,inverseModelRun,type InverseState} from '../server/inverse'
+import {makeAdapter,type MobileWeights} from '../server/inverse/mobile-policy'
+import promoted from '../server/inverse/mobile-weights.json'
 import {supportsInverse} from '../lib/inverse-model'
 import {inverseChoice} from '../backend/browser/practice-inverse'
 
@@ -25,6 +27,38 @@ test('V16 mode and size matrix agrees with all seven rule entry points',()=>{
     assert.ok(d.options.some(o=>o.id===chooseInverse(g).id))
     assert.throws(()=>chooseInverse(g,{version:16,seat:(d.seat+1)%size}))
     assert.throws(()=>chooseInverse({...g,decision:null}))
+  }
+})
+
+test('the promoted adapter changes a draft and a live decision in every mode, including browser practice',()=>{
+  const weights=promoted as MobileWeights
+  assert.equal(weights.run,inverseModelRun)
+  assert.deepEqual(Object.keys(weights.modes).sort(),[...modes].sort())
+  const reference=makeAdapter(weights)
+  for(const [mode,size,seed] of [
+    ['identity',5,9372],['military8',8,9372],['standard',5,9373],['kingdoms',4,9372],
+    ['duel1v1',2,9373],['team2v2',4,9373],['team3v3',6,9374],
+  ] as const){
+    const context=weights.modes[mode]!.act.context!
+    assert.equal(context.version,1)
+    assert.deepEqual(Object.keys(context.heads).sort(),['choice','play','target'])
+    const g=createGame(Array.from({length:size},(_,i)=>'p'+i),seed,'all','random',mode,0,undefined,
+      mode==='team2v2'?'classic':'mobile')
+    const memory:Record<number,InverseState>={}
+    const changed=new Set<string>()
+    for(let i=0;i<150&&!g.winner&&changed.size<2;i++){
+      const d=getDecision(g)!,saved=memory[d.seat]
+      const move=chooseInverse(g,saved)
+      assert.equal(inverseChoice(g),move.id,mode+' practice at '+i)
+      const stage=g.phase==='选将'?'draft':'live'
+      if(!changed.has(stage)&&move.id!==chooseInverseWith(g,saved,undefined).id){
+        assert.deepEqual(move,chooseInverseWith(g,saved,reference))
+        changed.add(stage)
+      }
+      memory[d.seat]=copy(move.state)
+      act(g,d.seat,d.id,move.id)
+    }
+    assert.deepEqual([...changed],['draft','live'],mode+' must use both promoted paths')
   }
 })
 

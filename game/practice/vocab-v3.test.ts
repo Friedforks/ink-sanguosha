@@ -5,9 +5,12 @@ import trained from './trained-vocab.json'
 import kingdoms from './vocab-v3-kingdoms.json'
 import * as vocab from './vocab-v3'
 import {createGame} from '../engine'
-import {team3v3Heroes} from '../catalog'
+import {team3v3Heroes, mobileDuelHeroes} from '../catalog'
+import {kingdomHeroesForEdition} from '../kingdoms-catalog'
+import {frontierPrints} from '../expansions/frontier/roster'
 import commandVocab from './team3v3-vocab.json'
 import {encodePracticeV3} from './observation-v3'
+import {practicePrintId,practiceSymbol} from './print-vocab'
 
 const STD_HERO_OFFSET = 50
 const STD_SKILL_OFFSET = 188
@@ -16,21 +19,27 @@ const KG_SKILL_OFFSET = 110
 const STD_MAX_SYMBOL = 405
 const KG_MAX_SYMBOL = 201
 
-test('统率三军独立扩展词表覆盖全将池，明将、座位、技能事件和操作候选共用稳定编号',()=>{
+test('统率三军沿用原有 233 将的编号，新印次在明将、座位、技能事件和操作候选中使用专属编号',()=>{
   const roster=team3v3Heroes('all','mobile')
   const ids=new Set<number>()
+  const extra=new Set(frontierPrints.map(h=>h.id))
+  assert.equal(roster.length,233+extra.size)
   const g=createGame(['甲','乙','丙','丁','戊','己'],20,'all','random','team3v3',0,undefined,'mobile')
   const actor=g.decision!.seat
   for(const h of roster){
-    const id=vocab.commandHeroToId.get(h.name)!
-    assert.ok(id>0&&id<=580&&!ids.has(id),h.name)
+    const fresh=extra.has(h.officialId!)
+    const id=practicePrintId(g,h.name,h.heroId)
+    assert.ok(id>0&&!ids.has(id),h.name)
+    if(fresh)assert.ok(id>580,h.name)
+    else assert.equal(id,vocab.commandHeroToId.get(h.name))
     ids.add(id)
     const symbol=id+STD_HERO_OFFSET-1
-    assert.equal(vocab.lookupCommandSymbolId(h.name),symbol)
+    if(!fresh)assert.equal(vocab.lookupCommandSymbolId(h.name),symbol)
     Object.assign(g.players[actor],{hero:h.name,heroId:h.heroId,faction:h.faction})
     for(const s of h.skills){
-      const ability=vocab.lookupCommandSymbolId(s.name)
-      assert.ok(ability>0&&ability<=645,s.name)
+      const ability=practiceSymbol(g,s.name)
+      assert.ok(ability>0,s.name)
+      if(!fresh)assert.equal(ability,vocab.lookupCommandSymbolId(s.name))
       g.decision!.options=[
         {id:'pick-general:0',label:h.name,next:[]},
         {id:'hero:'+h.name,label:h.name,next:[]},
@@ -43,12 +52,51 @@ test('统率三军独立扩展词表覆盖全将池，明将、座位、技能�
       assert.deepEqual([enc.optInts[5],enc.optInts[12],enc.optInts[19]],[symbol,symbol,ability])
     }
   }
+  assert.equal(ids.size,roster.length)
   for(const name of [...Object.keys(commandVocab.heroToId),...Object.keys(commandVocab.skillToId)]){
     assert.equal(vocab.lookupSymbolId(name),0,name)
     assert.ok(vocab.lookupCommandSymbolId(name)>=618,name)
   }
   for(const [name,id] of vocab.practiceHeroToId)assert.equal(vocab.commandHeroToId.get(name),id)
   assert.notEqual(vocab.commandHeroToId.get('国战关羽'),vocab.commandHeroToId.get('关羽'))
+})
+
+test('移动版袁术和同名国战印次独立，经典与旧池保留原编号',()=>{
+  const mobile = {mode:'identity', edition:'mobile', poolRevision:2} as const
+  const id = practicePrintId(mobile, '袁术','mobile:identity:151')
+  const original = vocab.practiceHeroToId.get('袁术')
+  assert.ok(id>0 && id!==original)
+  assert.equal(practicePrintId({...mobile,edition:'classic'}, '袁术'),original)
+  assert.equal(practicePrintId({...mobile,poolRevision:1}, '袁术'),original)
+  assert.equal(practicePrintId(mobile,'','mobile:identity:151'),0)
+  assert.equal(practiceSymbol(mobile,'constructor'),0)
+  const kg = {...mobile,mode:'kingdoms'} as const
+  const ids = new Set<number>()
+  for(const h of kingdomHeroesForEdition('mobile')){
+    const row=practicePrintId(kg,h.name,h.heroId)
+    assert.ok(row>0&&!ids.has(row),h.name)
+    ids.add(row)
+    assert.equal(practiceSymbol(kg,h.name),row+KG_HERO_OFFSET-1)
+    for(const skill of h.skills)assert.ok(practiceSymbol(kg,skill.name)>0,skill.name)
+  }
+  assert.notEqual(practicePrintId(kg,'夏侯渊'),vocab.kgHeroToId.get('夏侯渊'))
+  assert.equal(practicePrintId({...kg,edition:'classic'},'夏侯渊'),vocab.kgHeroToId.get('夏侯渊'))
+})
+
+test('单挑移动专属武将入表，未翻开的公共暗将与对手私有布阵不进张量',()=>{
+  const game=createGame(['A','B'],183,'all','random','duel1v1',0,undefined,'mobile')
+  for(const h of mobileDuelHeroes){
+    assert.ok(practicePrintId(game,h.name,h.heroId)>0)
+    for(const skill of h.skills)assert.ok(practiceSymbol(game,skill.name)>0,skill.name)
+  }
+  const before=encodePracticeV3(game)
+  const other=1-game.decision!.seat
+  game.competition!.lineup[other]=['何进','牛金']
+  for(const entry of game.competition!.pool)if(!entry.open)Object.assign(entry,{hero:'韩遂',heroId:'mobile:identity:301'})
+  assert.deepEqual(encodePracticeV3(game),before)
+  const hidden=game.decision!.options.flatMap((o,i)=>o.label.startsWith('暗将')?[i]:[])
+  assert.ok(hidden.length)
+  for(const i of hidden)assert.equal(before.optInts[i*vocab.OPT_INT_DIM+5],0)
 })
 
 function entries(map: Map<string, number>): [string, number][] {

@@ -1,3 +1,4 @@
+import { ringOffset, seatAt } from '../../game/seat-order'
 import { cardMeta } from '../../game/catalog'
 import {
   EVENT_INT_DIM,
@@ -71,7 +72,7 @@ export function synthesizeReviewObservation(
   const myRoleIdx = roleToIndex.get(selfP.role ?? '')
   if (myRoleIdx !== undefined) global[13 + myRoleIdx] = 1
   global[17] = frame.active === seat ? 1 : 0
-  global[18] = ((frame.active - seat + n) % n) / MAX_SEATS
+  global[18] = ringOffset(frame.active,seat,n,frame.tableOrder) / MAX_SEATS
   const prompt = frame.choice?.prompt ?? ''
   const promptType = classifyPrompt(prompt)
   global[23] = promptType / 18
@@ -116,7 +117,7 @@ export function synthesizeReviewObservation(
   const seatFloats = new Array<number>(MAX_SEATS * SEAT_FLOAT_DIM).fill(0)
 
   for (let rel = 0; rel < n; rel++) {
-    const abs = (seat + rel) % n
+    const abs = seatAt(frame,seat,rel)
     const p = players[abs]
     const known = abs === seat
     const showHero = frame.phase !== '选将' || known || p.role === '主公' || !!p.hero
@@ -193,8 +194,8 @@ export function synthesizeReviewObservation(
             ? 'damage'
             : 'card'
       const tId = eventTypeToId.get(evType) ?? 0
-      const fromRel = line.seat !== undefined && line.seat < n ? (line.seat - seat + n) % n : MAX_SEATS
-      const toRel = line.target !== undefined && line.target < n ? (line.target - seat + n) % n : MAX_SEATS
+      const fromRel = line.seat !== undefined && line.seat < n ? ringOffset(line.seat,seat,n,frame.tableOrder) : MAX_SEATS
+      const toRel = line.target !== undefined && line.target < n ? ringOffset(line.target,seat,n,frame.tableOrder) : MAX_SEATS
       const sym = lookupSymbolId(line.action)
       const amt = Math.max(0, Math.min(20, Math.trunc(line.amount ?? 0)))
       collected.push({ t: tId, from: fromRel, to: toRel, sym, amt })
@@ -216,7 +217,7 @@ export function synthesizeReviewObservation(
   const omni = new Array<number>(MAX_SEATS * OMNI_SEAT_FLOAT_DIM).fill(0)
   const limits = [4, 4, 3, 2, 4, 4, 6, 6]
   for (let rel = 0; rel < n; rel++) {
-    const p = players[(seat + rel) % n]
+    const p = players[seatAt(frame,seat,rel)]
     const base = rel * OMNI_SEAT_FLOAT_DIM
     const roleIdx = roleToIndex.get(p.role ?? '')
     if (roleIdx !== undefined) omni[base + roleIdx] = 1

@@ -4,8 +4,9 @@ import { handleTable, type Store } from '../server/table'
 import type { Data, Room } from '../server/room'
 import { inverseProvider, inverseModel, supportsInverse } from '../lib/inverse-model'
 import { matchedLobby } from '../backend/match-lobby'
-import { chooseInverse } from '../server/inverse'
-import { getDecision } from '../game/engine'
+import { chooseInverse, chooseInverseWith, inverseModelRun } from '../server/inverse'
+import { createGame, getDecision } from '../game/engine'
+import { inverseChoice } from '../backend/browser/practice-inverse'
 
 const spec = {mode:'military8', size:8, ruleset:'all', draftMode:'random'}
 const bot = {kind:'model', provider:inverseProvider, index:1}
@@ -79,6 +80,8 @@ test('V16 preserves human seats and requires no credentials',async()=>{
   await run('seat',{kind:'empty',index:4})
   const filled=await run('seat',{...bot,index:4})
   assert.equal(filled.seats[0].kind,'human')
+  assert.ok(!('modelRun' in filled.seats[0]))
+  assert.ok(filled.seats.slice(1).every(s=>s.modelRun===inverseModelRun))
   assert.equal(new Set(filled.seats.map(s=>s.name)).size,8)
   assert.ok(filled.seats.slice(1).every(s=>s.model===inverseModel&&!s.needsKey))
   await run('start')
@@ -89,6 +92,48 @@ test('V16 preserves human seats and requires no credentials',async()=>{
   await run('close')
   assert.equal(read().inverseState,undefined)
   assert.equal(requests(),0)
+})
+
+test('rooms, matchmaking, legacy bots, trustees and browser practice execute the promoted V16 decision',async()=>{
+  assert.equal(inverseModelRun,'ink-v16-frontier-20261224.1')
+  for(const kind of ['room','matched','legacy','trustee'] as const){
+    const members=Array.from({length:5},(_,i)=>({
+      uid:String(i+1).repeat(64),handle:'p'+i,bot:i===3||i===1&&kind!=='trustee',
+    }))
+    const {room}=await matchedLobby({members,mode:'identity',code:'VTEST2'})
+    // Another provider can use the same display name. It has no V16 run.
+    room.seats[3].ai!.provider='localrl'
+    if(kind!=='room')room.platformMatchId='match-test'
+    if(kind==='trustee')room.seats[1].trustee=true
+    if(kind==='legacy')room.seats[1].ai!.provider='matchbot'
+    room.ruleset='all'
+    room.game=createGame(members.map(m=>m.handle),9372,'all','random','identity',0,undefined,'mobile')
+    room.phase='playing'
+    room.watch=123456
+    const d=getDecision(room.game)!
+    assert.equal(d.seat,1)
+    assert.equal(chooseInverseWith(room.game,undefined,undefined).id,'hero:界董卓')
+    const live=chooseInverse(room.game)
+    assert.equal(live.id,'hero:界孙策')
+    assert.equal(inverseChoice(room.game),live.id)
+    const {run,read,requests}=await setup({},room)
+    await run('join',{name:'spectator'},'viewer')
+    for(const uid of [room.host,'viewer']){
+      const result=await run('state',{viewAs:'all'},uid)
+      for(const seat of result.seats){
+        const published=seat.index===1&&(kind==='room'||kind==='matched')
+        assert.equal('modelRun' in seat,published)
+        if(published)assert.equal(seat.modelRun,inverseModelRun)
+      }
+      assert.doesNotMatch(JSON.stringify(result),/"inverseState"|"weights"|"observer"|"adjust"/)
+    }
+    await run('tick',{visible:true})
+    const saved=read()
+    assert.equal(saved.game?.players[1].hero,'界孙策',kind)
+    assert.deepEqual(saved.inverseState?.[1],live.state)
+    assert.ok(saved.seats.every(s=>!('modelRun' in s)&&(!s.ai||!('modelRun' in s.ai))))
+    assert.equal(requests(),0)
+  }
 })
 
 test('V16 handles new and legacy match seats and trustees without granting control to observers',async()=>{

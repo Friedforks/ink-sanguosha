@@ -1,3 +1,4 @@
+import { ringOffset } from '../../game/seat-order'
 /**
  * Each public objective has two feasible implementations: keep V10 or execute
  * the proposed redirection. No actor map, team messages or simulator access.
@@ -33,7 +34,7 @@ export function propose(c:V8Context,base:string):Choice|undefined{
  const ident=(id:string)=>o.find(v=>v.id===id);
  const old=ident(base),oldCard=hand.find(h=>base==='card:'+h.id),name=q.split('：')[0];
  const live=ps.filter(p=>p.alive),other=live.filter(p=>p!==m&&p!==lord);
- const order=(p:P)=>(p.seat+8-s)%8;
+ const order=(p:P)=>ringOffset(p.seat,s,8,b.tableOrder);
  const prior=(p:P)=>p===m?1:p===lord?0:clamp(.39+.69*rel[p.seat]);
  const known=other.filter(p=>rel[p.seat]>.22);
  let arriving=0,cover=0,near=0;

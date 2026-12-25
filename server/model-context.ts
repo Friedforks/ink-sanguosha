@@ -23,7 +23,7 @@ export function modelTable(g:Game,seat:number,all:boolean,archive:MemoryRow[]=[]
     ? decision.options.flatMap(o=>{
         const hero=o.id.startsWith('kgHero:')?kingdomHero(o.id.slice(7),g.edition)
           :o.id.startsWith('hero:')?identityHero(o.id.slice(5),g.edition,o.heroId)
-          :g.mode==='team3v3'&&o.id.startsWith('pick-general:')&&o.heroId?identityHero(o.label,g.edition,o.heroId):undefined
+          :(g.mode==='team3v3'||g.mode==='duel1v1')&&o.id.startsWith('pick-general:')&&o.heroId?identityHero(o.label,g.edition,o.heroId):undefined
         return hero?[{...(hero.heroId?{heroId:hero.heroId}:{}),name:hero.name,faction:hero.faction,hp:hero.hp,skills:heroInEdition(hero,board.godZhaoyunEdition).skills}]:[]
       }) : []
   // Human UI buffers are bounded for animation. The model receives the complete

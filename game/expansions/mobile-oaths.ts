@@ -181,7 +181,7 @@ export function handleOaths(g:Game,t:Task):boolean{
       }
       break
     case 'mobileMouJudge':
-      if(g.cards[card].rank<=t.n)t.damage.mouReduce=true
+      if((t.judgeRank??g.cards[card].rank)<=t.n)t.damage.mouReduce=true
       push(g,t.damage)
       break
     case 'mobileZhuangshi':{

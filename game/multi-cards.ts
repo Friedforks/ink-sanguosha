@@ -59,6 +59,24 @@ export function cardBatch(g:Game):{ui:MultiCards;task:Task;kind:string}|null {
   let kind=t.k,min:number,max:number,label:string='',suitRule:MultiCards['suitRule'],equalGroups:MultiCards['equalGroups']
   let cancelId=d.options.find(o=>['cancel','pass','keep'].includes(o.id))?.id
   switch(t.k) {
+    case 'eastSelect': case 'eastBatch': {
+      const picked=t.picks.length-1
+      min=Math.max(0,(t.k==='eastSelect'?t.n:t.min)-picked)
+      max=Math.min(ids.length,(t.k==='eastSelect'?t.n:t.max)-picked)
+      label=t.name+' · 选牌'
+      break
+    }
+    case 'westSelect':
+      if(t.seats)return null
+      min=Math.max(0,t.min-t.selected.length+1)
+      max=t.max-t.selected.length+1
+      label=t.name+' · '+(t.prompt??'选择牌')
+      break
+    case 'northSelect':
+      min=Math.max(0,t.min-t.picked.length+1)
+      max=t.max-t.picked.length+1
+      label=t.name+' · '+t.action
+      break
     case 'discardOne': min=max=Math.min(ids.length,p.hand.length-fireHandLimit(g,seat));label='弃置';break
     case 'packDiscardOne': min=max=t.n;label='弃置';break
     case 'packAdjust': min=max=p.hand.length-t.n;label='弃置';break

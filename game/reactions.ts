@@ -1,3 +1,5 @@
+import { blockedResponse,frontier } from "./expansions/frontier"
+import { armorCost } from './expansions/frontier/armor'
 import {failOath,mou,oathDamage,oathHit,oathKill,oathUse,usableStars} from './expansions/mobile-oaths'
 import {ambushWindow} from './expansions/mobile-ambush'
 import {aocaiResponse,detachCurse} from './expansions/mobile-stratagems'
@@ -5,12 +7,12 @@ import {huanshi,jileiLocked,councilUse} from './expansions/mobile-council'
 import {identityResponse} from './expansions/identity-mobile';
 import {mobileAidCard} from './expansions/mobile-aid';
 import {offerRenxin} from './expansions/mobile-provisions';
-import {hasJieFuhun} from './expansions/mobile-awakenings';
+import {pairedSlash,hasJieFuhun} from './expansions/mobile-awakenings';
 import {fame2015CourtOptions, fame2015Damage, rememberBasic} from './expansions/fame-2015-court';
 import { assaultIgnoresArmor, isFameWarrior, wineForbidden } from './expansions/limit-fame-warriors';
 import {stealAfterDamage,recoverEquipment} from './expansions/thunder-gods';
 import {noResponse,thunderDamage} from './expansions/thunder';
-import {addToHand, ask, discard, draw, emit, label, log, opt, order, push, random, red, remove, skill, takeTop } from './shared';
+import {addToHand, ask, discard, draw, emit, label, log, opt, order, nextSeat, push, random, red, remove, skill, takeTop } from './shared';
 import { announceCard, canSlash, distance } from './cards';
 import { effectiveSuit, skillSourceId } from './shared';
 import {judgmentName,judgmentOutcome,reveal,revealUse} from './reveals';
@@ -48,10 +50,19 @@ function answer(g:Game,t:Task){
   const build=()=>responseOptions(g,t);
   const options=build();
   options.push(...kingdomRevealOptions(g,seat,options,build));
+  // These self-rescues replace the normal 桃 payment and thus its continuation.
+  // If recovery is denied, check the original dying window again after the skill
+  // has finished. This retains its pending savers and once-only triggers.
+  if(t.dyingSeat===seat&&g.turn.farDenyHeal?.includes(seat)){
+    const dying=t.success?.find((task:Task)=>task.k==='dying')
+    if(dying)for(const choice of options)if(choice.next.some(step=>step.k==='militaryNirvana'||step.k==='northRebirth'))
+      choice.next.push(dying)
+  }
   if(!options.length){push(g,...t.failure);return;}
   options.push(opt('pass','放弃响应',...t.failure));
   ask(g,seat,t.prompt??('请打出'+name),options,t.assist?{skill:t.assist}:undefined);
   if(name==='无懈可击'||name==='桃')g.decision!.privateResponse=true;
+  if(g.turn.eastKuangcai!=null&&g.active===seat)g.decision!.timedResponse=true;
 }
 function responseOptions(g:Game,t:Task):Option[]{
   const seat:number=t.seat,p=g.players[seat],name:string=t.name;
@@ -92,11 +103,11 @@ function responseOptions(g:Game,t:Task):Option[]{
     else if(name==='桃'&&skill(g,seat,'急救')&&g.active!==seat&&red(g,id))converted='急救';
     if(name==='桃'&&hand&&t.dyingSeat===seat&&!wineForbidden(g,seat)&&skill(g,seat,'酒池')&&c.suit==='黑桃')
       options.push(opt('jiuchi:'+id,'酒池 · '+label(g,id)+' 作酒自救',{k:'payResponse',req:{...t,name:'酒'},ids:[id],skill:'酒池'}));
-    if(t.useSlashTo!==undefined&&!canSlash(g,seat,t.useSlashTo,[id]))continue;
+    if(t.useSlashTo!==undefined&&!canSlash(g,seat,t.useSlashTo,[id],!!t.ignoreSlashDistance))continue;
     if(native||converted)options.push(opt((wineSelf?'jijiu:':'card:')+id,(native?'':converted+' · ')+label(g,id),{k:'payResponse',req:t,ids:[id],skill:native?'':converted}));
   }
-  const unlocked=g.turn.jilei?.[seat]?p.hand.filter(id=>!jileiLocked(g,seat,id)).length:p.hand.length
-  if(!handLocked&&name==='杀'&&unlocked>=2&&hasJieFuhun(g,seat)&&(t.useSlashTo===undefined||canSlash(g,seat,t.useSlashTo)))
+  const unlocked=!handLocked&&name==='杀'&&p.hand.length>=2&&(hasJieFuhun(g,seat)||p.equip.some(id=>g.cards[id].name==='丈八蛇矛'))?pairedSlash(g,seat).length:0
+  if(!handLocked&&name==='杀'&&unlocked>=2&&hasJieFuhun(g,seat)&&(t.useSlashTo===undefined||canSlash(g,seat,t.useSlashTo,[],!!t.ignoreSlashDistance)))
     options.push(opt('fuhun','父魂 · 两张手牌当普通杀',{k:'mobileFuhun',seat,req:t}));
   if(!handLocked&&name==='杀'&&unlocked>=2&&p.equip.some(id=>g.cards[id].name==='丈八蛇矛'))
     options.push(opt('spear','丈八蛇矛 · 两张手牌当杀',{k:'spearPayment',req:t,ids:[]}));
@@ -117,7 +128,10 @@ function responseOptions(g:Game,t:Task):Option[]{
     if(allies.length)options.push(opt('lord',lordSkill+' · 请同势力响应',{k:'skillEvent',seat,name:lordSkill},
       {k:'lordAssist',seat,name,allies,success:t.success,failure:[{...t,triedLord:true}],playId:t.playId,targetKey:t.targetKey}));
   }
-  return options;
+  for(const rule of frontier(g,'response'))rule.response?.(g,{...t,handLocked},options)
+  // Check after all conversions, including later modules. Recheck at payment
+  // because some multi-step responders choose the physical cards afterwards.
+  return options.filter(o=>!o.next.some(next=>next.k==='payResponse'&&blockedResponse(g,seat,next.req?.name??name,next.ids??[])));
 }
 
 function canUseKingdomAfterSkill(g:Game,t:Task,name:string){
@@ -145,7 +159,7 @@ function afterDamage(g:Game,t:Task){
     return;
   }
   const handles=(name:string)=>(skill(g,to,name)||t.afterSkill===name&&!!hiddenKingdomSlot(g,to,name))&&(!t.afterSkill||t.afterSkill===name);
-  if(breakthroughAfterDamage(g,t))return;
+  if(!p.kingdom&&breakthroughAfterDamage(g,t))return;
   const attacker=from==null?undefined:g.players[from];
   const cards:number[]=(t.physicals?.length?t.physicals:t.card==null?[]:[t.card]).filter((id:number)=>g.table.includes(id));
   if(handles('奸雄')&&cards.length){
@@ -170,6 +184,37 @@ function afterDamage(g:Game,t:Task){
 }
 
 import { bindKingdomDeclaration, kingdomBurial, kingdomWinner, kingdomRevealOptions, showKingdom, hiddenKingdomSlot } from './kingdoms';
+// Detached reserves are not hand/equipment cards and cannot pass to 行殇.
+// Clear ownership before notifying discard observers, which can move them again.
+function releaseReserves(g:Game,seat:number,zones:string[]){
+  const flags=g.players[seat].flags
+  for(const key of zones){
+    const cards:number[]|undefined=flags[key]
+    if(!cards)continue
+    delete flags[key]
+    for(const id of cards)discard(g,id,'move')
+  }
+}
+function terminalBurial(g:Game,seat:number){
+  // A decisive death skips the normal forestBurial queue and its expansion hooks.
+  const p=g.players[seat],f=p.flags
+  releaseReserves(g,seat,['btReserve','btHidden','mobilePower','mobileScepter','mobileArmy',
+    'mobileBrews','mobileGrain','mobileFeng','mobileKuangbi','mobileBooks'])
+  delete f.kuangbiSources
+  const cards=[f.zhoufu?.card,f.mobileBrush?.card,...Object.values(f.shefu??{}) as number[]]
+  delete f.zhoufu
+  delete f.mobileBrush
+  delete f.shefu
+  for(const id of cards)if(id!=null)discard(g,id,'move')
+  for(const id of [...p.hand,...p.equip,...p.judge])discard(g,id)
+}
+/** 武魂 can kill the lord, or exhaust the draw pile during judgment, before the
+ * original death reaches forestBurial. Do not resolve rewards or restart prompts. */
+export function finishPendingBurials(g:Game){
+  const pending=new Set<number>()
+  for(const task of g.stack)if(task.k==='forestBurial'&&!g.players[task.to].alive)pending.add(task.to)
+  for(const seat of [...pending].reverse())terminalBurial(g,seat)
+}
 function checkDeath(g:Game,t:Task){
   const p=g.players[t.to];
   if(!p.alive||p.hp>0&&!t.direct)return;
@@ -180,9 +225,22 @@ function checkDeath(g:Game,t:Task){
   const deathOrder=p.kingdom?order(g,g.active):[];
   const sever=p.kingdom&&t.from!=null&&skill(g,t.to,'断肠');
   mountainDeath(g,t.to,t.from);
+  // The legacy deck order is part of saved decisions. Keep its original timing.
+  const legacy=g.poolRevision!==2
+  const mountainCards=[...p.flags.fields??[],...(p.flags.ren==null?[]:[p.flags.ren])]
+  if(legacy)for(const id of mountainCards)discard(g,id)
   if (p.hero==='陆绩') for (const player of g.players) delete player.flags.oranges;
+  for(const rule of frontier(g,'death'))rule.death?.(g,t.to,t.from??null)
+  if(legacy)for(const rule of frontier(g,'afterDeath'))rule.afterDeath?.(g,t.to)
   p.alive=false;
   delete p.flags.mobileJuejingDying;
+  // Clearing a pile can immediately activate 清俭 and other discard observers.
+  // The fallen hero must be excluded, while all living observers still run.
+  if(!legacy){
+    for(const id of mountainCards)discard(g,id,'move')
+    for(const rule of frontier(g,'afterDeath'))rule.afterDeath?.(g,t.to)
+    releaseReserves(g,t.to,['rong','kong','kgLuoshenReserve'])
+  }
   onGodDeath(g,t.to);
   for(const id of [...wounds(g,t.to)])discard(g,id);
   if(t.from!=null&&t.from!==t.to)oathKill(g,t.from)
@@ -196,7 +254,11 @@ function checkDeath(g:Game,t:Task){
   }else if(!survivors.some(s=>s.role==='反贼'||s.role==='内奸')){
     g.winner='主公与忠臣';
   }
-  if(g.winner){for(const id of [...p.hand,...p.equip,...p.judge])discard(g,id);log(g,g.winner+' 获胜。');return;}
+  if(g.winner){
+    if(legacy)for(const id of [...p.hand,...p.equip,...p.judge])discard(g,id)
+    else terminalBurial(g,t.to)
+    log(g,g.winner+' 获胜。');return
+  }
   push(g,{...t,k:'forestBurial'});
   if(p.kingdom){
     for(const i of deathOrder.reverse()){
@@ -233,7 +295,8 @@ export function handleReaction(g:Game,t:Task):boolean{
       forestSourceDamage(g,t);
       if(t.from!=null && t.name==='杀' && !t.chain && !t.transferred && g.players[t.to].alive){
         if(g.players[t.from].equip.some(id=>g.cards[id].name==='三尖两刃刀'))push(g,{k:'kingdomTrident',from:t.from,to:t.to});
-        if(g.players[t.to].equip.length)scheduleKingdomSkill(g,t.from,'狂斧',{to:t.to});
+        if(g.players[t.to].equip.length||g.mode==='kingdoms'&&g.edition==='mobile'&&g.players[t.to].hand.length)
+          scheduleKingdomSkill(g,t.from,'狂斧',{to:t.to});
       }
       break;
     case 'response':answer(g,t);break;
@@ -241,11 +304,12 @@ export function handleReaction(g:Game,t:Task):boolean{
       const req:Task=t.req, ids:number[]=t.ids;
       if(ids.length===2){push(g,{k:'payResponse',req,ids,skill:'丈八蛇矛'});break;}
       ask(g,req.seat,'丈八蛇矛 · 选择第 '+(ids.length+1)+' 张手牌',[
-        ...g.players[req.seat].hand.filter(id=>!ids.includes(id)&&!jileiLocked(g,req.seat,id)).map(id=>opt('card:'+id,label(g,id),{...t,ids:[...ids,id]})),
+        ...pairedSlash(g,req.seat,ids[0]).map(id=>opt('card:'+id,label(g,id),{...t,ids:[...ids,id]})),
         opt('cancel','返回',req)]);break;
     }
     case 'payResponse':{
       const req:Task=t.req,ids:number[]=t.ids,p=g.players[req.seat];
+      if(blockedResponse(g,req.seat,req.name,ids)){push(g,req);break}
       if(t.skill)emit(g,{type:'skill',from:req.seat,label:t.skill});
       const success:Task[]=req.success;
       if(g.edition==='mobile'&&g.mode!=='kingdoms'&&req.name==='无懈可击'){
@@ -269,9 +333,10 @@ export function handleReaction(g:Game,t:Task):boolean{
       const halberd=req.useSlashTo!==undefined&&ids.length===1&&(t.bluffHalberd||p.hand.length===1&&p.hand[0]===ids[0])
         &&p.equip.some(id=>g.cards[id].name==='方天画戟');
       const nativeNature=!t.skill&&!t.alreadyRevealed&&ids.length===1?slashNature(g.cards[ids[0]].name):undefined;
-      const responseNature=t.bluffDeclaration ? slashNature(t.bluffDeclaration)
+      const responseNature=t.asNormal?undefined:t.bluffDeclaration ? slashNature(t.bluffDeclaration)
         : t.soulNature??(req.name==='杀'?dragonNature(g,req.seat,ids)??nativeNature:undefined);
       const follow:Task[]=paidNext(req.success,ids,black,req.seat).map(task=>({...task,halberd,responseNature,
+        ...(task.k==='cardFollowSlash'&&t.skill?{conversion:t.skill}:{}),
         ...(task.k==='cardFollowSlash'&&!req.assist&&t.skill==='父魂'?{fuhunSlash:true}:{}),
         ...(task.k==='cardFollowSlash'&&!req.assist&&t.soulBonus?{soulBonus:t.soulBonus}:{})}));
       if(rescueId!==undefined){
@@ -284,6 +349,11 @@ export function handleReaction(g:Game,t:Task):boolean{
       const followUse=!req.assist && success.some(step=>step.k==='cardFollowSlash'||step.k==='lordSlash');
       const shadow=used?shadowUse(g,req.seat,req.name,rescue?[rescue.to]:[],ids,req.respondOnly):
         {before:followUse?[]:mobileCardActivity(g,req.seat,ids,true),after:[]};
+      if(!followUse)for(const rule of frontier(g,'use'))rule.use?.(g,{
+        from:req.seat,name:req.name,ids,targets:rescue?[rescue.to]:[],playId:rescueId,
+        respondTo:req.from??g.resolutionStack?.at(-1)?.source,respondPlayId:req.playId??g.resolutionStack?.at(-1)?.id,
+        nature:responseNature,conversion:t.skill,response:true,respondOnly:!used||!!req.respondOnly,
+      },shadow.before,shadow.after)
       const enhancedSoul=t.soulDiscard&&!req.assist&&!req.respondOnly?[{k:'mountSoulDiscard',seat:req.seat}]:[];
       const face=req.name==='杀'&&responseNature?(responseNature==='fire'?'火杀':'雷杀'):req.name;
       if(!used&&!followUse)councilUse(g,req.seat,req.name,ids,false,shadow.before)
@@ -300,7 +370,7 @@ export function handleReaction(g:Game,t:Task):boolean{
       if(req.name==='闪'&&skill(g,req.seat,'雷击'))push(g,{k:'windLightning',seat:req.seat});
       if(req.name==='无懈可击'&&(!p.kingdom&&!(g.mode==='team3v3'&&p.heroId==='mobile:kingdoms:7')||kingdomJizhi(g,t))&&skill(g,req.seat,'集智'))
         ask(g,req.seat,'是否发动集智摸一张牌？',[opt('invoke','发动集智',{k:'skillEvent',seat:req.seat,name:'集智'},{k:'draw',seat:req.seat,n:1}),opt('pass','放弃发动')],{skill:'集智'});
-      for(const id of ids){remove(g,id);g.table.push(id);}
+      for(const id of ids)if(remove(g,id)!==false)g.table.push(id)
       if(!t.alreadyRevealed)revealUse(g,'respond',req.seat,req.name,ids,t.skill,responseNature);
       g.lastCard=ids[0]??null;
       log(g,p.name+' 打出'+req.name+'（'+ids.map(id=>label(g,id)).join('、')+'）。');break;
@@ -328,7 +398,7 @@ export function handleReaction(g:Game,t:Task):boolean{
       if(id===undefined){g.winner='和局';log(g,'无牌可供判定，本局和局。');break;}
       g.table.push(id);log(g,g.players[seat].name+' 的判定牌为 '+label(g,id)+'。');
       const group=reveal(g,'judge',judgmentName(t.then),[id],{seat,note:curse==null?'翻开牌堆顶的判定牌':'使用咒缚的牌判定'});
-      push(g,{k:'rejudge',seat,card:id,then:t.then,group,judges:order(g,g.active).filter(i=>skill(g,i,'缓释')||skill(g,i,'鬼才')||skill(g,i,'鬼道')||hiddenKingdomSlot(g,i,'鬼才')||hiddenKingdomSlot(g,i,'鬼道'))});break;
+      push(g,{k:'rejudge',seat,card:id,then:t.then,group,judges:order(g,g.active).filter(i=>skill(g,i,'缓释',true)||skill(g,i,'鬼才')||skill(g,i,'鬼道')||hiddenKingdomSlot(g,i,'鬼才')||hiddenKingdomSlot(g,i,'鬼道'))});break;
     }
     case 'rejudge':{
       const judges:number[]=t.judges;
@@ -338,81 +408,106 @@ export function handleReaction(g:Game,t:Task):boolean{
       const hidden=hiddenKingdomSlot(g,j,'鬼才')??hiddenKingdomSlot(g,j,'鬼道')
       const reveal=hidden?[{k:'kgShow',seat:j,slots:[hidden]}]:[]
       if(skill(g,j,'鬼道')||hiddenKingdomSlot(g,j,'鬼道')){
-        const cards=[...g.players[j].hand,...g.players[j].equip].filter(id=>!red(g,id,j)&&!jileiLocked(g,j,id));
+        const cards=[...g.players[j].hand,...g.players[j].equip].filter(id=>['黑桃','梅花'].includes(effectiveSuit(g,j,id))&&!jileiLocked(g,j,id));
         if(!cards.length){push(g,next);break;}
         ask(g,j,'鬼道 · 是否以黑色牌替换 '+label(g,t.card)+'？',[opt('pass','保留判定牌',next),...cards.map(id=>opt('card:'+id,label(g,id),
           ...reveal,{k:'windReplaceJudge',seat:j,card:id,prev:t.card,next:{...next,card:id}}))],{skill:'鬼道',revealed:[t.card]});if(hidden)g.decision!.privateToActor=true;break;
       }
-      const guicai=g.players[j].hand.filter(id=>!jileiLocked(g,j,id))
+      const actor=g.players[j],pair=actor.kingdom
+      const equipment=pair?.edition==='mobile'&&(hidden?pair[hidden]==='界司马懿':
+        pair.head==='界司马懿'&&pair.headShown||pair.deputy==='界司马懿'&&pair.deputyShown)
+      const guicai=[...actor.hand,...(equipment?actor.equip:[])].filter(id=>!jileiLocked(g,j,id))
       if(!guicai.length){push(g,next);break;}
       ask(g,j,'鬼才 · 是否替换 '+label(g,t.card)+'？',[
         opt('pass','保留判定牌',next),
         ...guicai.map(id=>opt('card:'+id,(hidden?'明置鬼才 · ':'改判 · ')+label(g,id),...reveal,{k:'replaceJudge',seat:j,card:id,prev:t.card,next:{...next,card:id}}))],{skill:'鬼才',revealed:[t.card]});if(hidden)g.decision!.privateToActor=true;break;
     }
-    case 'replaceJudge': {
-      const name=t.huanshi?'缓释':'鬼才'
+    case 'windReplaceJudge':case 'replaceJudge': {
+      const wind=t.k==='windReplaceJudge'
+      const owner=g.players[seat]
+      // Recheck the physical source, including old saved choices and the one
+      // variant of 缓释 that may take the top card. Do not consume the old
+      // judgment or expose a replacement until the transfer succeeds.
+      const supplied=owner.hand.includes(t.card)||owner.equip.includes(t.card)||t.huanshi&&g.pile.at(-1)===t.card
+      if(!supplied||jileiLocked(g,seat,t.card)||wind&&!['黑桃','梅花'].includes(effectiveSuit(g,seat,t.card))||remove(g,t.card)===false){
+        push(g,{...t.next,card:t.prev});break
+      }
+      const name=wind?'鬼道':t.huanshi?'缓释':'鬼才'
       reveal(g,'replace',judgmentName(t.next.then),[t.prev,t.card],{seat:t.next.seat,group:t.next.group,captions:['原判定','新判定'],note:g.players[seat].name+' 发动'+name});
       emit(g,{type:'skill',from:seat,to:t.next.seat,label:name});
-      push(g,t.next);discard(g,t.prev);remove(g,t.card);g.table.push(t.card);
+      push(g,t.next);g.table.push(t.card)
+      if(wind){remove(g,t.prev);addToHand(g,seat,t.prev)}
+      else discard(g,t.prev)
       if(t.huanshi&&g.active!==seat&&red(g,t.card,seat)&&skill(g,seat,'明哲'))push(g,{k:'mobileMingzhe',seat})
-      log(g,g.players[seat].name+' 发动'+name+'，改判为 '+label(g,t.card)+'。');break;
+      log(g,g.players[seat].name+' 发动'+name+(wind?'，取得原判定牌':'')+'，改判为 '+label(g,t.card)+'。');break;
     }
-    case 'windReplaceJudge':
-      reveal(g,'replace',judgmentName(t.next.then),[t.prev,t.card],{seat:t.next.seat,group:t.next.group,captions:['原判定','新判定'],note:g.players[seat].name+' 发动鬼道'});
-      push(g,t.next);remove(g,t.card);g.table.push(t.card);remove(g,t.prev);addToHand(g,seat,t.prev);
-      emit(g,{type:'skill',from:seat,to:t.next.seat,label:'鬼道'});
-      log(g,g.players[seat].name+' 发动鬼道，取得原判定牌，替换为 '+label(g,t.card)+'。');break;
+    case 'judgeSuitEnd':
+      if(g.turn.judgeAs)delete g.turn.judgeAs[t.card]
+      break
     case 'judged':
-      reveal(g,'result',judgmentName(t.then),[t.card],{seat,group:t.group,note:judgmentOutcome(g,seat,t.card,t.then)});
-      if(effectiveSuit(g,seat,t.card)!==g.cards[t.card].suit){emit(g,{type:'skill',from:seat,label:'红颜'});log(g,'红颜：此次判定视为红桃。');}
+      if(t.judgeSuit)(g.turn.judgeAs??={})[t.card]=t.judgeSuit
+      reveal(g,'result',judgmentName(t.then),[t.card],{seat,group:t.group,note:judgmentOutcome(g,seat,t.card,t.then,t.judgeRank)});
+      if(!t.judgeSuit&&effectiveSuit(g,seat,t.card)!==g.cards[t.card].suit){emit(g,{type:'skill',from:seat,label:'红颜'});log(g,'红颜：此次判定视为红桃。');}
       emit(g,{type:'judge',to:seat,label:label(g,t.card)});
-      push(g,{...t.then,card:t.card},{k:'finishCard',card:t.card});
+      push(g,{...t.then,card:t.card,...(t.judgeRank?{judgeRank:t.judgeRank}:{})},...(t.judgeSuit?[{k:'judgeSuitEnd',card:t.card}]:[]),{k:'finishCard',card:t.card});
       if(g.players[seat].faction==='魏'&&!red(g,t.card,seat)){
-        const lord=order(g,seat+1).find(i=>i!==seat&&skill(g,i,'颂威'));
+        const lord=order(g,nextSeat(g,seat)).find(i=>i!==seat&&skill(g,i,'颂威'));
         if(lord!==undefined)push(g,{k:'forestPraise',seat,to:lord});
       }
       if(skill(g,seat,'天妒'))ask(g,seat,'是否以天妒获得 '+label(g,t.card)+'？',[
         opt('invoke','获得判定牌',{k:'skillEvent',seat,name:'天妒'},{k:'moveHand',to:seat,card:t.card}),opt('pass','放弃发动')],{skill:'天妒',revealed:[t.card]});break;
-    case 'damage': case 'loseHp':{
+    case 'damage': case 'loseHp': case 'frontierHit':{
       const p=g.players[t.to];
       if(!p.alive)break;
-      const damage=t.k==='damage';
-      if(damage&&p.flags.oranges>0&&g.players.some((_,i)=>skill(g,i,'怀橘'))){p.flags.oranges--;emit(g,{type:'status',to:t.to,label:'怀橘防止伤害'});targetResult(g,t.playId,t.targetKey,'prevented','移除橘，防止伤害');break;}
+      const damage=t.k!=='loseHp';
       const from=t.from!=null&&g.players[t.from]?.alive?t.from:null;
-      if(damage&&g.edition==='mobile'&&oathDamage(g,t))break
-      const luoyi=damage&&!t.chain&&from===g.active&&g.turn.luoyi&&['杀','决斗'].includes(t.name)&&
-        ((g.mode!=='kingdoms'&&!(g.mode==='team3v3'&&g.players[from].heroId==='mobile:kingdoms:19'))||g.edition!=='mobile'||!t.transferred&&(t.playId==null||currentPlay(g,t.playId)?.source===from));
-      const base=t.windAmount??(Number(t.n??1)+(luoyi?1:0));
-      if(damage&&windPreDamage(g,t,base))break;
-      let n=damage?divineWeather(g,t,base):base;
-      const attacker=from==null?undefined:g.players[from].kingdom;
-      if(n>0 && damage && attacker && (!attacker.headShown||!attacker.deputyShown) && hasPrinted(g,t.to,'名士')){
-        if(!t.mingshiChecked && hiddenKingdomSlot(g,t.to,'名士')){
-          push(g,{k:'kgTriggerWindow',seat:t.to,skills:['名士']},{...t,windPassed:true,mingshiChecked:true});break;
+      let n:number=t.n;
+      if(t.k!=='frontierHit'){
+        if(damage&&p.flags.oranges>0&&g.players.some((_,i)=>skill(g,i,'怀橘'))){p.flags.oranges--;emit(g,{type:'status',to:t.to,label:'怀橘防止伤害'});targetResult(g,t.playId,t.targetKey,'prevented','移除橘，防止伤害');break;}
+        if(damage&&g.edition==='mobile'&&oathDamage(g,t))break
+        const luoyi=damage&&!t.chain&&from===g.active&&g.turn.luoyi&&['杀','决斗'].includes(t.name)&&
+          ((g.mode!=='kingdoms'&&!(g.mode==='team3v3'&&g.players[from].heroId==='mobile:kingdoms:19'))||g.edition!=='mobile'||!t.transferred&&(t.playId==null||currentPlay(g,t.playId)?.source===from));
+        const base=t.windAmount??(Number(t.n??1)+(luoyi?1:0));
+        if(damage&&!(p.kingdom&&g.edition==='mobile')&&windPreDamage(g,t,base))break;
+        n=damage?divineWeather(g,t,base):base;
+        const attacker=from==null?undefined:g.players[from].kingdom;
+        if(n>0 && damage && attacker && (!attacker.headShown||!attacker.deputyShown) && hasPrinted(g,t.to,'名士')){
+          if(!t.mingshiChecked && hiddenKingdomSlot(g,t.to,'名士')){
+            push(g,{k:'kgTriggerWindow',seat:t.to,skills:['名士']},{...t,windPassed:true,mingshiChecked:true});break;
+          }
+          if(skill(g,t.to,'名士')){
+            emit(g,{type:'skill',from:t.to,label:'名士'});
+            if(--n<=0){targetResult(g,t.playId,t.targetKey,'prevented','名士防止伤害',t.to);break;}
+          }
         }
-        if(skill(g,t.to,'名士')){
-          emit(g,{type:'skill',from:t.to,label:'名士'});
-          if(--n<=0){targetResult(g,t.playId,t.targetKey,'prevented','名士防止伤害',t.to);break;}
+        if(!n){targetResult(g,t.playId,t.targetKey,'prevented','大雾防止伤害',t.to);break;}
+        if(damage&&n>0&&offerRenxin(g,t))break;
+        if(damage&&t.name==='杀'&&t.wine>0&&isFameWarrior(g,t.to,'界高顺')&&skill(g,t.to,'禁酒')){
+          n=Math.max(0,n-t.wine);emit(g,{type:'skill',from:t.to,label:'禁酒'});
+          if(!n){targetResult(g,t.playId,t.targetKey,'prevented','禁酒抵消酒的增伤',t.to);break;}
+        }
+        if(damage&&t.name==='杀'&&p.flags.northDissent){n++;emit(g,{type:'skill',from:t.to,label:'众斥'})}
+        if(damage&&t.nature==='fire'&&p.flags.frontierArmor>0&&skill(g,t.to,'御象')){n++;emit(g,{type:'skill',from:t.to,label:'御象'})}
+        if(damage&&!t.ignoreArmor&&!g.turn.noArmor?.includes(t.to)&&!assaultIgnoresArmor(g,from,t.to)){
+          const armor=p.equip.map(id=>g.cards[id].name);
+          if(t.nature==='fire'&&(armor.includes('藤甲')||armor.includes('桐油百韧甲'))){
+            n++;emit(g,{type:'equip',from:t.to,label:armor.includes('藤甲')?'藤甲':'桐油百韧甲'});
+          }else if(n>1&&(armor.includes('白银狮子')||armor.includes('照月狮子盔'))){
+            n=1;emit(g,{type:'equip',from:t.to,label:armor.includes('白银狮子')?'白银狮子':'照月狮子盔'});
+          }
+        }
+        if(t.mouReduce&&--n<=0){targetResult(g,t.playId,t.targetKey,'prevented','空城防止伤害',t.to);break}
+        if(damage) {
+          for(const rule of frontier(g,'beforeHp'))if(rule.beforeHp && n>0)n=rule.beforeHp(g,t,n)
+          if(n<=0){targetResult(g,t.playId,t.targetKey,'prevented','防止伤害',t.to);break}
         }
       }
-      if(!n){targetResult(g,t.playId,t.targetKey,'prevented','大雾防止伤害',t.to);break;}
-      if(damage&&n>0&&offerRenxin(g,t))break;
-      if(damage&&t.name==='杀'&&t.wine>0&&isFameWarrior(g,t.to,'界高顺')&&skill(g,t.to,'禁酒')){
-        n=Math.max(0,n-t.wine);emit(g,{type:'skill',from:t.to,label:'禁酒'});
-        if(!n){targetResult(g,t.playId,t.targetKey,'prevented','禁酒抵消酒的增伤',t.to);break;}
-      }
-      if(damage&&!t.ignoreArmor&&!g.turn.noArmor?.includes(t.to)&&!assaultIgnoresArmor(g,from,t.to)){
-        const armor=p.equip.map(id=>g.cards[id].name);
-        if(t.nature==='fire'&&(armor.includes('藤甲')||armor.includes('桐油百韧甲'))){
-          n++;emit(g,{type:'equip',from:t.to,label:armor.includes('藤甲')?'藤甲':'桐油百韧甲'});
-        }else if(n>1&&(armor.includes('白银狮子')||armor.includes('照月狮子盔'))){
-          n=1;emit(g,{type:'equip',from:t.to,label:armor.includes('白银狮子')?'白银狮子':'照月狮子盔'});
-        }
-      }
-      if(t.mouReduce&&--n<=0){targetResult(g,t.playId,t.targetKey,'prevented','空城防止伤害',t.to);break}
-      const bone=damage&&from!==null&&skill(g,from,'狂骨')&&distance(g,from,t.to)<=1;
+      if(damage&&frontier(g,'defend').some(rule=>rule.defend?.(g,{...t,k:'frontierHit',n},n)))break
+      const bone=damage&&from!==null&&!(g.mode==='kingdoms'&&g.edition==='mobile')&&skill(g,from,'狂骨')&&distance(g,from,t.to)<=1;
       const wineFace=damage&&skill(g,t.to,'酒诗')?{wineWasFaceDown:!!p.flags.flipped}:{};
-      p.hp-=n;
+      const hpLost=damage&&p.flags.frontierArmor?armorCost(g,t.to,n):n;
+      p.hp-=hpLost;
+      if(hpLost>0)for(const rule of frontier(g,'hpLost'))rule.hpLost?.(g,t,hpLost)
       if(g.edition==='mobile'&&damage&&n>0)p.flags.sufferedDamage=true
       if(damage&&n>0&&t.inkHit&&!t.transferred&&!t.chain)(g.turn.inkHits??={})[t.inkHit]=true
       if(damage&&n>0&&!t.chain&&from===g.active&&t.name==='杀'&&t.wine>0
@@ -433,7 +528,7 @@ export function handleReaction(g:Game,t:Task):boolean{
         ...(t.playId===undefined?{}:{playId:t.playId,targetKey:t.targetKey})});
       if(damage)targetResult(g,t.playId,t.targetKey,'hit','受到'+n+'点伤害',t.to,from);
       log(g,p.name+(damage?' 受到'+(from==null?'无来源':g.players[from].name+'造成的'):' 失去')+n+(damage?'点伤害':'点体力')+'（'+p.hp+'/'+p.maxHp+'）。');
-      if(damage){spreadElement(g,t,n);push(g,{...t,k:'forestSourceDamage',from,n},{...t,k:'afterDamage',from,n,...wineFace});}
+      if(damage){spreadElement(g,t,n);push(g,{...t,k:'forestSourceDamage',from,n},{...t,k:'afterDamage',from,n,hpLost,...wineFace});}
       if(damage&&g.edition==='mobile')oathHit(g,t,n)
       if(bone&&g.players[from!].heroId==='mobile:identity:615')push(g,{k:'mobileShiBone',seat:from})
       else if(bone && g.players[from!].hp<g.players[from!].maxHp)push(g,{k:'skillEvent',seat:from,name:'狂骨'},{k:'heal',to:from,n,from});
@@ -447,11 +542,11 @@ export function handleReaction(g:Game,t:Task):boolean{
           g.turn.duwuDisabled=true
           push(g,{k:'loseHp',to:from,n:1,name:'黩武'})
         }
-        if(windDying(g,{k:'dying',to:t.to,from,reviewGift:t.reviewGift,savers:order(g,g.active)}))break;
+        if(windDying(g,{k:'dying',to:t.to,from,reviewGift:t.reviewGift,savers:order(g,g.active),physicals:t.physicals??(t.card==null?[]:[t.card])}))break;
         emit(g,{type:'dying',from:from??undefined,to:t.to,label:'濒死'});
         log(g,p.name+' 进入濒死状态，依次求桃。');
         if(skill(g,g.active,'完杀'))emit(g,{type:'skill',from:g.active,to:t.to,label:'完杀'});
-        push(g,{k:'dying',to:t.to,from,reviewGift:t.reviewGift,savers:order(g,g.active)});
+        push(g,{k:'dying',to:t.to,from,reviewGift:t.reviewGift,savers:order(g,g.active),physicals:t.physicals??(t.card==null?[]:[t.card])});
       }
       break;
     }
@@ -459,7 +554,7 @@ export function handleReaction(g:Game,t:Task):boolean{
       const p=g.players[t.to];
       if(!p.alive||p.hp>0)break;
       const original={k:'dying',to:t.to,from:t.from,reviewGift:t.reviewGift,savers:order(g,g.active),kingdomDying:true,damage:t.damage};
-      if(!windDying(g,original))push(g,{k:'kgDyingAnnounce',original});
+      if(g.edition==='mobile'||!windDying(g,original))push(g,{k:'kgDyingAnnounce',original});
       break;
     }
     case 'kgDyingAnnounce':{
@@ -524,7 +619,7 @@ export function handleReaction(g:Game,t:Task):boolean{
     }
     case 'yijiWho':{
       const gifts:number[]=t.cards??[t.card]
-      ask(g,seat,'遗计 · 选择接受者',order(g,seat+1).filter(i=>i!==seat).map(i=>opt('target:'+i,g.players[i].name,
+      ask(g,seat,'遗计 · 选择接受者',order(g,nextSeat(g,seat)).filter(i=>i!==seat).map(i=>opt('target:'+i,g.players[i].name,
         {k:'moveHand',to:i,cards:gifts},{k:'yijiGive',seat,ids:t.ids.filter((id:number)=>!gifts.includes(id))})),{skill:'遗计',selectedCards:gifts});break;
     }
     default:return false;

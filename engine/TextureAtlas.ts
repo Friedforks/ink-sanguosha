@@ -94,7 +94,7 @@ export class TextureAtlas {
     return texture
   }
   image(url: string): Promise<Texture> {
-    if (this.released || !/^\/assets\/(?:cards|heroes)\/(?:thumbs\/)?[\w-]+\.webp$/i.test(url))
+    if (this.released || !/^\/assets\/(?:cards|heroes)\/(?:thumbs\/)?[\w-]+\.webp(?:\?v=ink221)?$/i.test(url))
       return Promise.reject(new Error('Expected a local static card or hero WebP asset'))
     const entry = this.entry
     const cached = entry.images.get(url)

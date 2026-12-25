@@ -68,5 +68,5 @@ export function spreadElement(g:Game,t:Task,n:number){
   toggleChain(g,t.to)
   if(t.chain)return
   const next=order(g,g.active).filter(i=>i!==t.to&&g.players[i].flags.chained)
-  push(g,...next.map(to=>({...t,k:'militaryChainHit',to,n,mouChecked:false,mouReduce:false,yinzhan:undefined,chainOrigin:t.to,windAmount:undefined,windPassed:false,kingdomWindow:undefined,mingshiChecked:false,ignoreArmor:false,playId:undefined,targetKey:undefined})))
+  push(g,...next.map(to=>({...t,k:'militaryChainHit',to,n:t.farSpread?n+t.farSpread:n,farSpread:undefined,farTideChecked:undefined,farTideReset:undefined,farFengChecked:undefined,farFengMax:undefined,mouChecked:false,mouReduce:false,yinzhan:undefined,northPan:undefined,chainOrigin:t.to,windAmount:undefined,windPassed:false,kingdomWindow:undefined,mingshiChecked:false,ignoreArmor:false,playId:undefined,targetKey:undefined})))
 }

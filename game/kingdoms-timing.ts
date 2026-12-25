@@ -32,6 +32,7 @@ export function kingdomTiming(g: Game, t: Task) {
     case 'judgmentPhase': case 'drawPhase': case 'playPhase': case 'discardPhase':
       if(!p?.alive||t.mountainChecked||t.k==='playPhase'&&g.turn.skipPlay||t.k==='drawPhase'&&g.turn.skipDraw)break
       if(t.k==='playPhase')offer(t.seat,'放权')
+      if(t.k==='drawPhase'&&g.edition==='mobile')offer(t.seat,'英姿')
       if(t.k==='discardPhase'&&!g.turn.usedSlashDuringPlay&&p.hand.length>p.hp)offer(t.seat,'克己')
       break
     case 'endPhase':offer(t.seat,'闭月','据守');break
@@ -55,7 +56,7 @@ export function kingdomTiming(g: Game, t: Task) {
     case 'cardDodged':if(g.players[t.to].hand.length+g.players[t.to].equip.length)offer(t.from,'猛进');break
     case 'duel':offer(t.from,'无双');break
     case 'damage':{
-      if(t.from!=null&&g.players[t.from].hp<g.players[t.from].maxHp&&distance(g,t.from,t.to)<=1)offer(t.from,'狂骨')
+      if(g.edition!=='mobile'&&t.from!=null&&g.players[t.from].hp<g.players[t.from].maxHp&&distance(g,t.from,t.to)<=1)offer(t.from,'狂骨')
       break
     }
     case 'afterDamage':
@@ -65,6 +66,7 @@ export function kingdomTiming(g: Game, t: Task) {
       if(t.name==='杀'&&t.from!=null&&g.players[t.from].hand.length&&g.players[t.to].hand.length&&g.players[t.to].alive)offer(t.from,'烈刃')
       break
     case 'cardCommit':{
+      if(!g.turn.kg24Used?.[t.from]&&order(g,t.from).length>=4)offer(t.from,'锋矢')
       if(kingdomJizhi(g,t))offer(t.from,'集智')
       if(t.name==='南蛮入侵')for(const i of order(g,g.active))if(i!==t.from)offer(i,'祸首','巨象')
       break

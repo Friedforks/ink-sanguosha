@@ -1,6 +1,6 @@
 import type {Game,Task} from '../types'
 import {ruleFor,toggleChain} from '../military'
-import {ask,discard,emit,log,opt,order,push,red,skill} from '../shared'
+import {ask,discard,emit,log,opt,order, nextSeat,push,red,skill} from '../shared'
 import {chooseSeats,chooseZone} from './picks'
 
 // Original announced printing: https://www.feihuo.com/article/detail/article_id/79639.html
@@ -44,7 +44,7 @@ export function handleShadowGod(g:Game,t:Task):boolean {
     case 'divineDragonReady':
       if(p.alive){g.turn.dragonMode=t.mode;push(g,{k:'draw',seat,n:1})}break
     case 'divineCamp': {
-      const valid=order(g,seat+1).filter(to=>to!==seat&&stand(g,to))
+      const valid=order(g,nextSeat(g,seat)).filter(to=>to!==seat&&stand(g,to))
       if(valid.length)chooseSeats(g,seat,'结营',valid,{k:'divineCampChoose',seat},false)
       break
     }

@@ -1,3 +1,4 @@
+import { addToEquip } from '../shared'
 import { cardMeta } from '../catalog'
 import { canSlash, distance } from '../cards'
 import { slashNature } from '../military-deck'
@@ -136,7 +137,7 @@ export function handleMobileAid(g:Game,t:Task):boolean {
       emit(g,{type:'skill',from:seat,to,label:'援护'})
       push(g,{k:'mobileYuanhuEffect',seat,to,card})
       remove(g,card)
-      g.players[to].equip.push(card)
+      addToEquip(g,to,card)
       emit(g,{type:'equip',from:seat,to,label:g.cards[card].name})
       break
     }

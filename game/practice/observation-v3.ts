@@ -1,6 +1,8 @@
+import { ringOffset, seatAt } from '../seat-order'
+import { practicePrintId, practiceSymbol } from './print-vocab'
 import { cardMeta, heroesForRuleset } from '../catalog';
 import { isPerfectPair, kingdomHero } from '../kingdoms-catalog';
-import { attackRange, distance } from '../cards';
+import { publicFeatures } from './public-features';
 import { teammateHand } from '../competition';
 import type { Game } from '../types';
 import {
@@ -26,16 +28,10 @@ import {
   eventStageToId,
   eventTypeToId,
   factionToId,
-  practiceHeroToId as heroToId,
   isCompetitiveMode,
   kgFactionToId,
-  kgHeroToId,
   kgPrefixToId,
   kgTrueFactionToIndex,
-  lookupKgSymbolId,
-  lookupCommandSymbolId,
-  commandHeroToId,
-  lookupSymbolId,
   prefixToId,
   roleToIndex,
   suitToId,
@@ -70,9 +66,9 @@ const CARD_OPT_RE = /^(?:card|wusheng|longdan|qixi|guose|liuli|discard|axe|spear
 const TARGET_SEAT_RE = /^(?:seat|target|unit|opening):(\d+)$/;
 const TAIL_NUM_RE = /:(\d+)$/;
 
-function relSeat(absSeat: number | null | undefined, selfSeat: number, n: number): number {
+function relSeat(g: Game, absSeat: number | null | undefined, selfSeat: number, n: number): number {
   if (absSeat === null || absSeat === undefined || absSeat < 0 || absSeat >= n) return MAX_SEATS;
-  return (absSeat - selfSeat + n) % n;
+  return ringOffset(absSeat,selfSeat,n,g.tableOrder);
 }
 
 function clamp01(v: number): number {
@@ -147,7 +143,6 @@ function fillHandAndEvents(
   g: Game,
   seat: number,
   n: number,
-  isKg: boolean,
   hi: Int16Array,
   ei: Int16Array,
 ): void {
@@ -168,9 +163,9 @@ function fillHandAndEvents(
       const ev = events[i];
       const base = (i - startEv) * EVENT_INT_DIM;
       ei[base + 0] = eventTypeToId.get(ev.type) ?? 0;
-      ei[base + 1] = relSeat(ev.from, seat, n);
-      ei[base + 2] = relSeat(ev.to, seat, n);
-      ei[base + 3] = isKg ? lookupKgSymbolId(ev.label) : g.mode==='team3v3' ? lookupCommandSymbolId(ev.label) : lookupSymbolId(ev.label);
+      ei[base + 1] = relSeat(g, ev.from, seat, n);
+      ei[base + 2] = relSeat(g, ev.to, seat, n);
+      ei[base + 3] = practiceSymbol(g, ev.label);
       ei[base + 4] = eventStageToId.get(ev.stage ?? 'none') ?? 0;
       const amt = ev.amount ?? 0;
       ei[base + 5] = amt < 0 ? 0 : amt > 5 ? 5 : amt;
@@ -181,7 +176,7 @@ function fillHandAndEvents(
 /**
  * Browser inference encoder for InkTransformerNet v3 across all 6 standalone modes:
  * identity, military8, kingdoms, duel1v1, team2v2, team3v3.
- * Matches `ink-sanguosha-ai/ts/featurizer.ts` v3 strictly with zero hidden-info leakage.
+ * Existing rows are frozen. Only visible mobile prints can reference the appended rows.
  */
 export function encodePracticeV3(g: Game): PracticeV3Observation {
   const d = g.decision;
@@ -211,35 +206,13 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
   gf[10] = clamp01(g.discard.length / 108);
   gf[11] = n / MAX_SEATS;
   gf[17] = g.active === seat ? 1 : 0;
-  gf[18] = relSeat(g.active, seat, n) / MAX_SEATS;
+  gf[18] = relSeat(g, g.active, seat, n) / MAX_SEATS;
   gf[19] = res && res.phase === 'resolving' ? 1 : 0;
   gf[20] = res && res.source === seat ? 1 : 0;
   gf[21] = res && res.currentTarget === seat ? 1 : 0;
   gf[22] = res && res.counter ? 1 : 0;
   gf[23] = promptType / 18;
 
-  let dPeach = 0, dDodge = 0, dSlash = 0, dNullify = 0, dAoe = 0, dControl = 0, dIndulge = 0, dDraw2 = 0;
-  for (let i = 0; i < g.discard.length; i++) {
-    const cname = g.cards[g.discard[i]]?.name;
-    if (cname === '桃') dPeach++;
-    else if (cname === '闪') dDodge++;
-    else if (cname === '杀' || cname === '火杀' || cname === '雷杀') dSlash++;
-    else if (cname === '无懈可击') dNullify++;
-    else if (cname === '南蛮入侵' || cname === '万箭齐发') dAoe++;
-    else if (cname === '顺手牵羊' || cname === '过河拆桥' || (isKg && cname === '知己知彼')) dControl++;
-    else if (cname === '乐不思蜀' || cname === '兵粮寸断') dIndulge++;
-    else if (cname === '无中生有' || (isKg && (cname === '以逸待劳' || cname === '远交近攻'))) dDraw2++;
-  }
-  gf[28] = clamp01(dPeach / 8);
-  gf[29] = clamp01(dDodge / 15);
-  gf[30] = clamp01(dSlash / 30);
-  gf[31] = clamp01(dNullify / 4);
-  gf[32] = clamp01(dAoe / 4);
-  gf[33] = clamp01(dControl / 11);
-  gf[34] = clamp01(dIndulge / 3);
-  gf[35] = clamp01(dDraw2 / (isKg ? 6 : 4));
-
-  const myRange = selfP.alive ? attackRange(g, seat) : 1;
   const isDraft = g.phase === '选将';
   let hasCrossbow = selfP.hero === '张飞';
   if (!hasCrossbow) {
@@ -262,18 +235,17 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
     for (let k = 0; k < p.equip.length; k++) visibleCards.add(p.equip[k]);
     for (let k = 0; k < p.judge.length; k++) visibleCards.add(p.judge[k]);
   }
-  if (g.reveals) {
-    for (let i = 0; i < g.reveals.length; i++) {
-      const cards = g.reveals[i].cards;
-      for (let k = 0; k < cards.length; k++) {
-        const c = cards[k] as { id?: number };
-        if (typeof c.id === 'number') visibleCards.add(c.id);
-      }
-    }
+  // A stale public reveal is not permission to inspect a card that has
+  // returned to a private zone. Exact choice labels can expose a shown card.
+  const choiceCard = (id: number | undefined, label: string) => {
+    if (id === undefined) return undefined
+    const card = g.cards[id]
+    return card && (visibleCards.has(id) || label.includes(card.name)) ? card : undefined
   }
 
   if (isKg) {
-    const myPrivateFaction = selfP.kingdom ? (kingdomHero(selfP.kingdom.head)?.faction ?? '') : '';
+    const draftHead = selfP.kingdom?.head || /^国战 · 为(.+?)选择同势力副将$/.exec(d.prompt)?.[1];
+    const myPrivateFaction = selfP.kingdom ? (kingdomHero(selfP.kingdom.head, selfP.kingdom.edition)?.faction ?? '') : '';
     const myEffectiveSide = selfP.role || myPrivateFaction;
     const iAmAmb = selfP.role.startsWith('野心家');
     let aliveCount = 0, revealedCount = 0, sameFactionRevealed = 0;
@@ -291,7 +263,7 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
     gf[24] = iAmAmb ? 1 : 0;
     gf[25] = n > 0 ? revealedCount / n : 0;
     gf[26] = n > 0 ? sameFactionRevealed / n : 0;
-    gf[27] = g.kingdomFirstReveal ? 1 : 0;
+    gf[27] = revealedCount > 0 ? 1 : 0;
     gf[36] = selfP.kingdom?.headShown ? 1 : 0;
     gf[37] = selfP.kingdom?.deputyShown ? 1 : 0;
     gf[38] = clamp01((aliveCount - 1) / 7);
@@ -301,39 +273,38 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
     const knownAlly = new Array<boolean>(n).fill(false);
     const knownEnemy = new Array<boolean>(n).fill(false);
     for (let rel = 0; rel < n; rel++) {
-      const abs = (seat + rel) % n;
+      const abs = seatAt(g,seat,rel);
       const gp = g.players[abs];
       const known = abs === seat || !!g.winner;
       const k = gp.kingdom;
-      const visHead = k && (known || k.headShown) ? k.head : '';
-      const visDep = k && (known || k.deputyShown) ? k.deputy : '';
+      const visHead = k && (known || k.headShown) && !gp.flags.kgRemovedSlots?.includes('head') ? k.head : '';
+      const visDep = k && (known || k.deputyShown) && !gp.flags.kgRemovedSlots?.includes('deputy') ? k.deputy : '';
       const visFacStr = gp.role
         ? (gp.role.startsWith('野心家') ? '野心家' : gp.role)
         : (known ? myPrivateFaction : '');
       const visFacId = kgFactionToId.get(visFacStr) ?? 0;
       const iBase = rel * KINGDOM_SEAT_INT_DIM;
       const fBase = rel * KINGDOM_SEAT_FLOAT_DIM;
-      si[iBase + 0] = kgHeroToId.get(visHead) ?? 0;
+      si[iBase + 0] = practicePrintId(g, visHead);
       si[iBase + 1] = visFacId;
       si[iBase + 2] = visFacId;
       fillEquipAndJudge(g, gp, si, iBase);
-      si[iBase + 9] = kgHeroToId.get(visDep) ?? 0;
+      si[iBase + 9] = practicePrintId(g, visDep);
 
-      const dDist = gp.alive && selfP.alive && abs !== seat ? distance(g, seat, abs) : 0;
       sf[fBase + 0] = 1;
       sf[fBase + 1] = gp.alive ? 1 : 0;
       sf[fBase + 2] = rel === 0 ? 1 : 0;
       sf[fBase + 3] = g.active === abs ? 1 : 0;
-      sf[fBase + 4] = clamp01(gp.hp / 5);
-      sf[fBase + 5] = clamp01(gp.maxHp / 5);
-      sf[fBase + 6] = clamp01((gp.maxHp - gp.hp) / 5);
-      sf[fBase + 7] = gp.alive && gp.hp <= 1 ? 1 : 0;
+      if (!isDraft || known) {
+        sf[fBase + 4] = clamp01(gp.hp / 5);
+        sf[fBase + 5] = clamp01(gp.maxHp / 5);
+        sf[fBase + 6] = clamp01((gp.maxHp - gp.hp) / 5);
+        sf[fBase + 7] = gp.alive && gp.hp <= 1 ? 1 : 0;
+      }
       sf[fBase + 8] = clamp01(gp.hand.length / 10);
       sf[fBase + 9] = gp.flags.flipped ? 1 : 0;
       sf[fBase + 10] = gp.flags.chained ? 1 : 0;
       sf[fBase + 11] = gp.flags.silenced ? 1 : 0;
-      sf[fBase + 12] = gp.alive && abs !== seat ? clamp01(dDist / 5) : 0;
-      sf[fBase + 13] = gp.alive && abs !== seat && dDist <= myRange ? 1 : 0;
       sf[fBase + 14] = res && res.source === abs ? 1 : 0;
       sf[fBase + 15] = res && res.currentTarget === abs ? 1 : 0;
       sf[fBase + 16] = k?.headShown ? 1 : 0;
@@ -345,7 +316,7 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
       sf[fBase + 18] = isA ? 1 : 0;
       sf[fBase + 19] = isE ? 1 : 0;
     }
-    fillHandAndEvents(g, seat, n, true, hi, ei);
+    fillHandAndEvents(g, seat, n, hi, ei);
 
     for (let k = 0; k < numOpts; k++) {
       const o = rawOptions[k];
@@ -358,8 +329,7 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
         if (parts.length >= 3) innerId = parts.slice(2).join(':');
       }
       const cId = cardIdFromOption(innerId);
-      const cardObj = cId !== undefined && (visibleCards.has(cId) || innerId.startsWith('top:') || innerId.startsWith('bottom:') || innerId.startsWith('pick:'))
-        ? g.cards[cId] : undefined;
+      const cardObj = choiceCard(cId, o.label);
       let targetAbs: number | undefined;
       if (prefix === 'kgRange') {
         const tail = o.id.split(':')[2];
@@ -369,18 +339,18 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
       let symId = 0, isPairSyn = false;
       if (prefix === 'kgHero') {
         const hName = o.id.slice(7);
-        symId = lookupKgSymbolId(hName);
-        if (selfP.kingdom?.head) isPairSyn = isPerfectPair(selfP.kingdom.head, hName);
-      } else if (innerId.startsWith('skill:')) symId = lookupKgSymbolId(innerId.slice(6));
-      else if (cardObj) symId = lookupKgSymbolId(cardObj.name);
-      else symId = lookupKgSymbolId(o.label.split(/[ ·：（(]/)[0]);
+        symId = practiceSymbol(g, hName);
+        if (draftHead) isPairSyn = isPerfectPair(draftHead, hName);
+      } else if (innerId.startsWith('skill:')) symId = practiceSymbol(g, innerId.slice(6));
+      else if (cardObj) symId = practiceSymbol(g, cardObj.name);
+      else symId = practiceSymbol(g, o.label.split(/[ ·：（(]/)[0]);
 
       const iBase = k * OPT_INT_DIM, fBase = k * OPT_FLOAT_DIM;
       oi[iBase + 0] = pId;
       oi[iBase + 1] = cardObj ? (cardNameToId.get(cardObj.name) ?? 0) : 0;
       oi[iBase + 2] = cardObj ? (suitToId.get(cardObj.suit) ?? 0) : 0;
       oi[iBase + 3] = cardObj ? cardObj.rank : 0;
-      oi[iBase + 4] = relSeat(targetAbs, seat, n);
+      oi[iBase + 4] = relSeat(g, targetAbs, seat, n);
       oi[iBase + 5] = symId;
       oi[iBase + 6] = promptType;
       of[fBase + 0] = 1;
@@ -390,7 +360,7 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
       if (targetAbs !== undefined && targetAbs >= 0 && targetAbs < n) {
         of[fBase + 4] = knownAlly[targetAbs] ? 1 : 0;
         of[fBase + 5] = knownEnemy[targetAbs] ? 1 : 0;
-        of[fBase + 6] = g.players[targetAbs].alive && g.players[targetAbs].hp <= 1 ? 1 : 0;
+        of[fBase + 6] = isDraft ? 0 : g.players[targetAbs].alive && g.players[targetAbs].hp <= 1 ? 1 : 0;
       }
       of[fBase + 7] = isPairSyn ? 1 : 0;
     }
@@ -398,15 +368,13 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
     const comp = g.competition;
     const isDuel = g.mode === 'duel1v1';
     const is3v3 = g.mode === 'team3v3';
-    const symbols = is3v3 ? lookupCommandSymbolId : lookupSymbolId;
-    const seatHeroes = is3v3 ? commandHeroToId : heroToId;
     const isCommander = (idx: number) => is3v3 && (idx === 1 || idx === 4);
     const actedSet = new Set(comp?.acted ?? []);
     let aliveCount = 0, allyHpSum = 0, enemyHpSum = 0, unactedAllies = 0, aliveAllies = 0;
     for (let i = 0; i < n; i++) {
       const p = g.players[i];
       if (p.alive) aliveCount++;
-      const hpVal = p.alive ? Math.max(0, p.hp) : 0;
+      const hpVal = !isDraft && p.alive ? Math.max(0, p.hp) : 0;
       if (p.role === selfP.role) {
         allyHpSum += hpVal;
         if (p.alive) {
@@ -422,12 +390,13 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
     gf[16] = is3v3 ? 1 : 0;
     gf[24] = isCommander(seat) ? 1 : 0;
     gf[25] = isDuel && comp ? clamp01((comp.lineup[seat]?.length ?? 0) / 2) : 0;
-    gf[26] = isDuel && comp ? clamp01((comp.lineup[1 - seat]?.length ?? 0) / 2) : 0;
+    gf[26] = isDuel && comp && !isDraft ? clamp01((comp.lineup[1 - seat]?.length ?? 0) / 2) : 0;
     gf[27] = aliveAllies > 0 ? unactedAllies / aliveAllies : 0;
-    gf[36] = g.active === seat ? clamp01((g.turn?.slashes ?? 0) / 3) : 0;
     gf[37] = hasCrossbow ? 1 : 0;
     gf[38] = clamp01((aliveCount - 1) / 5);
-    if (is3v3) {
+    if (isDraft) {
+      gf[39] = 0.5;
+    } else if (is3v3) {
       const myCmd = seat < 3 ? 1 : 4;
       gf[39] = clamp01(0.5 + (g.players[myCmd].hp - g.players[5 - myCmd].hp) / 10);
     } else {
@@ -435,21 +404,20 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
     }
 
     for (let rel = 0; rel < n; rel++) {
-      const abs = (seat + rel) % n;
+      const abs = seatAt(g,seat,rel);
       const gp = g.players[abs];
-      const known = abs === seat || !!g.winner || teammateHand(g, seat, abs);
+      const known = abs === seat || !!g.winner;
       const showHero = !isDraft || known;
       const visHero = showHero ? gp.hero : '';
       const visFac = showHero ? gp.faction : '';
       const visHp = showHero ? gp.hp : 0;
       const visMax = showHero ? gp.maxHp : 0;
       const iBase = rel * SEAT_INT_DIM, fBase = rel * COMP_SEAT_FLOAT_DIM;
-      si[iBase + 0] = seatHeroes.get(visHero) ?? 0;
+      si[iBase + 0] = practicePrintId(g, visHero, gp.heroId);
       si[iBase + 1] = factionToId.get(visFac) ?? 0;
       si[iBase + 2] = gp.role === '暖色' ? 1 : gp.role === '冷色' ? 2 : 0;
       fillEquipAndJudge(g, gp, si, iBase);
 
-      const dDist = gp.alive && selfP.alive && abs !== seat ? distance(g, seat, abs) : 0;
       const isAlly = gp.role === selfP.role;
       sf[fBase + 0] = 1;
       sf[fBase + 1] = gp.alive ? 1 : 0;
@@ -463,15 +431,13 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
       sf[fBase + 9] = gp.flags.flipped ? 1 : 0;
       sf[fBase + 10] = gp.flags.chained ? 1 : 0;
       sf[fBase + 11] = gp.flags.silenced ? 1 : 0;
-      sf[fBase + 12] = gp.alive && abs !== seat ? clamp01(dDist / 5) : 0;
-      sf[fBase + 13] = gp.alive && abs !== seat && dDist <= myRange ? 1 : 0;
       sf[fBase + 14] = res && res.source === abs ? 1 : 0;
       sf[fBase + 15] = res && res.currentTarget === abs ? 1 : 0;
       sf[fBase + 16] = isAlly ? 1 : 0;
       sf[fBase + 17] = isAlly ? 0 : 1;
       sf[fBase + 18] = isCommander(abs) ? 1 : 0;
       sf[fBase + 19] = actedSet.has(abs) ? 1 : 0;
-      sf[fBase + 20] = isDuel && comp ? clamp01((comp.lineup[abs]?.length ?? 0) / 2) : 0;
+      sf[fBase + 20] = isDuel && comp && (!isDraft || known) ? clamp01((comp.lineup[abs]?.length ?? 0) / 2) : 0;
       if (abs !== seat && teammateHand(g, seat, abs)) {
         let aSlash = 0, aDodge = 0, aSave = 0;
         for (let k = 0; k < gp.hand.length; k++) {
@@ -485,7 +451,7 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
         sf[fBase + 23] = clamp01(aSave / 4);
       }
     }
-    fillHandAndEvents(g, seat, n, false, hi, ei);
+    fillHandAndEvents(g, seat, n, hi, ei);
 
     for (let k = 0; k < numOpts; k++) {
       const o = rawOptions[k];
@@ -493,23 +459,22 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
       const prefix = colon >= 0 ? o.id.slice(0, colon) : o.id;
       const pId = prefixToId.get(prefix) ?? 0;
       const cId = cardIdFromOption(o.id);
-      const cardObj = cId !== undefined && (visibleCards.has(cId) || prefix === 'top' || prefix === 'bottom' || prefix === 'pick')
-        ? g.cards[cId] : undefined;
+      const cardObj = choiceCard(cId, o.label);
       const targetAbs = targetSeatFromOption(o.id, o.label, n, g.players);
       let symId = 0, isOpenPool = false;
-      if (prefix === 'hero') symId = symbols(o.id.slice(5));
+      if (prefix === 'hero') symId = practiceSymbol(g, o.id.slice(5));
       else if (prefix === 'pick-general') {
-        if (!o.label.startsWith('暗将')) { symId = symbols(o.label.trim()); isOpenPool = true; }
-      } else if (prefix === 'skill') symId = symbols(o.id.slice(6));
-      else if (cardObj) symId = symbols(cardObj.name);
-      else symId = symbols(o.label.split(/[ ·：（(]/)[0]);
+        if (!o.label.startsWith('暗将')) { symId = practiceSymbol(g, o.label.trim()); isOpenPool = true; }
+      } else if (prefix === 'skill') symId = practiceSymbol(g, o.id.slice(6));
+      else if (cardObj) symId = practiceSymbol(g, cardObj.name);
+      else symId = practiceSymbol(g, o.label.split(/[ ·：（(]/)[0]);
 
       const iBase = k * OPT_INT_DIM, fBase = k * OPT_FLOAT_DIM;
       oi[iBase + 0] = pId;
       oi[iBase + 1] = cardObj ? (cardNameToId.get(cardObj.name) ?? 0) : 0;
       oi[iBase + 2] = cardObj ? (suitToId.get(cardObj.suit) ?? 0) : 0;
       oi[iBase + 3] = cardObj ? cardObj.rank : 0;
-      oi[iBase + 4] = relSeat(targetAbs, seat, n);
+      oi[iBase + 4] = relSeat(g, targetAbs, seat, n);
       oi[iBase + 5] = symId;
       oi[iBase + 6] = promptType;
       of[fBase + 0] = 1;
@@ -521,7 +486,7 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
         const same = tp.role === selfP.role;
         of[fBase + 4] = same ? 1 : 0;
         of[fBase + 5] = same ? 0 : 1;
-        of[fBase + 6] = isCommander(targetAbs) || (tp.alive && tp.hp <= 1) ? 1 : 0;
+        of[fBase + 6] = isDraft ? 0 : isCommander(targetAbs) || (tp.alive && tp.hp <= 1) ? 1 : 0;
       }
       of[fBase + 7] = isOpenPool ? 1 : 0;
     }
@@ -541,11 +506,9 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
     gf[12] = aliveCount / MAX_SEATS;
     const myRoleIdx = roleToIndex.get(selfP.role ?? '');
     if (myRoleIdx !== undefined) gf[13 + myRoleIdx] = 1;
-    gf[24] = d.privateResponse ? 1 : 0;
     gf[25] = deadRebels / 4;
     gf[26] = deadLoyalists / 2;
     gf[27] = deadRenegades;
-    gf[36] = g.active === seat ? clamp01((g.turn?.slashes ?? 0) / 3) : 0;
     gf[37] = hasCrossbow ? 1 : 0;
     gf[38] = clamp01((aliveCount - 1) / 4);
     gf[39] = lordHpRatio;
@@ -554,14 +517,14 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
     let rulesetHeroes: ReturnType<typeof heroesForRuleset> | null = null;
     const visRolesByAbs = new Array<string>(n).fill('');
     for (let rel = 0; rel < n; rel++) {
-      const abs = (seat + rel) % n;
+      const abs = seatAt(g,seat,rel);
       const gp = g.players[abs];
       const known = abs === seat || !!g.winner;
       const showHero = !isDraft || known || gp.role === '主公' || freeDraft;
       const concealedFac = isDraft && freeDraft && !known && !!gp.hero;
       let visFaction = showHero ? gp.faction : '';
       if (concealedFac) {
-        rulesetHeroes ??= heroesForRuleset(g.ruleset,g.edition);
+        rulesetHeroes ??= heroesForRuleset(g.ruleset, g.edition, g.poolRevision ?? 1);
         visFaction = rulesetHeroes.find((h) => h.name === gp.hero)?.faction ?? '';
       }
       const visHero = showHero ? gp.hero : '';
@@ -571,12 +534,11 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
       visRolesByAbs[abs] = visRoleStr;
 
       const iBase = rel * SEAT_INT_DIM, fBase = rel * SEAT_FLOAT_DIM;
-      si[iBase + 0] = heroToId.get(visHero) ?? 0;
+      si[iBase + 0] = practicePrintId(g, visHero, gp.heroId);
       si[iBase + 1] = factionToId.get(visFaction) ?? 0;
       si[iBase + 2] = visRoleStr ? (roleToIndex.get(visRoleStr) ?? -1) + 1 : 0;
       fillEquipAndJudge(g, gp, si, iBase);
 
-      const dDist = gp.alive && selfP.alive && abs !== seat ? distance(g, seat, abs) : 0;
       sf[fBase + 0] = 1;
       sf[fBase + 1] = gp.alive ? 1 : 0;
       sf[fBase + 2] = rel === 0 ? 1 : 0;
@@ -589,12 +551,10 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
       sf[fBase + 9] = gp.flags.flipped ? 1 : 0;
       sf[fBase + 10] = gp.flags.chained ? 1 : 0;
       sf[fBase + 11] = gp.flags.silenced ? 1 : 0;
-      sf[fBase + 12] = gp.alive && abs !== seat ? clamp01(dDist / 5) : 0;
-      sf[fBase + 13] = gp.alive && abs !== seat && dDist <= myRange ? 1 : 0;
       sf[fBase + 14] = res && res.source === abs ? 1 : 0;
       sf[fBase + 15] = res && res.currentTarget === abs ? 1 : 0;
     }
-    fillHandAndEvents(g, seat, n, false, hi, ei);
+    fillHandAndEvents(g, seat, n, hi, ei);
 
     for (let k = 0; k < numOpts; k++) {
       const o = rawOptions[k];
@@ -602,21 +562,20 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
       const prefix = colon >= 0 ? o.id.slice(0, colon) : o.id;
       const pId = prefixToId.get(prefix) ?? 0;
       const cId = cardIdFromOption(o.id);
-      const cardObj = cId !== undefined && (visibleCards.has(cId) || prefix === 'top' || prefix === 'bottom' || prefix === 'pick')
-        ? g.cards[cId] : undefined;
+      const cardObj = choiceCard(cId, o.label);
       const targetAbs = targetSeatFromOption(o.id, o.label, n, g.players);
       let symId = 0;
-      if (prefix === 'hero') symId = lookupSymbolId(o.id.slice(5));
-      else if (prefix === 'skill') symId = lookupSymbolId(o.id.slice(6));
-      else if (cardObj) symId = lookupSymbolId(cardObj.name);
-      else symId = lookupSymbolId(o.label.split(/[ ·：（(]/)[0]);
+      if (prefix === 'hero') symId = practiceSymbol(g, o.id.slice(5));
+      else if (prefix === 'skill') symId = practiceSymbol(g, o.id.slice(6));
+      else if (cardObj) symId = practiceSymbol(g, cardObj.name);
+      else symId = practiceSymbol(g, o.label.split(/[ ·：（(]/)[0]);
 
       const iBase = k * OPT_INT_DIM, fBase = k * OPT_FLOAT_DIM;
       oi[iBase + 0] = pId;
       oi[iBase + 1] = cardObj ? (cardNameToId.get(cardObj.name) ?? 0) : 0;
       oi[iBase + 2] = cardObj ? (suitToId.get(cardObj.suit) ?? 0) : 0;
       oi[iBase + 3] = cardObj ? cardObj.rank : 0;
-      oi[iBase + 4] = relSeat(targetAbs, seat, n);
+      oi[iBase + 4] = relSeat(g, targetAbs, seat, n);
       oi[iBase + 5] = symId;
       oi[iBase + 6] = promptType;
       of[fBase + 0] = 1;
@@ -627,13 +586,13 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
         const tp = g.players[targetAbs];
         of[fBase + 4] = isKnownIdentityAlly(selfP.role, visRolesByAbs[targetAbs], targetAbs === seat) ? 1 : 0;
         of[fBase + 5] = isKnownIdentityEnemy(selfP.role, visRolesByAbs[targetAbs], targetAbs === seat) ? 1 : 0;
-        of[fBase + 6] = tp.alive && tp.hp <= 1 ? 1 : 0;
+        of[fBase + 6] = isDraft ? 0 : tp.alive && tp.hp <= 1 ? 1 : 0;
       }
       of[fBase + 7] = selfP.hp < selfP.maxHp && cardObj?.name === '桃' ? 1 : 0;
     }
   }
 
-  return {
+  const observation = {
     seat,
     numOptions: numOpts,
     optionIds,
@@ -647,4 +606,6 @@ export function encodePracticeV3(g: Game): PracticeV3Observation {
     optInts: oi,
     optFloats: of,
   };
+  publicFeatures(observation);
+  return observation;
 }

@@ -100,6 +100,7 @@ function deploy(id:string,position:0|1|2=1){
     // move, but the printed roster lists only the three printed skills.
     const printed=hero.skills.map(a=>a.name)
     if(heroId==='mobile:identity:615')printed.push('狂骨')
+    if(heroId==='mobile:identity:203')printed.push('奇才','八阵')
     assert.deepEqual(seatHero(actual)?.skills.map(a=>a.name),printed,hero.name)
   }
   const index=position===2?5:position

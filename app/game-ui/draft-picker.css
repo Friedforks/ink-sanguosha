@@ -38,6 +38,17 @@
 .draft-confirm {margin-top:auto;align-self:stretch;justify-content:center}
 @media(max-width:650px){.draft-body{grid-template-columns:minmax(0,1fr);gap:.65rem}.draft-results {max-height:190px}.draft-window {grid-auto-rows:50px;grid-template-columns:repeat(auto-fill,minmax(113px,1fr))}.draft-general img{width:33px;height:45px}.draft-preview{gap:.4rem}.draft-portrait .portrait{width:44px;height:52px}.draft-skills{max-height:105px}.draft-filters input,.draft-filters select{font-size:16px}.draft-confirm{min-height:42px}}
 
+/* The ordinary table portrait fills its positioned parent. Compact drafts instead
+   need a real flex item alongside the selected hero's printed statistics. */
+@media(max-width:650px), (max-height:579px) {
+  .ink-app .draft-picker .draft-portrait > .portrait {
+    position:relative;inset:auto;width:44px;height:54px;flex:0 0 auto;
+  }
+  .ink-app .draft-picker .draft-portrait > div {min-width:0;overflow-wrap:anywhere}
+  .ink-app .draft-picker .draft-confirm {min-height:44px;white-space:normal}
+  .ink-app .draft-picker .draft-filters :is(input,select) {min-height:44px;max-width:100%}
+}
+
 /* The list stays searchable while the selected general gets a full still portrait. */
 .ink-app .battle-viewport .draft-picker {
   width:min(960px,calc(100% - 20px));margin:0;border:1px solid var(--mo-bronze);
@@ -56,9 +67,27 @@
   .ink-app .draft-portrait {position:relative;isolation:isolate;height:clamp(110px,19dvh,190px);overflow:hidden;
     align-items:flex-end;padding:10px 14px;background:var(--mo-ink-deep);border-radius:4px;color:var(--mo-paper-bright)}
   .ink-app .draft-portrait .portrait {position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+  .ink-app .draft-picker .draft-portrait > .portrait-nameplate {
+    position:relative;inset:auto;z-index:1;width:clamp(68px,8vw,100px);height:auto;aspect-ratio:4/5;align-self:center
+  }
+  .ink-app .draft-portrait:has(.portrait-nameplate){align-items:center;background:var(--banner,var(--mo-ink-deep))}
   .ink-app .draft-portrait::after {content:'';position:absolute;inset:0;z-index:-1;
     background:linear-gradient(0deg,#101f1af2,transparent 79%)}
   .ink-app .draft-portrait small {color:#efe4cd}
   .ink-app .draft-portrait h3 {font:700 28px/1.2 var(--mo-serif)}
   .ink-app .draft-skills {max-height:min(25dvh,200px)}
+}
+
+.draft-general .draft-sealed {
+  display:grid;
+  width:clamp(2rem,5dvh,3.2rem);
+  aspect-ratio:4/5;
+  place-items:center;
+  color:#e8cb88;
+  background:linear-gradient(135deg,#385245,#172e28);
+  border:1px solid #b49a67;
+  outline:1px solid #b49a6790;
+  outline-offset:-4px;
+  border-radius:4px;
+  font:600 1.1rem/1 serif;
 }

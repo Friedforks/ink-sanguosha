@@ -17,10 +17,40 @@
 
 ## 启动自托管版
 
-Linux 服务器也可使用 Docker Compose。先在项目根目录运行
-`python deploy/stage.py <新目录>` 生成部署目录。同级的 `ink-sanguosha-ai`
-提供 ONNX 模型文件，也可用 `--ai` 指定它的位置。部署目录包含游戏源码和推理资源。
-数据库、账号密钥和 SMTP 配置留在原环境。
+### 部署前复核
+
+公开树已包含正式服首轮[墨阵 V16 增量策略](../architecture.md#墨阵-v16)、演武的六份 ONNX 对战网络和原复盘评分器。第二轮策略尚未上线。普通好友房、平台补位、托管与演武默认使用 V16，无需下载训练数据、额外的 RL 仓库或服务端 ONNX 模型。缺图武将会自动显示[姓名和势力印章](../architecture.md#立绘验收)。
+
+安装 Node.js 22.13+ 和 Go 1.26+ 后，在游戏仓库根目录运行以下命令。
+
+```sh
+npm ci --include=optional
+npm run start:go
+```
+
+首轮权重的运行编号为 `ink-v16-frontier-20261224.1`。可直接在游戏仓库中核对[默认策略文件](../../server/inverse/mobile-weights.json)的 SHA-256。正式服原文件使用 CRLF 结尾，摘要以 `aebaecdb` 开头。Git 检出为 LF 结尾时摘要以 `5a51db84` 开头，两者只差末尾换行。
+
+```powershell
+$expected = 'aebaecdb79f02c801d98142847bd4024eeaf1997e58defc9458984517514760f', '5a51db84e876bc39bcaaea0eb33c3d5a723fd69bb92cfba03161e962922c6dac'
+$file = 'server/inverse/mobile-weights.json'
+if ((Get-FileHash -Algorithm SHA256 -LiteralPath $file -ErrorAction Stop).Hash -notin $expected) {
+    throw 'V16 文件与首轮发布记录不一致'
+}
+```
+
+### 运行 Docker Compose
+
+只运行游戏和内置 V16 时，可以在仓库根目录用 `docker compose up -d --build --wait` 启动默认服务。游戏镜像中包含浏览器演武资源。要让玩家另选「本地 ONNX（旧版推理服务）」，还需要独立的推理容器和与其匹配的七份服务端网络。公开游戏仓库不附带这套推理包。
+
+准备好有权使用的兼容推理包后，按[打包程序](../../deploy/stage.py)列出的目录结构准备运行代码、模型和词表。以下命令中的两个路径要换成实际位置，输出目录应当尚不存在。
+
+```sh
+python3 deploy/stage.py /path/to/new-staging-dir --ai /path/to/compatible-inference-bundle
+```
+
+带有 V16 增量权重的源码不会自动回退到旧模型目录。若缺少配套推理包，打包器会停止。新版统率三军的运行代码、`vocab_team3v3.json` 与 `vocab_maps_team3v3.json` 必须配套。打包前后分别核对提供方给出的文件摘要和[各模式路由](../architecture.md#可选-onnx-推理)。启用独立推理后，在部署环境内核对其 `/health` 中的七个 `actors`，另开测试房验证手选 ONNX 与一键补满 V16。
+
+在 Linux 服务器上使用已核验的部署目录。数据库、账号密钥和 SMTP 配置留在原环境。
 
 在部署目录运行 `docker compose --profile ai --profile tunnel up -d --build --wait`
 启动完整游戏、ONNX 推理和临时 HTTPS 入口。用 `docker compose logs tunnel`
@@ -33,7 +63,7 @@ Linux 服务器也可使用 Docker Compose。先在项目根目录运行
 数据库和游戏密钥写入 `game-data` 卷。更新容器时保留该卷。
 新部署从空数据库开始，使用邮件验证码前需另外配置 SMTP。
 
-在项目根目录安装依赖后运行 `npm run start:go`，访问 `http://127.0.0.1:3180`。需要 Node.js 22.13+ 和 Go 1.26+；启动器首次构建 UI，Go 同时提供页面与牌桌 API。备份、局域网监听及纯 API 模式见[性能与运维](07-capacity-ops.md)。
+本地直接启动时访问 `http://127.0.0.1:3180`。需要 Node.js 22.13+ 和 Go 1.26+；启动器首次构建 UI，Go 同时提供页面与牌桌 API。备份、局域网监听及纯 API 模式见[性能与运维](07-capacity-ops.md)。
 
 ## 交付边界
 

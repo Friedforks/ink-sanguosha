@@ -15,10 +15,13 @@ import { availableParallelism } from 'node:os'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs, promisify } from 'node:util'
 import { engineFingerprint, stateHash } from '../backend/rule-journal'
+import { ruleFor } from '../game/military'
 import { heroesForRuleset } from '../game/catalog'
 import { ruleVersion, type Edition } from '../game/editions'
 import { act, createGame, getDecision, view } from '../game/engine'
-import { isKingdomPair, kingdomHeroesForEdition } from '../game/kingdoms-catalog'
+import { isKingdomPair, kingdomHero, kingdomHeroesForEdition } from '../game/kingdoms-catalog'
+import { kingdomSkills } from '../game/kingdoms'
+import { seatHero } from '../game/seat-skills'
 import type { Game } from '../game/types'
 import type { DecisionView } from '../game/skill-ui'
 
@@ -35,14 +38,16 @@ const maxActions = 22_000
 const maxTurnActions = 1_000
 const script = fileURLToPath(import.meta.url)
 const output = new URL('../docs/expansions/mobile-simulation.json', import.meta.url)
+const equipSlots = new Set(['武器','防具','+1马','-1马','宝物'])
 const stores = [
   'stars', 'fields', 'windWounds', 'rong', 'kong', 'kgLuoshenReserve',
   'mobilePower', 'mobileScepter', 'mobileArmy', 'mobileBrews', 'mobileGrain', 'btHidden', 'btReserve',
-  'mobileFeng', 'mobileKuangbi', 'mobileBooks',
+  'mobileFeng', 'mobileKuangbi', 'mobileBooks', 'eastMemorial', 'eastBells', 'eastMercy', 'northRemoved',
 ]
 
 /** Card indexes in commands, reveal records and history are references, never owners. */
 export function checkCardOwnership(g: Game, counts = new Uint8Array(g.cards.length)) {
+  if (counts.length !== g.cards.length) counts = new Uint8Array(g.cards.length)
   counts.fill(0)
   function own(id: number) {
     if (!Number.isInteger(id) || id < 0 || id >= counts.length) throw Error('牌区含无效实体牌 ' + id)
@@ -60,8 +65,22 @@ export function checkCardOwnership(g: Game, counts = new Uint8Array(g.cards.leng
     }
     zone(player.hand)
     zone(player.equip)
+    if(player.equip.length){
+      const occupied=new Set<string>()
+      for(const id of player.equip){
+        const card=g.cards[id],slot=ruleFor(card.name)?.type
+        if(!slot||!equipSlots.has(slot))throw Error(player.hero+' 装备区含无效装备 '+id+':'+card.name)
+        if(occupied.has(slot))throw Error(player.hero+' 装备栏重复 '+slot+':'+player.equip.join(','))
+        if(card.name.startsWith('陷坚·')&&!player.flags.farTraps?.[id])throw Error('陷坚装备缺少来源 '+id)
+        occupied.add(slot)
+      }
+    }
+    if(player.flags.farTraps)for(const key of Object.keys(player.flags.farTraps)){
+      if(!player.equip.includes(+key)||!g.cards[+key].name.startsWith('陷坚·'))throw Error('陷坚标记未清理 '+key)
+    }
     zone(player.judge)
     const flags = player.flags
+    if (flags.westPiles) for(const cards of Object.values(flags.westPiles) as number[][])zone(cards)
     for (const key of stores) if (flags[key]) zone(flags[key])
     if (flags.mobileBrush) own(flags.mobileBrush.card)
     if (flags.zhoufu) own(flags.zhoufu.card)
@@ -127,7 +146,21 @@ function reconnect(g: Game, d: DecisionView) {
         throw Error('暗置武将泄露')
       }
       const pair = self.players[i].kingdom
-      if (i === d.seat && g.edition === 'mobile' && (!pair?.headId || !pair.deputyId)) throw Error('本席双将编号缺失')
+      if (g.edition === 'mobile') {
+        const original=restored.players[i]
+        if (!original.kingdom || !pair) throw Error('重连后国战槽位缺失')
+        for (const slot of ['head','deputy'] as const) {
+          const id=slot==='head'?'headId':'deputyId'
+          const hero=kingdomHero(original.kingdom[slot],g.edition)
+          if (!hero?.heroId) throw Error('原选将编号缺失')
+          if (original.flags.kgRemovedSlots?.includes(slot)) {
+            if (!original.flags.kgDisabledSlots?.includes(slot) || p.kingdom[slot] || p.kingdom[id] || pair[slot] || pair[id])
+              throw Error('已移除国战武将仍被投影')
+            const active=[...kingdomSkills(original,false),...seatHero(p)?.skills??[],...seatHero(self.players[i])?.skills??[]]
+            if (active.some(s=>s.skillId?.startsWith(hero.heroId+':'))) throw Error('已移除国战技能仍生效')
+          } else if (i===d.seat && (pair[id]!==hero.heroId || pair[slot]!==hero.name)) throw Error('本席双将编号缺失或错误')
+        }
+      }
     } else if (p.alive && p.role && p.role !== '主公') throw Error('未公开身份泄露')
   }
   return restored

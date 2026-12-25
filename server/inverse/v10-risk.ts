@@ -29,6 +29,9 @@ export function response(b:V8Context['b'],s:number,j:number,rel:number[]){
 type P=V8Context['b']['players'][number];
 type C=NonNullable<P['hand']>[number];
 const red=(c:C)=>c.suit==='红桃'||c.suit==='方块';
+// Equivalent inventories can accumulate roundoff in different orders across
+// runtimes. Keep the first legal option on ties, well below the .045 bonus.
+const STOCK_TIE_EPSILON=1e-12;
 /** Stochastic inventory allocation. Separate single-use resources from flexible skill cards;
  * each card can occupy at most one response slot. Recompute at each discard. */
 export function stock(c:V8Context,current:string){
@@ -97,7 +100,7 @@ export function stock(c:V8Context,current:string){
     const i=cards.findIndex(q=>a.id==='card:'+q.id);
     if(i<0)continue;
     const v=value(i)+(a.id===current?.045:0);
-    if(v>high){high=v;best=a.id;}
+    if(v>high+STOCK_TIE_EPSILON){high=v;best=a.id;}
   }
   return best;
 }

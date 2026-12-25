@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { heroes } from '../../game/catalog'
+import { portraitByName } from '../../app/game-ui/public-portrait'
 import { Icon, Portrait } from '../../app/game-ui/visuals'
 import { useShellBridge } from '../../app/game-ui/shell-context'
 import { PlatformShell } from './platform-shell'
@@ -56,11 +56,6 @@ const accessNames: Record<string, string> = {
 const pages = ['牌桌', '账号', '匹配', '好友', '战绩', '赛事', '观战', '社群', '通知'] as const
 type Page = (typeof pages)[number]
 type Do = (action: () => Promise<void>) => void
-
-const heroPortraitMap = new Map<string, number>()
-for (const h of heroes) {
-  if (!heroPortraitMap.has(h.name)) heroPortraitMap.set(h.name, h.portrait)
-}
 
 function fields(e: FormEvent<HTMLFormElement>) {
   e.preventDefault()
@@ -692,7 +687,7 @@ function Career({ run }: { run: Do }) {
         {matches.length === 0 && <p>完成一局真人对局后，战报和牌谱会显示在这里。</p>}
         <div className="career-list">
           {matches.map((m) => {
-            const pIdx = heroPortraitMap.get(m.hero)
+            const pIdx = portraitByName(m.hero)?.portrait
             return (
               <article className="career-card" key={m.id}>
                 {pIdx !== undefined ? (

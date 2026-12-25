@@ -42,20 +42,52 @@ function line(row:MemoryRow):ReplayLine {
   }
 }
 
+// Only physical owners, not history entries, skill targets, or marked hand
+// cards. Keep this list in sync with checkCardOwnership in simulate-mobile.
+const privatePiles:Record<string,string>={
+  stars:'星',fields:'田',windWounds:'伤',rong:'荣',kong:'箜',kgLuoshenReserve:'洛神暂存',
+  mobilePower:'权',mobileArmy:'破军扣置',mobileBrews:'醇',mobileScepter:'节',mobileGrain:'粮',
+  btHidden:'谦逊',btReserve:'清俭',mobileFeng:'锋',mobileKuangbi:'匡弼',mobileBooks:'书',
+  eastMemorial:'表',eastBells:'铃',
+}
 function playerPiles(g:Game,seat:number) {
   const f=g.players[seat].flags
-  const names:Record<string,string>={stars:'星',fields:'田',windWounds:'伤',rong:'荣',mobilePower:'权',kong:'箜',mobileArmy:'破军扣置',mobileBrews:'醇',mobileScepter:'节',btHidden:'谦逊',btReserve:'清俭'}
-  const groups=Object.entries(names).flatMap(([key,name])=>Array.isArray(f[key])&&f[key].length?
-    [{name,cards:f[key].filter((id:unknown)=>typeof id==='number'&&!!g.cards[id]).map((id:number)=>g.cards[id])}]:[])
-  if(f.mobileBrush && g.cards[f.mobileBrush.card])groups.push({name:'笔伐',cards:[g.cards[f.mobileBrush.card]]})
-  if(typeof f.ren==='number'&&g.cards[f.ren])groups.push({name:'任',cards:[g.cards[f.ren]]})
-  return groups
+  const groups=new Map<string,Game['cards']>()
+  const add=(name:string,ids:unknown)=>{
+    if(!Array.isArray(ids))return
+    for(const id of ids){
+      if(typeof id!=='number'||!g.cards[id])continue
+      const group=groups.get(name)
+      if(group)group.push(g.cards[id])
+      else groups.set(name,[g.cards[id]])
+    }
+  }
+  for(const [key,name] of Object.entries(privatePiles))add(name,f[key])
+  for(const [name,ids] of Object.entries(f.westPiles??{}))add(name,ids)
+  if(f.mobileBrush)add('笔伐',[f.mobileBrush.card])
+  if(f.zhoufu)add('咒',[f.zhoufu.card])
+  for(const [declared,id] of Object.entries(f.shefu??{}))add('伏兵 · '+declared,[id])
+  if(f.ren!=null)add('任',[f.ren])
+  return Array.from(groups,([name,cards])=>({name,cards}))
+}
+
+function tableZones(g:Game):NonNullable<ReplayFrame['zones']>{
+  // The engine stores these table-wide zones on the first seat, even if that
+  // seat has died. They do not belong to that player. A live cart is already
+  // counted in its owner's equipment and has no extra physical copy.
+  const {northRemoved,eastMercy}=g.players[0].flags
+  const cards=(ids:number[])=>ids.map(id=>g.cards[id])
+  return {
+    deck:cards([...g.pile].reverse()),discard:cards(g.discard),table:cards(g.table),
+    ...(northRemoved?.length?{removed:cards(northRemoved)}:{}),
+    ...(eastMercy?.length?{mercy:cards(eastMercy)}:{}),
+  }
 }
 
 function makeFrame(r:Room,rev:number,at:number,full:boolean,rows:MemoryRow[],before?:Cursor):ReplayFrame {
   const g=r.game!
   const publicRoom=full?null:project(r,':replay:',null,at)
-  const face=publicRoom?.game??view(g,null,true)
+  const face=publicRoom?.game??view(g,null,full)
   const d=full?getDecision(g):null
   const layout=full?currentStargaze(g):null
   const stats=face.report?.stats
@@ -64,6 +96,7 @@ function makeFrame(r:Room,rev:number,at:number,full:boolean,rows:MemoryRow[],bef
   const emotes=(r.emoteFeed?.recent??[]).filter(e=>e.seq>(before?.emote??0)).map((e):ReplayLine=>({kind:'emote',seat:e.from,target:e.to,text:seatName(e.from)+' → '+seatName(e.to)+' · '+tableEmotes[e.kind].label}))
   return {rev,at,round:g.round,phase:g.phase,active:g.active,winner:g.winner,deckCount:face.deckCount,discardCount:face.discardCount,
     pending:full?(d?.seat??null):(publicRoom?.pendingSeat??null), last:face.lastCard,
+    ...(face.tableOrder?{tableOrder:face.tableOrder}:{}),
     players:face.players.map(p=>({seat:p.seat,name:p.name,hero:p.hero,...(p.heroId?{heroId:p.heroId}:{}),faction:p.faction,role:p.role,hp:p.hp,maxHp:p.maxHp,alive:p.alive,
       ...(full&&g.mode==='duel1v1'&&g.winner?{deployed:[...new Set([...(g.competition?.fallen[p.seat]??[]),p.hero])].filter(Boolean)}:{}),
       flipped:p.flipped,chained:p.chained,handCount:p.handCount,hand:p.hand,equip:p.equip,judge:p.judge,statuses:p.statuses,kingdom:p.kingdom,
@@ -73,7 +106,7 @@ function makeFrame(r:Room,rev:number,at:number,full:boolean,rows:MemoryRow[],bef
     resolution:(face.resolutionStack.length?face.resolutionStack:face.resolution?[face.resolution]:[]).map(p=>p.name+' · '+p.targets.map(t=>seatName(t.seat)+' '+(t.label??({pending:'待结算',active:'结算中',done:'结算完成',skipped:'已跳过'}[t.state]))).join(' ／ ')),
     shown:face.reveals.filter(s=>s.seq>(before?.reveal??0)).map(s=>({title:s.title,step:s.step,cards:s.cards,seat:s.seat,note:s.note,captions:s.captions})),
     lines:[...visibleHistory(rows,null,full).map(line).filter(replayableLine),...emotes],
-    ...(full?{zones:{deck:[...g.pile].reverse().map(id=>g.cards[id]),discard:g.discard.map(id=>g.cards[id]),table:g.table.map(id=>g.cards[id])}}:{}),
+    ...(full?{zones:tableZones(g)}:{}),
     ...(d?{choice:{prompt:d.prompt,options:d.options.map(o=>o.label),details:layout?['牌堆顶 '+layout.top.map(id=>describeCard(g,id)).join('、'),'牌堆底 '+layout.bottom.map(id=>describeCard(g,id)).join('、')]:undefined}}:{}),score}
 }
 function metadata(r:Room,scope:ReplayMeta['scope'],includeRules=false):ReplayMeta {

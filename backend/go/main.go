@@ -33,6 +33,23 @@ type bridge struct {
 	client *http.Client
 }
 
+// A single loopback worker serves bursts of simultaneous room projections.
+// Keep those connections available across bursts, retiring them before the
+// rules worker's five-second idle timeout. Never change the platform transport.
+func newRulesClient() *http.Client {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.MaxIdleConnsPerHost = 32
+	transport.MaxIdleConns = 128
+	transport.IdleConnTimeout = 3 * time.Second
+	return &http.Client{
+		Transport: transport,
+		Timeout:   185 * time.Second,
+		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+}
+
 func (b *bridge) call(ctx context.Context, route string, payload any) (int, []byte, error) {
 	body, err := json.Marshal(payload)
 	if err != nil {
@@ -224,7 +241,8 @@ func run() error {
 	if err != nil || engine.Scheme != "http" || engine.User != nil || !(engine.Hostname() == "localhost" || net.ParseIP(engine.Hostname()).IsLoopback()) {
 		return errors.New("INK_ENGINE_URL must be a loopback HTTP URL")
 	}
-	rules := &bridge{url: strings.TrimRight(engine.String(), "/"), token: token, client: &http.Client{Timeout: 185 * time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}}
+	rules := &bridge{url: strings.TrimRight(engine.String(), "/"), token: token, client: newRulesClient()}
+	defer rules.client.CloseIdleConnections()
 	lifetime, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	rooms := newRoomHub(lifetime, rules)

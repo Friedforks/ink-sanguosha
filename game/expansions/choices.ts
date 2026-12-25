@@ -3,6 +3,9 @@ import {moveToHand, ask, discard, label, opt, order, push, remove } from '../sha
 import type { Game, Task } from '../types'
 
 export const cardsOf = (g: Game, seat: number) => [...g.players[seat].hand,...g.players[seat].equip]
+/** For the owner deliberately offering their own card, never for external
+ * theft or forced removal. Those actions can still wear a siege engine. */
+export const offeredCards = (g:Game, seat:number) => cardsOf(g,seat).filter(id=>g.cards[id].suit!=='无花色')
 export const targetsOf = (g: Game, seat: number) => order(g,seat).filter(i=>i!==seat)
 export function chooseSeat(g: Game, seat: number, name: string, prompt: string, seats: number[], next: Task, optional=true) {
   if(!seats.length)return
@@ -12,7 +15,7 @@ export function chooseSeat(g: Game, seat: number, name: string, prompt: string, 
 }
 export function chooseCard(g: Game, seat: number, name: string, prompt: string, ids: number[], next: Task, optional=true) {
   if(!ids.length)return
-  const opts=ids.map(card=>opt('card:'+card,label(g,card),{...next,card}))
+  const opts=[...new Set(ids)].map(card=>opt('card:'+card,label(g,card),{...next,card}))
   if(optional)opts.push(opt('pass','放弃'))
   ask(g,seat,name+' · '+prompt,opts,{skill:name})
 }

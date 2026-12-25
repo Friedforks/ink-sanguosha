@@ -79,9 +79,18 @@ test('身份#645 天涛 · 同区多目标，未弃杀者失去体力，其他�
   run(g,{k:'endPhase',seat:1})
   pick(g,'zone:hand');pick(g,'target:2');pick(g,'target:3');pick(g,'confirm')
   pick(g,'hand');pick(g,'hand')
-  assert.equal(g.players[1].hp,3);assert.equal(g.players[2].hp,4)
+  assert.equal(g.players[1].hp,4);assert.equal(g.players[2].hp,4)
   assert.equal(g.players[3].hp,3);assert.deepEqual(g.players[3].equip,[armor])
   assert.ok(g.players.every(p=>!p.hand.length));conserved(g)
+})
+test('身份#645 天涛 · 只弃自己装备时体力不变',()=>{
+  const g=board(645)
+  const armor=give(g,1,'藤甲','equip')
+  run(g,{k:'endPhase',seat:1})
+  pick(g,'zone:equip');pick(g,'confirm')
+  assert.equal(g.players[1].hp,4)
+  assert.ok(g.discard.includes(armor))
+  conserved(g)
 })
 test('身份#645 神霈/回天 · 濒死授技，雷电伤害，额外回合及新轮直接死亡',()=>{
   const g=board(645),p=g.players[1]

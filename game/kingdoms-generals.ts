@@ -1,19 +1,22 @@
+import { addToEquip } from './shared'
 import { cardMeta } from './catalog'
+import { canSurvey } from './expansions/frontier/kingdom/formation'
+import { canExchange } from './expansions/frontier/kingdom/court'
 import { canSlash } from './cards'
 import { chooseCard, chooseSeat, cardsOf } from './expansions/choices'
 import { bindKingdomDeclaration, hiddenKingdomSlot, kingdomCanShow, kingdomSideOnShow, kingdomSkills } from './kingdoms'
 import { kingdomHero } from './kingdoms-catalog'
 import { rememberLook } from './match-memory'
 import { kingdomAlly, knownSide } from './kingdoms-cards'
-import { addToHand, ask, discard, draw, emit, label, log, moveToHand, opt, order, push, red, remove, skill, takeTop } from './shared'
+import { addToHand, ask, discard, draw, emit, label, log, moveToHand, opt, order, nextSeat, push, red, remove, skill, takeTop } from './shared'
 import type { Game, Option, Task } from './types'
 
 const equipment = (g: Game, seat: number) => cardsOf(g, seat).filter(id =>
   ['武器','防具','+1马','-1马'].includes(cardMeta[g.cards[id].name].type))
 const qingchengCards=(g:Game,seat:number)=>g.edition==='mobile'
   ?cardsOf(g,seat).filter(id=>!red(g,id,seat)):equipment(g,seat)
-const others = (g: Game, seat: number) => order(g, seat + 1).filter(i => i !== seat)
-const paired = (g: Game, i: number) => g.players[i].kingdom?.headShown && g.players[i].kingdom?.deputyShown
+const others = (g: Game, seat: number) => order(g,nextSeat(g,seat)).filter(i => i !== seat)
+const paired = (g: Game, i: number) => g.players[i].kingdom?.headShown && g.players[i].kingdom?.deputyShown && !g.players[i].flags.kgRemovedSlots?.length
 const canContest = (g: Game, seat: number) => others(g, seat).filter(i => g.players[i].hand.length && !skill(g,i,'谦节'))
 
 export function hasPrinted(g: Game, seat: number, name: string) {
@@ -33,6 +36,14 @@ export function scheduleKingdomSkill(g: Game, seat: number, name: string, other:
 
 export function kingdomPhaseSkills(g: Game, seat: number, phase: 'prepare' | 'play' | 'end') {
   if (g.mode !== 'kingdoms' && g.edition!=='mobile') return
+  if (phase==='play'&&g.mode==='kingdoms'&&g.edition==='mobile') scheduleKingdomSkill(g,seat,'奋迅')
+  if(phase==='play'&&g.players[seat].kingdom&&g.edition==='mobile'){
+    delete g.turn.kg24Fan
+    delete g.turn.kg24Recipients
+    delete g.turn.kg24GiftCount
+    for(const i of others(g,seat).reverse())if(hasPrinted(g,i,'鸩毒')&&g.players[i].hand.length)
+      push(g,{k:'kg24Poison',seat:i,to:seat})
+  }
   if (phase === 'prepare' && g.players[seat].hand.length) scheduleKingdomSkill(g, seat, '神智')
   if (phase === 'play' && g.players[seat].hand.length && canContest(g,seat).length) scheduleKingdomSkill(g, seat, '双刃')
   if (phase === 'end') for (const i of others(g, seat).reverse()) {
@@ -67,9 +78,19 @@ export function kingdomPairedDraw(g: Game, seat: number) {
     }
     options.push(choice)
   }
-  if(can('英姿')&&can('好施'))add(['英姿','好施'],opt('both','英姿与好施 · 摸五张牌',{k:'skillEvent',seat,name:'英姿'},{k:'forestCharity',seat,extra:1}))
+  if(g.edition==='mobile'&&skill(g,seat,'英姿')){
+    emit(g,{type:'skill',from:seat,label:'英姿'})
+    const three={k:'draw',seat,n:3}
+    if(can('好施')){
+      add(['好施'],opt('invoke','发动好施，共摸五张牌',{k:'forestCharity',seat,extra:1}))
+      ask(g,seat,'英姿 · 是否同时发动好施？',[...options,opt('pass','只摸三张牌',three)])
+      if(privateChoice)g.decision!.privateToActor=true
+    }else push(g,three)
+    return true
+  }
+  if(g.edition!=='mobile'&&can('英姿')&&can('好施'))add(['英姿','好施'],opt('both','英姿与好施 · 摸五张牌',{k:'skillEvent',seat,name:'英姿'},{k:'forestCharity',seat,extra:1}))
   if(can('好施'))add(['好施'],opt('haoshi','好施 · 额外摸两张牌',{k:'forestCharity',seat}))
-  if(can('英姿'))add(['英姿'],opt('yingzi','英姿 · 额外摸一张牌',{k:'drawSkill',seat,luoyi:false}))
+  if(g.edition!=='mobile'&&can('英姿'))add(['英姿'],opt('yingzi','英姿 · 额外摸一张牌',{k:'drawSkill',seat,luoyi:false}))
   if(can('突袭')&&others(g,seat).some(i=>g.players[i].hand.length))add(['突袭'],opt('raid','突袭 · 获得其他角色的手牌',{k:'raidPick',seat,picks:[]}))
   if(g.edition!=='mobile'&&can('裸衣'))add(['裸衣'],opt('luoyi','裸衣 · 少摸一张牌',{k:'drawSkill',seat,luoyi:true}))
   if(can('再起')&&p.hp<p.maxHp)add(['再起'],opt('rise','再起 · 展示牌堆顶牌',{k:'forestRise',seat}))
@@ -84,9 +105,19 @@ export function kingdomPairedDraw(g: Game, seat: number) {
 export function kingdomActiveOptions(g: Game, seat: number) {
   const p = g.players[seat], options: Option[] = []
   if (!p.kingdom && g.edition!=='mobile') return options
-  if (skill(g,seat,'奋迅') && cardsOf(g,seat).length && g.turn.fenxunTo === undefined)
+  if (!(p.kingdom&&g.edition==='mobile') && skill(g,seat,'奋迅') && cardsOf(g,seat).length && g.turn.fenxunTo === undefined)
     options.push(opt('skill:奋迅','奋迅 · 弃牌，令至一名角色的距离为1',{k:'kgFenxun',seat}))
   if (!p.kingdom) return options
+  if(g.edition==='mobile'&&skill(g,seat,'反间')&&!g.turn.kg24Fan&&p.hand.length&&others(g,seat).length)
+    options.push(opt('skill:反间','反间 · 明送一张手牌，令其弃置同花色牌或失去体力',{k:'kg24Fan',seat}))
+  if(g.edition==='mobile'&&skill(g,seat,'甘露')&&!g.turn.kg24Sweet&&order(g,seat).some(i=>canExchange(g,seat,i).length))
+    options.push(opt('skill:甘露','甘露 · 交换两人的装备',{k:'kg24Sweet',seat}))
+  if (g.edition==='mobile'&&skill(g,seat,'断绁')&&!g.turn.kg24Link&&others(g,seat).some(i=>!g.players[i].flags.chained))
+    options.push(opt('skill:断绁','断绁 · 横置一名角色和自己',{k:'kg24Duanxie',seat}))
+  if (g.edition==='mobile'&&skill(g,seat,'存嗣'))
+    options.push(opt('skill:存嗣','存嗣 · 移除糜夫人并授予勇决',{k:'kg24Cunsi',seat}))
+  if (g.edition==='mobile'&&skill(g,seat,'尚义')&&!g.turn.kgSurvey&&p.hand.length&&canSurvey(g,seat).length)
+    options.push(opt('skill:尚义','尚义 · 互看手牌或查看暗将',{k:'kg24Shangyi',seat}))
   if (skill(g,seat,'雄异') && !p.flags.kingdomXiongyi)
     options.push(opt('skill:雄异','雄异 · 同势力各摸三张',{k:'kgXiongyi',seat}))
   if (skill(g,seat,'倾城') && qingchengCards(g,seat).length && others(g,seat).some(i=>paired(g,i)))
@@ -111,9 +142,10 @@ export function handleKingdomGeneral(g: Game, t: Task) {
       if (name==='裸衣' && p.alive) chooseCard(g,seat,name,'摸牌结束，弃一张牌令本回合杀或决斗增伤',cardsOf(g,seat),{k:'kgLuoyiPay',seat})
       if (name === '神智' && p.hand.length)
         ask(g,seat,'神智 · 弃掉全部手牌？',[opt('invoke','发动神智',{k:'kgShenzhi',seat}),opt('pass','保留手牌')])
-      if (name === '淑慎') chooseSeat(g,seat,name,g.edition==='mobile'?'令一名其他角色摸一张牌':'令一名同势力角色摸一张牌',
-        g.edition==='mobile'?others(g,seat):others(g,seat).filter(i=>hidden?knownSide(g,i)===kingdomSideOnShow(g,seat,hidden):kingdomAlly(g,seat,i)),{k:'kgShushen',seat})
+      if (name === '淑慎') chooseSeat(g,seat,name,!p.kingdom?'令一名其他角色摸一张牌':'令一名同势力角色摸一张牌',
+        !p.kingdom?others(g,seat):others(g,seat).filter(i=>hidden?knownSide(g,i)===kingdomSideOnShow(g,seat,hidden):kingdomAlly(g,seat,i)),{k:'kgShushen',seat})
       if (name === '双刃' && p.hand.length) chooseSeat(g,seat,name,'选择拼点对手',canContest(g,seat),{k:'kgShuangren',seat})
+      if (name === '奋迅') chooseSeat(g,seat,name,'选择本回合距离视为一的角色',others(g,seat),{k:'kgFenxunPay',seat})
       if (name === '骁果' && g.players[to].alive) chooseCard(g,seat,name,'弃一张基本牌',p.hand.filter(id=>cardMeta[g.cards[id].name].type==='基本'),{k:'kgXiaoguo',seat,to})
       if (name === '礼让' && g.discard.includes(t.card)) chooseSeat(g,seat,name,'将'+label(g,t.card)+'交给另一人',others(g,seat),{k:'kgLirang',seat,card:t.card})
       if (name === '枭姬') push(g,{k:'lostEquip',seat})
@@ -121,14 +153,28 @@ export function handleKingdomGeneral(g: Game, t: Task) {
       if (name === '死谏') chooseSeat(g,seat,name,'弃置一名其他角色的一张牌',others(g,seat).filter(i=>cardsOf(g,i).length),{k:'kgSijian',seat})
       if (name === '随势' && (t.who===seat || kingdomAlly(g,seat,t.who))) {
         emit(g,{type:'skill',from:seat,label:name})
-        if (t.death) push(g,{k:'loseHp',to:seat,n:1})
+        if (t.death && g.edition==='mobile'&&p.hand.length) {
+          ask(g,seat,'随势 · 同势力角色死亡，选择代价',[
+            opt('lose','失去1点体力',{k:'loseHp',to:seat,n:1}),
+            opt('discard','弃置全部手牌',{k:'discard',cards:p.hand.slice()}),
+          ],{skill:name})
+        } else if (t.death) push(g,{k:'loseHp',to:seat,n:1})
         else draw(g,seat,1)
       }
       if (name === '狂斧' && g.players[to].alive) {
+        if (p.kingdom && g.edition==='mobile') {
+          if(cardsOf(g,to).length)ask(g,seat,'狂斧 · 选择如何处理目标的一张牌',[
+            opt('take','获得',{k:'kgKuangfuChoose',seat,to,take:true}),
+            opt('discard','弃置',{k:'kgKuangfuChoose',seat,to,take:false}),
+            opt('pass','放弃发动')
+          ],{skill:name})
+          if(hidden)bindKingdomDeclaration(g,seat,name)
+          break
+        }
         const options = g.players[to].equip.flatMap(card=>{
           const type = cardMeta[g.cards[card].name].type
           const choices = [opt('discard:'+card,'弃置 '+label(g,card),{k:'kgKuangfu',seat,to,card})]
-          if (!p.equip.some(id=>cardMeta[g.cards[id].name].type===type))
+          if (!p.flags.closedSlots?.includes(type)&&!p.equip.some(id=>cardMeta[g.cards[id].name].type===type))
             choices.push(opt('equip:'+card,'移入装备区 '+label(g,card),{k:'kgKuangfu',seat,to,card,equip:true}))
           return choices
         })
@@ -159,10 +205,14 @@ export function handleKingdomGeneral(g: Game, t: Task) {
       emit(g,{type:'skill',from:seat,to,label:'死谏'})
       push(g,{k:'cardChooseFrom',name:'死谏',from:seat,to,allowJudge:false,more:1})
       break
+    case 'kgKuangfuChoose':
+      emit(g,{type:'skill',from:seat,to,label:'狂斧'})
+      push(g,{k:'cardChooseFrom',from:seat,to,name:t.take?'狂斧 · 获得':'狂斧 · 弃置',take:t.take,allowJudge:false,more:1})
+      break
     case 'kgKuangfu':
       if (!g.players[to].equip.includes(t.card)) break
       emit(g,{type:'skill',from:seat,to,label:'狂斧'})
-      if (t.equip) { remove(g,t.card);p.equip.push(t.card) }
+      if (t.equip) { remove(g,t.card);addToEquip(g,seat,t.card) }
       else discard(g,t.card)
       break
     case 'kgXiaoguo': {
@@ -178,7 +228,8 @@ export function handleKingdomGeneral(g: Game, t: Task) {
     case 'kgFenxun': chooseCard(g,seat,'奋迅','选择弃置的牌',cardsOf(g,seat),{k:'kgFenxunTarget',seat});break
     case 'kgFenxunTarget': chooseSeat(g,seat,'奋迅','选择目标',others(g,seat),{k:'kgFenxunPay',seat,card:t.card});break
     case 'kgFenxunPay':
-      discard(g,t.card); g.turn.fenxunTo=to
+      if(t.card!=null)discard(g,t.card)
+      g.turn.fenxunTo=to
       emit(g,{type:'skill',from:seat,to,label:'奋迅'});break
     case 'kgXiongyi': {
       p.flags.kingdomXiongyi=true
@@ -220,7 +271,11 @@ export function handleKingdomGeneral(g: Game, t: Task) {
       push(g,{k:'fireContestStart',name:'双刃',seat,to,after:{k:'kgShuangrenResult',seat,to}})
       break
     case 'kgShuangrenResult': {
-      if (!t.won) { g.turn.kingdomEndPlay=true;break }
+      if (!t.won) {
+        if(p.kingdom&&g.edition==='mobile')g.turn.kgOnlySelf=seat
+        else g.turn.kingdomEndPlay=true
+        break
+      }
       const targets=others(g,seat).filter(i=>(i===to||(p.kingdom?kingdomAlly(g,to,i):g.players[to].faction===g.players[i].faction))&&canSlash(g,seat,i,[],true))
       chooseSeat(g,seat,'双刃','指定杀的目标',targets,{k:'kgShuangrenSlash',seat},false)
       break

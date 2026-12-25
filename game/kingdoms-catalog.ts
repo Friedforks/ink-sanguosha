@@ -5,6 +5,8 @@ export { kingdomDeck } from './kingdoms-deck'
 
 export type KingdomFaction = '魏' | '蜀' | '吴' | '群'
 export type KingdomHero = Print & {
+  /** Only national-war announcements without a corresponding guide ID use this key. */
+  noticeKey?: string
   name: string
   faction: KingdomFaction
   gender: '男' | '女'
@@ -88,16 +90,23 @@ const byName = new Map(kingdomHeroes.map(hero => [hero.name, hero]))
 // Each list describes the national-war side only. Never inherit the identity lord skill.
 const mobilePrints:Record<string,[number,string]>={
   刘备:[1,'仁德'],关羽:[2,'武圣'],张飞:[3,'咆哮'],诸葛亮:[4,'观星'],马超:[6,'马术'],黄月英:[7,'集智 奇才'],
-  孙权:[8,'制衡'],甘宁:[9,'奇袭'],大乔:[13,'国色 流离'],曹操:[15,'奸雄'],司马懿:[16,'反馈 鬼才'],夏侯惇:[17,'刚烈'],
+  孙权:[8,'制衡'],甘宁:[9,'奇袭 奋威'],大乔:[13,'国色 流离'],曹操:[15,'奸雄'],司马懿:[16,'反馈 鬼才'],夏侯惇:[17,'刚烈'],
   张辽:[18,'突袭'],许褚:[19,'裸衣'],郭嘉:[20,'天妒 遗计'],甄姬:[21,'洛神 倾国'],华佗:[22,'急救'],吕布:[23,'无双'],
   貂蝉:[24,'闭月 离间'],孙尚香:[25,'枭姬 结姻'],黄忠:[26,'烈弓'],夏侯渊:[28,'神速'],小乔:[30,'红颜'],张角:[32,'雷击 鬼道'],
   典韦:[34,'强袭'],荀彧:[35,'驱虎 节命'],庞统:[36,'连环 涅槃'],卧龙诸葛亮:[37,'八阵 火计 看破'],太史慈:[38,'天义'],
-  庞德:[39,'马术'],颜良文丑:[40,'双雄'],曹丕:[43,'行殇'],孙坚:[44,'英魂'],祝融:[46,'巨象 烈刃'],孟获:[47,'祸首 再起'],
+  庞德:[39,'马术'],颜良文丑:[40,'双雄'],曹丕:[43,'行殇 放逐'],孙坚:[44,'英魂'],祝融:[46,'巨象 烈刃'],孟获:[47,'祸首 再起'],
   贾诩:[48,'完杀 乱武'],鲁肃:[49,'好施 缔盟'],张郃:[50,'巧变'],刘禅:[53,'享乐 放权'],张昭张纮:[55,'直谏 固政'],
   蔡文姬:[57,'悲歌 断肠'],乐进:[82,'骁果'],丁奉:[87,'短兵 奋迅'],潘凤:[88,'狂斧'],甘夫人:[314,'淑慎 神智'],
   孔融:[316,'名士 礼让'],纪灵:[317,'双刃'],田丰:[318,'死谏 随势'],邹氏:[319,'祸水 倾城']
 }
 const mobileText:Record<string,string>={
+  烈弓:'在出牌阶段用杀时，若目标手牌数至少为你的体力值，或至多为你的攻击范围，可令其不能响应该杀。同时符合两项时，发动后对其伤害再加一。',
+  奋威:'锁定技。第一次明置甘宁时，你和已确定与你同势力的其他角色各得一枚阴阳鱼。出牌阶段可消耗一枚，摸一张或令本回合手牌上限加二。',
+  神速:'判定阶段前可跳过判定和摸牌，出牌阶段前可跳过出牌。每选一次，你视为对一名其他角色使用一张无距离限制的普通杀。',
+  强袭:'出牌阶段限一次。对自己造成一点伤害，或弃一张武器牌，再对攻击范围内一名其他角色造成一点伤害。用作代价的武器不计入范围。',
+  奋迅:'进入出牌阶段时可以选一名其他角色。本回合你计算到该角色的距离时视为一。',
+  狂斧:'使用杀对目标造成伤害后，你可获得或弃置其一张手牌或装备区的牌。',
+  随势:'锁定技。与你同势力的角色造成伤害令其他角色进入濒死时，你摸一张牌。同势力的其他角色死亡时，你须失去一点体力，或弃置全部手牌。',
   制衡:'每个出牌阶段可发动一次，弃一张或更多牌，再摸等量的牌。',
   洛神:'准备阶段可以判定。黑色判定牌生效后立即归你，然后你可以继续判定。',
   枭姬:'每失去一张装备区的牌，可以摸两张牌。',
@@ -110,11 +119,13 @@ const mobileText:Record<string,string>={
   集智:'使用一张实体锦囊牌时，若它未经转化，可以摸一张牌。延时锦囊也能触发。',
   裸衣:'摸牌阶段结束时可以弃掉一张牌。若如此做，本回合你用杀或决斗对目标造成的伤害增加一点。',
   倾城:'出牌阶段弃一张黑色牌，可暗置另一名双将均明置角色的一张武将牌。若弃的是装备牌，可再对另一名符合条件的角色结算一次。',
-  淑慎:'每回复一点体力，可以令一名其他角色摸一张牌。',骁果:xiaoguoText,
+  放逐:'每次受到伤害后，可翻转另一名角色的武将牌，再让其摸牌，张数为你已损失的体力值。',
+  双刃:'出牌阶段开始可与另一人拼点。若赢，视为对该角色或其同势力的另一人使用普通杀，不计次数与距离。否则本阶段对其他角色不能使用牌。',
+  淑慎:'每回复一点体力，或一次失去的牌比当前体力多时，可以令一名同势力的其他角色摸一张牌。',骁果:xiaoguoText,
 }
 // Announcements 2152, 2342, 2368 and 2446 describe a different national-war
 // printing. Keep these out of the mobile draft until their rules are reconciled.
-export const mobileKingdomHolds:ReadonlySet<number>=new Set([9,26,28,34,43,87,88,314,317,318,321,322,52,324,325])
+export const mobileKingdomHolds:ReadonlySet<number>=new Set()
 const mobileRoster: KingdomHero[] = kingdomHeroes.flatMap(h=>{
   const spec=mobilePrints[h.name]
   if(!spec||mobileKingdomHolds.has(spec[0]))return []
@@ -122,18 +133,121 @@ const mobileRoster: KingdomHero[] = kingdomHeroes.flatMap(h=>{
   const skills=printed.split(' ').map(name=>({name,description:mobileText[name]??h.skills.find(s=>s.name===name)!.description}))
   return [printHero({...h,hp:id===17?2.5:h.hp,skills},'kingdoms',id)]
 })
+// National-war expansions use their own fish count, independent of single-general HP.
+const additions:[number,Entry][]=[
+  [92,['群','何太后',1.5,4092,'女',
+    ['鸩毒','其他角色的出牌阶段开始时，可弃一张手牌，令其视为使用酒。酒结算后，你对其造成一点伤害。'],
+    ['戚乱','每个回合结束时，该回合你每杀死过一名其他角色，摸三张牌。']]],
+  [147,['吴','界周泰',2,4147,'男',
+    ['不屈','锁定技。濒死求救轮到自己时，以牌堆顶一张牌作为创。若点数与已有的创重复，弃置新牌，否则回复至一点体力。有创时手牌上限为创的张数。'],
+    ['奋激','每个回合结束时，若该回合的角色没有手牌，你可令其摸两张牌，然后自己失去一点体力。']]],
+  [152,['蜀','界刘备',2,4152,'男',
+    ['仁德','出牌阶段，可将任意张手牌交给一名本阶段未以此法受赠的其他角色。给出本阶段第二张牌后，可以视为使用一张基本牌。']]],
+  [161,['吴','界周瑜',1.5,4161,'男',
+    ['英姿','锁定技。摸牌阶段多摸一张，手牌上限按体力上限计算。'],
+    ['反间','出牌阶段限一次。公开交给另一人一张手牌。对方须失去一点体力，或展示全部手牌后弃置手牌和装备中与赠牌花色相同的所有牌。']]],
+  [170,['魏','李典',1.5,4170,'男',
+    ['恂恂','摸牌阶段开始时，可以查看牌堆顶四张牌，选两张放回牌堆顶，其余放至牌堆底。'],
+    ['忘隙','你和其他角色之间每发生一点伤害，造成者和受伤者为你们两人时，你可令双方各摸一张牌。']]],
+  [311,['吴','界小乔',1.5,4311,'女',
+    ['天香','受到伤害时，可弃一张红桃手牌防止此次伤害，并选另一人。令其受到一点伤害后按已损失体力摸牌，至多五张，或令其失去一点体力并取得你弃的牌。'],
+    ['红颜','锁定技。你的黑桃手牌和黑桃判定牌按红桃结算。任何角色的红桃判定生效前，由你指定最终花色。']]],
+  [51,['魏','邓艾',2,4051,'男',
+    ['屯田','回合外失去牌后，你可判定。若生效牌不是红桃，将它放在武将牌上作为田。每有一张田，你到其他人的距离减一。'],
+    ['急袭','主将技。此牌少计半枚阴阳鱼。你可以将一张田当顺手牵羊使用。'],
+    ['资粮','副将技。同势力角色受到伤害后，可以交给其一张田。']]],
+  [54,['吴','孙策',2,4054,'男',
+    ['激昂','使用红色杀或决斗指定目标后，或成为这两类牌的目标后，可以摸一张牌。'],
+    ['鹰扬','拼点牌亮出后，可以将自己的点数加三或减三。调整后最少为一点，最多为十三点。'],
+    ['魂殇','副将技，锁定技。此牌少计半枚阴阳鱼。准备阶段若体力不高于一点，本回合获得英魂与英姿。摸牌阶段多摸一张，手牌上限按体力上限计算。']]],
+  [165,['魏','界司马懿',1.5,4165,'男',
+    ['反馈','每次受到伤害后，可以获得伤害来源的一张手牌或装备。'],
+    ['鬼才','判定牌生效前，可以用自己的一张手牌或装备区的牌替换判定牌。']]],
+  [106,['蜀','马谡',1.5,4106,'男',
+    ['散谣','出牌阶段限一次。弃置一张牌，令一名当前体力最多的角色受到你造成的一点伤害。'],
+    ['制蛮','对其他角色造成伤害时，可防止之，获得其装备区或判定区的一张牌。若对方与你同势力，对方还可以更换自己的副将。']]],
+  [308,['蜀','界魏延',2,4308,'男',
+    ['狂骨','每次对距离一以内的角色造成伤害后，可选择回复一点体力或摸一张牌。伤害扣减体力前确定距离。']]],
+  [113,['魏','荀攸',1.5,4113,'男',
+    ['奇策','出牌阶段限一次。将全部手牌作为一张普通锦囊使用，目标数不得多于所用手牌数。结算后可以变更你的副将。'],
+    ['智愚','受到伤害后可摸一张，随后展示全部手牌。若手牌同色，伤害来源须弃置一张手牌。']]],
+  [320,['蜀','蒋琬费祎',1.5,4320,'男',
+    ['生息','弃牌阶段开始，本回合未造成过伤害时可摸两张牌。'],
+    ['守成','同势力角色在其回合外失去最后一张手牌时，可以令其摸一张。']]],
+  [323,['吴','陈武董袭',2,4323,'男',
+    ['断绁','出牌阶段限一次。横置一名其他角色，再横置自己。'],
+    ['奋命','结束阶段，若你已横置，可弃置所有横置角色各一张牌，包括自己。']]],
+  [327,['吴','吕范',1.5,4327,'男',
+    ['调度','同势力角色使用装备牌时可摸一张。出牌阶段开始时，可取得同势力角色的一张装备牌，再决定是否交给另一人。'],
+    ['典财','他人出牌阶段结束时，若本阶段你至少失去与体力相等的牌，可补手牌至体力上限，随后可将副将换为同势力未在场的武将。']]],
+  [52,['蜀','姜维',2,51,'男',
+    ['挑衅','每个出牌阶段可选一名能攻击到你的其他角色一次。其须对你用杀，否则你弃置其一张牌。'],
+    ['天覆','主将技，阵法技。自己回合可用黑桃手牌作无懈可击。处于队列时，改为队列内角色的回合都可用黑色手牌作无懈可击。']]],
+  [321,['魏','臧霸',2,3321,'男',
+    ['横江','因受到属性伤害而解除连环时，可将这次伤害及传导中受伤的异势力角色手牌上限改为零，分别持续到其回合结束。']]],
+  [322,['蜀','糜夫人',1.5,4322,'女',
+    ['闺秀','明置糜夫人时可以摸两张牌。移除这张武将牌时，可以回复一点体力。'],
+    ['存嗣','出牌时可移除糜夫人，令一人摸两张并得到勇决。同势力角色出牌阶段使用的首张牌若为杀，进入弃牌堆时使用者可收回。']]],
+  [324,['群','张任',2,4324,'男',
+    ['穿心','锁定技。杀或决斗打伤目标后，若其与你势力不同、双方副将明暗状态相同，每满足一项令其弃一张牌。首次同时满足两项还移除其副将。'],
+    ['锋矢','锁定技，阵法技。每回合使用的首张牌不受距离限制。若你正在围攻或被围攻，效果改为该牌不能被响应。']]],
+  [325,['吴','蒋钦',2,4325,'男',
+    ['尚义','每个出牌阶段可让一名其他角色查看你的手牌一次。随后可查看其手牌并选择是否弃掉其中一张黑色牌，也可改看其全部暗将。'],
+    ['鸟翔','锁定技，阵法技。你使用的红色杀须两张闪才能抵消。若你正在围攻，则此效果适用于你使用的所有杀。']]],
+]
+for(const [id,[faction,name,hp,portrait,gender,...rows]] of additions)
+  mobileRoster.push(printHero({name,faction,hp,portrait,gender,skills:rows.map(([name,description])=>({name,description}))},'kingdoms',id))
+// Notice-only generals have no official catalogue number. The stable source key
+// is deliberately not a number, so the identity version cannot be mistaken for this one.
+const noticeRoster:[string,Entry][]=[
+  ['notice-2424-wuguotai',['吴','吴国太',1.5,5003,'女',
+    ['补益','每回合限一次。同势力角色脱离濒死时，可向伤害来源下达一道军令。若其未执行，被救者再回复一点体力。'],
+    ['甘露','每个出牌阶段一次，交换任意两人的装备。双方装备数量之差不能超过你已损失的体力。']]],
+  ['notice-2446-bianfuren',['魏','卞夫人',1.5,5004,'女',
+    ['挽危','其他人要取得或弃置你的牌时，可以改由你来选出失去的牌。'],
+    ['约俭','锁定技。同势力角色的手牌上限等于其体力上限。若你在自己回合内没用牌指定过其他势力的角色，回合结束时回复一点体力。']]],
+  ['notice-2368-gongsunzan',['群','公孙瓒',2,5001,'男',
+    ['义从','锁定技。本轮每造成一次伤害，你到他人的距离减一。每受到一次伤害，他人到你的距离加一。任一项达到三时，从牌堆获得一张杀或闪。'],
+    ['衡轭','锁定技，阵法技。与你同队列的其他角色也有你义从的两项距离修正，各最多两点。']]],
+  ['notice-2368-caohong',['魏','曹洪',2,5002,'男',
+    ['鹤翼','锁定技，阵法技。单独时你有飞影，他人计算与你的距离加一。若进入队列，改由队列中的其他角色享有飞影。']]],
+]
+for(const [noticeKey,[faction,name,hp,portrait,gender,...rows]] of noticeRoster){
+  const heroId='mobile:kingdoms:'+noticeKey
+  mobileRoster.push({name,faction,hp,portrait,gender,noticeKey,heroId,edition:'mobile',
+    skills:rows.map(([name,description])=>({name,description,skillId:heroId+':'+name}))})
+}
 const classicRoster=kingdomHeroes.map(h=>classicPrint(h,'kingdoms'))
 const classicIndex=new Map(classicRoster.map(h=>[h.name,h]))
 const mobileIndex=new Map(mobileRoster.map(h=>[h.name,h]))
 export const kingdomHeroesForEdition=(edition?:Edition)=>edition==='mobile'?mobileRoster:edition==='classic'?classicRoster:kingdomHeroes
 export const kingdomHero = (name: string,edition?:Edition) => (edition==='mobile'?mobileIndex:edition==='classic'?classicIndex:byName).get(name)
+  ?? (edition===undefined?mobileIndex.get(name):undefined)
+
+/** Shared by the engine, the projected seat and the draft. Hidden slots never get a skill list. */
+export function kingdomSkillAt(ability:{description:string},slot?:'head'|'deputy') {
+  if(ability.description.startsWith('主将技'))return slot==='head'
+  if(ability.description.startsWith('副将技'))return slot==='deputy'
+  return true
+}
+
+/** Count before rounding. The odd half also determines the first double-reveal reward. */
+export function kingdomPairHp(head:string,deputy:string,edition?:Edition) {
+  const a=kingdomHero(head,edition)!,b=kingdomHero(deputy,edition)!
+  return a.hp+b.hp-(a.officialId===51?0.5:0)-(b.officialId===54?0.5:0)
+}
 
 export function isKingdomPair(head: string, deputy: string) {
-  const first = byName.get(head)
-  return head !== deputy && !!first && first.faction === byName.get(deputy)?.faction
+  const first = kingdomHero(head)
+  return head.replace(/^界/,'') !== deputy.replace(/^界/,'') && !!first && first.faction === kingdomHero(deputy)?.faction
 }
 
 const partnerships: [string, string][] = [
+  ['界周瑜','小乔'],['界周瑜','界小乔'],['界周瑜','孙策'],['界周瑜','黄盖'],
+  ['孙权','界周泰'],['大乔','界小乔'],
+  ['界刘备','关羽'],['界刘备','张飞'],['界刘备','甘夫人'],
+  ['黄忠','界魏延'],
+  ['荀攸','荀彧'],
   ['曹操', '典韦'], ['曹操', '许褚'], ['夏侯惇', '夏侯渊'], ['曹丕', '甄姬'],
   ['刘备', '关羽'], ['刘备', '张飞'], ['刘备', '甘夫人'], ['诸葛亮', '黄月英'],
   ['卧龙诸葛亮', '黄月英'], ['卧龙诸葛亮', '庞统'], ['赵云', '刘禅'], ['黄忠', '魏延'], ['孟获', '祝融'],

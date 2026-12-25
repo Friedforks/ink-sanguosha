@@ -162,6 +162,9 @@ export function EmoteTools({
     const timer = setTimeout(() => setRecent(null), 2400)
     return () => clearTimeout(timer)
   }, [frame])
+  const canShowSeal = personal != null && room.game?.players[personal]?.statuses?.some(
+    (status) => status.id === 'eastRoyalSeal',
+  )
   const others = room.seats.filter(
     (s) => s.index !== personal && s.kind !== 'empty',
   )
@@ -230,7 +233,7 @@ export function EmoteTools({
               ))}
             </select>
             <div>
-              {(Object.keys(tableEmotes) as EmoteKind[]).map((k) => (
+              {(Object.keys(tableEmotes) as EmoteKind[]).filter((k) => k !== 'seal' || canShowSeal).map((k) => (
                 <button
                   type="button"
                   key={k}

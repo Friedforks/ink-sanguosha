@@ -1,5 +1,6 @@
+import { blockedResponse,frontierBonus } from "./frontier"
 import { canSlash, playable } from '../cards'
-import { ask, effectiveSuit, emit, label, opt, push, skill } from '../shared'
+import { ask, effectiveSuit, emit, label, opt, push, reduceMaxHp, skill } from '../shared'
 import type { Game, Option, Task } from '../types'
 import { cardsOf } from './choices'
 import { chooseCards, chooseZone } from './picks'
@@ -15,7 +16,7 @@ export function soulCost(g:Game,seat:number) {
 }
 function soulCandidates(g:Game,seat:number,name:string,req?:Task) {
   return cardsOf(g,seat).filter(id=>souls[effectiveSuit(g,seat,id)]===name&&
-    !(req?.handLocked&&g.players[seat].hand.includes(id)))
+    !(req?.handLocked&&g.players[seat].hand.includes(id))&&(!req||!blockedResponse(g,seat,name,[id])))
 }
 function payable(g:Game,seat:number,name:string,ids:number[],req?:Task) {
   if(req)return req.useSlashTo===undefined||canSlash(g,seat,req.useSlashTo,ids)
@@ -53,13 +54,14 @@ export function phaseDrawCount(g:Game,seat:number,base:number){
   const p=g.players[seat]
   const orange=p.flags.oranges>0&&g.players.some((_,i)=>skill(g,i,'怀橘'))?1:0
   const openingPenalty=(g.mode==='duel1v1'||g.mode==='team2v2')&&g.turns===1&&seat===g.competition?.first?1:0
-  return Math.max(0,base-openingPenalty+orange+(!usesMobileGodZhaoyun(g)&&skill(g,seat,'绝境')?Math.max(0,p.maxHp-p.hp):0))
+  return Math.max(0,base-openingPenalty+orange+frontierBonus(g,'drawBonus',seat)+(!usesMobileGodZhaoyun(g)&&skill(g,seat,'绝境')?Math.max(0,p.maxHp-p.hp):0))
 }
 export function mountGodPrepare(g:Game,seat:number){
   const p=g.players[seat]
   if(skill(g,seat,'拜印')&&!p.flags.拜印&&(p.flags.huishiReady==='拜印'||p.flags.endurance>=4)){
-    p.flags.拜印=true;p.hp=Math.min(p.hp,--p.maxHp);(p.flags.gainedSkills??=[]).push('极略')
+    p.flags.拜印=true
     emit(g,{type:'skill',from:seat,label:'拜印'})
+    if(reduceMaxHp(g,seat))(p.flags.gainedSkills??=[]).push('极略')
   }
 }
 export function handleMountainGod(g:Game,t:Task):boolean{

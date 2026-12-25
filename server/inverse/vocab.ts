@@ -1,5 +1,6 @@
-import { cardMeta, heroes } from '../../game/catalog';
+import { cardMeta, heroes as availableHeroes } from '../../game/catalog';
 import { kingdomHeroes, isPerfectPair } from '../../game/kingdoms-catalog';
+import draftData from './weights/v9/draft.json';
 
 export const MAX_SEATS = 8;
 export const MAX_HAND = 20;
@@ -175,11 +176,14 @@ export function buildHeroAttrVector(
   return vec;
 }
 
+// V8 belief and V9 draft share the same frozen 138-print catalog. Enabling
+// another classic pack must not renumber existing embeddings or access row
+// 139 of the 139-row (including UNK) belief tables.
+const heroNames = Object.keys(draftData.factions).sort();
+const heroes = availableHeroes.filter(h => Object.hasOwn(draftData.factions, h.name));
 const stdHeroByName = new Map(heroes.map((h) => [h.name, h]));
 const kgHeroByName = new Map(kingdomHeroes.map((h) => [h.name, h]));
 
-// Deterministic tables built from ink-sanguosha catalog
-const heroNames = Array.from(new Set(heroes.map((h) => h.name))).sort();
 const stdHeroAttrTable: number[][] = [
   new Array<number>(HERO_ATTR_DIM).fill(0),
   ...heroNames.map((n) => {
@@ -187,7 +191,9 @@ const stdHeroAttrTable: number[][] = [
     return h ? buildHeroAttrVector(h.hp, h.skills, false) : new Array<number>(HERO_ATTR_DIM).fill(0);
   }),
 ];
-const cardNames = Array.from(new Set(Object.keys(cardMeta))).sort();
+// Derived equipment released after the frozen model maps to UNK. Do not shift
+// existing equipment rows, hero offsets or event/skill symbols.
+const cardNames = Object.keys(cardMeta).filter(name=>!name.startsWith('陷坚·')&&!name.startsWith('大攻车·')&&!['愁醴','霹雳车','七宝刀','美人计','笑里藏刀'].includes(name)).sort();
 const skillNames = Array.from(
   new Set(heroes.flatMap((h) => h.skills.map((s) => s.name))),
 ).sort();
@@ -429,11 +435,11 @@ export function vocabSpecForMode(mode?: string) {
 
 export function buildVocabMaps(kind: 'standard' | 'kingdoms' | 'competitive') {
   const cardMetaType = Object.fromEntries(
-    Object.entries(cardMeta).map(([k, v]) => [k, v.type]),
+    Object.entries(cardMeta).filter(([k])=>cardNameToId.has(k)).map(([k, v]) => [k, v.type]),
   );
   const cardMetaRange = Object.fromEntries(
     Object.entries(cardMeta)
-      .filter(([, v]) => v.range !== undefined)
+      .filter(([k, v]) => cardNameToId.has(k) && v.range !== undefined)
       .map(([k, v]) => [k, v.range]),
   );
   if (kind === 'kingdoms') {

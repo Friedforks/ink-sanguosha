@@ -1,5 +1,7 @@
+import { frontier } from "./expansions/frontier"
 import { seatStatus } from './seat-status';
 import { usesMobileGodZhaoyun } from './god-zhaoyun-version';
+import {arrival,mobileDuel,openingHand} from './expansions/frontier/duel'
 import {rememberDecision,describeCard} from './match-memory';
 import {campStart,handleGodThunder} from './expansions/thunder-gods';
 import {handlePicks} from './expansions/picks';
@@ -29,9 +31,9 @@ import {handleForest} from './forest';
 import { finalReport, newMatchStats } from './match-report';
 import { handleGeneral } from './generals';
 import { handlePhase } from './phases';
-import { handleReaction } from './reactions';
+import { finishPendingBurials, handleReaction } from './reactions';
 import { closePlay, snapshot, startTarget, targetResult } from './resolution';
-import {moveToHand, discard, draw, emit, log, opt, order, push, remove, shuffled, skill, skillChanges } from './shared';
+import {moveToHand, discard, draw, emit, log, opt, order, nextSeat, push, remove, shuffled, skill, skillChanges } from './shared';
 import type { Game, Player, Task } from './types';
 import { currentStargaze, validStargaze, type DecisionView } from './skill-ui';
 export type { Game } from './types';
@@ -45,6 +47,7 @@ export function createGame(names: string[], seed?: number,ruleset:Ruleset='stand
   const physical=mode==='kingdoms'?kingdomDeck:mode==='standard'?deck:mode==='duel1v1'?military.filter(c=>c.name!=='闪电'):military;
   const g: Game = {
     ...(mode==='kingdoms'?{}:{godZhaoyunVersion:'mobile'}),...(seasonPool?{seasonPool}:{}),
+    ...(edition==='mobile'?{poolRevision:2 as const}:{}),
     mode,players: [], cards: physical.map((c,i)=>({...c,id:i})), pile: [], discard: [], table: [], stack: [],
     ...(edition?{edition,ruleVersion:ruleVersion(edition)}:{}),memory:{start:'deal',archived:0,rows:[]},ruleset:draftMode==='free'&&ruleset!=='all'?'expansion':ruleset,draftMode, active: 0, phase:'选将', round:0, turns:0, turn:{}, counter:initialDecisionCounter,
     rng: ((seed ?? 1) >>> 0) || 0x9e3779b9, secureRandom:seed===undefined,
@@ -74,7 +77,7 @@ function common(g: Game,t: Task): boolean {
     }
     case 'useFinish':closePlay(g,t.playId);break;
     case 'draft': {
-      const free=heroesForRuleset(g.ruleset,g.edition).filter(h=>!g.seasonPool?.heroes.includes(h.name)&&
+      const free=heroesForRuleset(g.ruleset,g.edition,g.poolRevision??1).filter(h=>!g.seasonPool?.heroes.includes(h.name)&&
         !g.players.some(p=>p.heroId&&h.heroId?p.heroId===h.heroId:p.hero===h.name));
       let pool=free;
       if(g.draftMode!=='free'){
@@ -97,24 +100,24 @@ function common(g: Game,t: Task): boolean {
       break;
     }
     case 'pickHero': {
-      const heroes=heroesForRuleset(g.ruleset,g.edition),p=g.players[t.seat],h=heroes.find(v=>t.heroId?v.heroId===t.heroId:v.name===t.hero)!;
+      const heroes=heroesForRuleset(g.ruleset,g.edition,g.poolRevision??1),p=g.players[t.seat],h=heroes.find(v=>t.heroId?v.heroId===t.heroId:v.name===t.hero)!;
       if(h.heroId){p.heroId=h.heroId;p.edition=h.edition}
       p.hero=h.name; p.faction=h.faction; p.gender=h.gender;
       p.hp=p.maxHp=h.hp+(p.role==='主公'?1:0);
       if(h.name==='神甘宁')p.hp-=3;
-      if(h.faction==='神')push(g,{k:'divineFaction',seat:t.seat});
+      if(h.faction==='神'||h.faction==='魔')push(g,{k:'divineFaction',seat:t.seat});
       if (p.role==='主公') {
         log(g,p.name+' 以 '+p.hero+' 出任主公。');
         if(g.draftMode==='free')break;
         const pool=shuffled(g,heroes.filter(v=>v!==h&&!g.seasonPool?.heroes.includes(v.name)));
-        for(const i of order(g,t.seat+1).filter(i=>i!==t.seat))
+        for(const i of order(g,nextSeat(g,t.seat)).filter(i=>i!==t.seat))
           g.players[i].flags.draft=pool.splice(0,3).map(v=>v.heroId??v.name);
       } else if(g.draftMode==='free')log(g,p.name+' 锁定了 '+p.hero+'。');
       else delete p.flags.draft;
       break;
     }
     case 'divineFaction':
-      g.decision={id:String(++g.counter),seat:t.seat,prompt:'神将 · 选择本局势力',options:['魏','蜀','吴','群'].map(faction=>opt('faction:'+faction,faction,{k:'setFaction',seat:t.seat,faction}))};break;
+      g.decision={id:String(++g.counter),seat:t.seat,prompt:(g.players[t.seat].faction==='魔'?'魔将':'神将')+' · 选择本局势力',options:['魏','蜀','吴','群'].map(faction=>opt('faction:'+faction,faction,{k:'setFaction',seat:t.seat,faction}))};break;
     case 'setFaction': g.players[t.seat].faction=t.faction;break;
     case 'deal':
       if(g.draftMode==='free')g.phase='发牌阶段';
@@ -124,17 +127,18 @@ function common(g: Game,t: Task): boolean {
         log(g,g.players[i].name+' 选择了 '+g.players[i].hero+'。');
         const extra=skill(g,i,'巨贾')?g.players[i].maxHp:0;
         if(extra)emit(g,{type:'skill',from:i,label:'巨贾',amount:extra});
-        draw(g,i,(g.mode==='team2v2'&&i===3?5:4)+extra);
+        draw(g,i,(g.mode==='team2v2'&&i===3?5:openingHand(g,i))+extra);
       }
       for(const seat of order(g,g.active).reverse()){
+        if(mobileDuel(g))arrival(g,seat)
         if(g.players[seat].hero==='神吕布')g.players[seat].flags.rage=2;
-        if(g.players[seat].hero==='神诸葛亮')push(g,{k:'godsFirstStars',seat});
+        if(g.players[seat].hero==='神诸葛亮'&&!g.players[seat].flags.silenced)push(g,{k:'godsFirstStars',seat});
       }
       for(const seat of order(g,g.active).reverse()){
         if(g.players[seat].hero==='陆绩')g.players[seat].flags.oranges=3;
-        if(g.players[seat].hero==='卢植')push(g,{k:'draw',seat,n:1},{k:'shadowRen',seat});
+        if(g.players[seat].hero==='卢植'&&!g.players[seat].flags.silenced)push(g,{k:'draw',seat,n:1},{k:'shadowRen',seat});
       }
-      for(const seat of order(g,g.active).reverse())if(g.players[seat].hero==='左慈')push(g,{k:'mountFirstAvatar',seat});
+      for(const seat of order(g,g.active).reverse())if((g.players[seat].hero==='左慈'||g.players[seat].heroId==='mobile:identity:294')&&!g.players[seat].flags.silenced)push(g,{k:'mountFirstAvatar',seat});
       if(g.edition==='mobile'&&g.mode!=='kingdoms')for(const seat of order(g,g.active).reverse())
         if(skill(g,seat,'先辅'))push(g,{k:'mobileXianfu',seat})
       break;
@@ -149,7 +153,7 @@ function common(g: Game,t: Task): boolean {
       break;
     case 'moveHand':
       if(g.players[t.to]?.alive) {
-        for(const id of t.cards ?? [t.card]) {moveToHand(g,t.to,id);}
+        for(const id of t.cards?new Set<number>(t.cards):[t.card]) {moveToHand(g,t.to,id);}
       }
       break;
     case 'heal': {
@@ -187,11 +191,14 @@ function common(g: Game,t: Task): boolean {
 }
 
 /** Drain only automatic tasks. The complete paused stack survives JSON storage and reconnects. */
+import { observeChanges } from './expansions/frontier/far/observer'
 export function settle(g: Game): Game {
   let n=0;
   while (!g.winner && !g.decision && g.stack.length) {
     if (++n>5000) throw new Error('规则结算未收束');
     const t=g.stack.pop()!;
+    try {
+    if(frontier(g,'handle').some(rule=>rule.handle?.(g,t)))continue;
     if(g.competition&&competitionTask(g,t))continue;
     if(t.k==='dying'&&usesMobileGodZhaoyun(g)&&skill(g,t.to,'绝境')){
       const p=g.players[t.to];
@@ -207,8 +214,12 @@ export function settle(g: Game): Game {
     if (!(common(g,t)||handlePhase(g,t)||handleReaction(g,t)||handleGeneral(g,t)||handleCard(g,t)||handleFire(g,t)||handleMilitary(g,t)||handleForest(g,t)||handleFireForestGod(g,t))) {
       if(!handleWind(g,t)&&!handleShadowGod(g,t))throw new Error('未知结算 '+t.k);
     }
+    } finally {
+      if(g.edition==='mobile'&&!g.winner&&g.mode!=='kingdoms'&&g.turns)observeChanges(g)
+    }
   }
   if(g.winner) {
+    if(g.poolRevision===2)finishPendingBurials(g);
     while(g.resolutionStack?.length)closePlay(g,g.resolutionStack.at(-1)!.id,true);
     g.stack=[];g.decision=null;g.phase='已结束';
   }
@@ -218,7 +229,7 @@ export function settle(g: Game): Game {
 export function getDecision(g: Game,seat?:number|null):DecisionView|null {
   const d=seatDecision(g,seat);
   return d ? {id:d.id,seat:d.seat,prompt:d.prompt,options:d.options.map(({id,label,next})=>{
-    if(g.mode==='team3v3'&&g.edition==='mobile'&&g.competition){
+    if((g.mode==='team3v3'||mobileDuel(g))&&g.edition==='mobile'&&g.competition){
       const slot=id.startsWith('pick-general:')?g.competition.pool[next[0]?.idx]:undefined
       const hero=slot?.open?slot.hero:id.startsWith('hero:')?next[0]?.hero:undefined
       if(hero)return {id,label,heroId:slot?.heroId??identityHero(hero,g.edition)?.heroId}
@@ -267,7 +278,13 @@ export function applyCardBatch(g:Game,seat:number,decisionId:string,ids:unknown)
   const next=structuredClone(g),t=batch.task,kind=batch.kind;
   const selected=(group:string)=>ids.filter(id=>batch.ui.cards.find(c=>c.id===id)?.group===group);
   let task:Task|undefined;
-  if(kind==='cardExtract'){
+  if(kind==='eastSelect'||kind==='eastBatch'){
+    task={...t.then,picks:[...t.picks.slice(0,-1),...ids]}
+  }else if(kind==='westSelect'){
+    task={...t.next,selected:[...t.selected.slice(0,-1),...ids]}
+  }else if(kind==='northSelect'){
+    task={...t.then,picked:[...t.picked.slice(0,-1),...ids]}
+  }else if(kind==='cardExtract'){
     const first=ids[0]<0?current.options.find(o=>o.id==='hand'):batchOption(next,ids[0]);
     if(!first)return null;
     task={...first.next[0],batchRest:ids.slice(1)};
@@ -323,6 +340,7 @@ export function view(g:Game,seat:number|null,omniscient=false) {
     resolution:resolution?snapshot(resolution):null,resolutionStack:(g.resolutionStack??[]).map(snapshot),
     deckCount:g.pile.length,discardCount:g.discard.length,lastCard:g.lastCard==null?null:{...g.cards[g.lastCard]},
     lastPlay:g.lastPlay?{...g.lastPlay,targets:[...g.lastPlay.targets]}:null,
+    ...(g.tableOrder?{tableOrder:[...g.tableOrder]}:{}),
     players:g.players.map((p,i)=>{
       const self=i===seat, known=omniscient||self||!!g.winner;
       const kingdom=kingdomView(p,known);
@@ -330,7 +348,7 @@ export function view(g:Game,seat:number|null,omniscient=false) {
       const showHero=g.phase!=='选将'||known||p.role==='主公'||g.draftMode==='free';
       const concealedFaction=g.phase==='选将'&&g.draftMode==='free'&&!known&&p.hero;
       return {
-        ...(showHero&&p.heroId&&!p.kingdom?{heroId:p.heroId,edition:g.edition}:{}),seat:i,name:p.name,hero:showHero?p.hero:'',faction:concealedFaction?heroesForRuleset(g.ruleset,g.edition).find(h=>h.name===p.hero)!.faction:showHero?p.faction:'',gender:showHero?p.gender:'',
+        ...(showHero&&p.heroId&&!p.kingdom?{heroId:p.heroId,edition:g.edition}:{}),seat:i,name:p.name,hero:showHero?p.hero:'',faction:concealedFaction?heroesForRuleset(g.ruleset,g.edition,g.poolRevision??1).find(h=>h.name===p.hero)!.faction:showHero?p.faction:'',gender:showHero?p.gender:'',
         ...(kingdom?{kingdom}:{}),
         ...(p.flags.flipped?{flipped:true}:{}),...(p.flags.chained?{chained:true}:{}),
         ...(typeof p.flags.rage==='number'?{rage:Number(p.flags.rage)}:{}),...(p.flags.stars?{starCount:p.flags.stars.length}:{}),

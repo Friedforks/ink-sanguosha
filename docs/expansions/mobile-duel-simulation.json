@@ -1,0 +1,1979 @@
+{
+  "engineFingerprint": "a50e20d1736d3343d64b9575578331e11acf32dd01b9bb28908f4bb007da0731",
+  "mode": "duel1v1",
+  "edition": "mobile",
+  "policy": "V16",
+  "seed": 811100,
+  "completed": 110,
+  "decisions": 51737,
+  "reloads": 1047,
+  "rows": [
+    {
+      "name": "何进",
+      "heroId": "mobile:identity:299",
+      "games": 30,
+      "seats": [
+        15,
+        15
+      ],
+      "positions": [
+        12,
+        7,
+        11
+      ],
+      "skillEvents": {
+        "谋诛": 218,
+        "延祸": 37
+      },
+      "roles": {
+        "冷色": 16,
+        "暖色": 14
+      },
+      "example": 811102
+    },
+    {
+      "name": "牛金",
+      "heroId": "mobile:identity:300",
+      "games": 51,
+      "seats": [
+        22,
+        29
+      ],
+      "positions": [
+        33,
+        11,
+        7
+      ],
+      "skillEvents": {
+        "挫锐": 101,
+        "裂围": 28
+      },
+      "roles": {
+        "冷色": 20,
+        "暖色": 31
+      },
+      "example": 811101
+    },
+    {
+      "name": "韩遂",
+      "heroId": "mobile:identity:301",
+      "games": 24,
+      "seats": [
+        12,
+        12
+      ],
+      "positions": [
+        9,
+        9,
+        6
+      ],
+      "skillEvents": {
+        "逆乱": 188,
+        "骁袭": 24
+      },
+      "roles": {
+        "暖色": 12,
+        "冷色": 12
+      },
+      "example": 811105
+    }
+  ],
+  "details": [
+    {
+      "seed": 811100,
+      "steps": 787,
+      "turns": 147,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:21",
+          "mobile:identity:16",
+          "mobile:identity:19"
+        ],
+        [
+          "mobile:identity:6",
+          "mobile:identity:4",
+          "mobile:identity:18"
+        ]
+      ]
+    },
+    {
+      "seed": 811101,
+      "steps": 305,
+      "turns": 48,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:15",
+          "mobile:identity:5"
+        ],
+        [
+          "mobile:identity:6",
+          "mobile:identity:7",
+          "mobile:identity:300"
+        ]
+      ]
+    },
+    {
+      "seed": 811102,
+      "steps": 281,
+      "turns": 44,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:5",
+          "mobile:identity:299",
+          "mobile:identity:23"
+        ],
+        [
+          "mobile:identity:16",
+          "mobile:identity:17",
+          "mobile:identity:19"
+        ]
+      ]
+    },
+    {
+      "seed": 811103,
+      "steps": 408,
+      "turns": 52,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:20",
+          "mobile:identity:7"
+        ],
+        [
+          "mobile:identity:300",
+          "mobile:identity:299",
+          "mobile:identity:12"
+        ]
+      ]
+    },
+    {
+      "seed": 811104,
+      "steps": 352,
+      "turns": 46,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:20",
+          "mobile:identity:300",
+          "mobile:identity:6"
+        ],
+        [
+          "mobile:identity:7",
+          "mobile:identity:21",
+          "mobile:identity:12"
+        ]
+      ]
+    },
+    {
+      "seed": 811105,
+      "steps": 404,
+      "turns": 58,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:20",
+          "mobile:identity:6",
+          "mobile:identity:5"
+        ],
+        [
+          "mobile:identity:15",
+          "mobile:identity:17",
+          "mobile:identity:301"
+        ]
+      ]
+    },
+    {
+      "seed": 811106,
+      "steps": 357,
+      "turns": 49,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:300",
+          "mobile:identity:16",
+          "mobile:identity:18"
+        ],
+        [
+          "mobile:identity:20",
+          "mobile:identity:21"
+        ]
+      ]
+    },
+    {
+      "seed": 811107,
+      "steps": 632,
+      "turns": 85,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:21"
+        ],
+        [
+          "mobile:identity:300",
+          "mobile:identity:18",
+          "mobile:identity:299"
+        ]
+      ]
+    },
+    {
+      "seed": 811108,
+      "steps": 539,
+      "turns": 80,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:20",
+          "mobile:identity:8"
+        ],
+        [
+          "mobile:identity:15",
+          "mobile:identity:18",
+          "mobile:identity:300"
+        ]
+      ]
+    },
+    {
+      "seed": 811109,
+      "steps": 798,
+      "turns": 153,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:7",
+          "mobile:identity:300"
+        ],
+        [
+          "mobile:identity:20",
+          "mobile:identity:6",
+          "mobile:identity:18"
+        ]
+      ]
+    },
+    {
+      "seed": 811110,
+      "steps": 371,
+      "turns": 60,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:299",
+          "mobile:identity:16"
+        ],
+        [
+          "mobile:identity:15",
+          "mobile:identity:21",
+          "mobile:identity:300"
+        ]
+      ]
+    },
+    {
+      "seed": 811111,
+      "steps": 1480,
+      "turns": 240,
+      "winner": "和局",
+      "deployed": [
+        [
+          "mobile:identity:16",
+          "mobile:identity:18"
+        ],
+        [
+          "mobile:identity:7",
+          "mobile:identity:4"
+        ]
+      ]
+    },
+    {
+      "seed": 811112,
+      "steps": 343,
+      "turns": 58,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:21",
+          "mobile:identity:301"
+        ],
+        [
+          "mobile:identity:16",
+          "mobile:identity:17",
+          "mobile:identity:19"
+        ]
+      ]
+    },
+    {
+      "seed": 811113,
+      "steps": 386,
+      "turns": 64,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:16",
+          "mobile:identity:17",
+          "mobile:identity:18"
+        ],
+        [
+          "mobile:identity:20",
+          "mobile:identity:6",
+          "mobile:identity:23"
+        ]
+      ]
+    },
+    {
+      "seed": 811114,
+      "steps": 582,
+      "turns": 110,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:20",
+          "mobile:identity:18",
+          "mobile:identity:12"
+        ],
+        [
+          "mobile:identity:5",
+          "mobile:identity:17",
+          "mobile:identity:9"
+        ]
+      ]
+    },
+    {
+      "seed": 811115,
+      "steps": 391,
+      "turns": 50,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:6",
+          "mobile:identity:7",
+          "mobile:identity:17"
+        ],
+        [
+          "mobile:identity:15",
+          "mobile:identity:12",
+          "mobile:identity:8"
+        ]
+      ]
+    },
+    {
+      "seed": 811116,
+      "steps": 275,
+      "turns": 46,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:20",
+          "mobile:identity:16",
+          "mobile:identity:12"
+        ],
+        [
+          "mobile:identity:300",
+          "mobile:identity:18",
+          "mobile:identity:19"
+        ]
+      ]
+    },
+    {
+      "seed": 811117,
+      "steps": 570,
+      "turns": 87,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:20",
+          "mobile:identity:21"
+        ],
+        [
+          "mobile:identity:15",
+          "mobile:identity:300",
+          "mobile:identity:23"
+        ]
+      ]
+    },
+    {
+      "seed": 811118,
+      "steps": 315,
+      "turns": 43,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:15",
+          "mobile:identity:12",
+          "mobile:identity:23"
+        ],
+        [
+          "mobile:identity:20",
+          "mobile:identity:7"
+        ]
+      ]
+    },
+    {
+      "seed": 811119,
+      "steps": 334,
+      "turns": 61,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:16",
+          "mobile:identity:5"
+        ],
+        [
+          "mobile:identity:15",
+          "mobile:identity:18",
+          "mobile:identity:300"
+        ]
+      ]
+    },
+    {
+      "seed": 811120,
+      "steps": 326,
+      "turns": 42,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:21",
+          "mobile:identity:17",
+          "mobile:identity:3"
+        ],
+        [
+          "mobile:identity:5",
+          "mobile:identity:299",
+          "mobile:identity:10"
+        ]
+      ]
+    },
+    {
+      "seed": 811121,
+      "steps": 855,
+      "turns": 115,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:21"
+        ],
+        [
+          "mobile:identity:20",
+          "mobile:identity:301",
+          "mobile:identity:9"
+        ]
+      ]
+    },
+    {
+      "seed": 811122,
+      "steps": 241,
+      "turns": 35,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:20",
+          "mobile:identity:21",
+          "mobile:identity:9"
+        ],
+        [
+          "mobile:identity:300"
+        ]
+      ]
+    },
+    {
+      "seed": 811123,
+      "steps": 564,
+      "turns": 108,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:301",
+          "mobile:identity:18",
+          "mobile:identity:3"
+        ],
+        [
+          "mobile:identity:300",
+          "mobile:identity:5"
+        ]
+      ]
+    },
+    {
+      "seed": 811124,
+      "steps": 449,
+      "turns": 67,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:300",
+          "mobile:identity:6",
+          "mobile:identity:5"
+        ],
+        [
+          "mobile:identity:21",
+          "mobile:identity:17"
+        ]
+      ]
+    },
+    {
+      "seed": 811125,
+      "steps": 374,
+      "turns": 65,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:6"
+        ],
+        [
+          "mobile:identity:20",
+          "mobile:identity:18",
+          "mobile:identity:19"
+        ]
+      ]
+    },
+    {
+      "seed": 811126,
+      "steps": 780,
+      "turns": 138,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:15",
+          "mobile:identity:6"
+        ],
+        [
+          "mobile:identity:300",
+          "mobile:identity:5",
+          "mobile:identity:9"
+        ]
+      ]
+    },
+    {
+      "seed": 811127,
+      "steps": 252,
+      "turns": 29,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:21",
+          "mobile:identity:299",
+          "mobile:identity:4"
+        ],
+        [
+          "mobile:identity:15",
+          "mobile:identity:18",
+          "mobile:identity:7"
+        ]
+      ]
+    },
+    {
+      "seed": 811128,
+      "steps": 470,
+      "turns": 76,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:6",
+          "mobile:identity:16",
+          "mobile:identity:19"
+        ],
+        [
+          "mobile:identity:299",
+          "mobile:identity:21",
+          "mobile:identity:9"
+        ]
+      ]
+    },
+    {
+      "seed": 811129,
+      "steps": 791,
+      "turns": 132,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:15",
+          "mobile:identity:7",
+          "mobile:identity:6"
+        ],
+        [
+          "mobile:identity:20",
+          "mobile:identity:16"
+        ]
+      ]
+    },
+    {
+      "seed": 811130,
+      "steps": 1365,
+      "turns": 202,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:15",
+          "mobile:identity:21"
+        ],
+        [
+          "mobile:identity:6",
+          "mobile:identity:7",
+          "mobile:identity:3"
+        ]
+      ]
+    },
+    {
+      "seed": 811131,
+      "steps": 310,
+      "turns": 37,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:15",
+          "mobile:identity:12"
+        ],
+        [
+          "mobile:identity:6",
+          "mobile:identity:7",
+          "mobile:identity:8"
+        ]
+      ]
+    },
+    {
+      "seed": 811132,
+      "steps": 349,
+      "turns": 49,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:7",
+          "mobile:identity:21",
+          "mobile:identity:3"
+        ],
+        [
+          "mobile:identity:300",
+          "mobile:identity:299",
+          "mobile:identity:12"
+        ]
+      ]
+    },
+    {
+      "seed": 811133,
+      "steps": 332,
+      "turns": 48,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:16",
+          "mobile:identity:18",
+          "mobile:identity:5"
+        ],
+        [
+          "mobile:identity:20",
+          "mobile:identity:21"
+        ]
+      ]
+    },
+    {
+      "seed": 811134,
+      "steps": 304,
+      "turns": 39,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:299",
+          "mobile:identity:5",
+          "mobile:identity:8"
+        ],
+        [
+          "mobile:identity:15",
+          "mobile:identity:20",
+          "mobile:identity:19"
+        ]
+      ]
+    },
+    {
+      "seed": 811135,
+      "steps": 683,
+      "turns": 114,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:300",
+          "mobile:identity:301",
+          "mobile:identity:10"
+        ],
+        [
+          "mobile:identity:7"
+        ]
+      ]
+    },
+    {
+      "seed": 811136,
+      "steps": 210,
+      "turns": 34,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:15",
+          "mobile:identity:5",
+          "mobile:identity:12"
+        ],
+        [
+          "mobile:identity:300"
+        ]
+      ]
+    },
+    {
+      "seed": 811137,
+      "steps": 241,
+      "turns": 37,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:15",
+          "mobile:identity:6",
+          "mobile:identity:299"
+        ],
+        [
+          "mobile:identity:300",
+          "mobile:identity:12",
+          "mobile:identity:23"
+        ]
+      ]
+    },
+    {
+      "seed": 811138,
+      "steps": 492,
+      "turns": 66,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:6",
+          "mobile:identity:300",
+          "mobile:identity:4"
+        ],
+        [
+          "mobile:identity:15",
+          "mobile:identity:20"
+        ]
+      ]
+    },
+    {
+      "seed": 811139,
+      "steps": 216,
+      "turns": 25,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:5",
+          "mobile:identity:4",
+          "mobile:identity:23"
+        ],
+        [
+          "mobile:identity:7"
+        ]
+      ]
+    },
+    {
+      "seed": 811140,
+      "steps": 330,
+      "turns": 50,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:5",
+          "mobile:identity:301",
+          "mobile:identity:2"
+        ],
+        [
+          "mobile:identity:20"
+        ]
+      ]
+    },
+    {
+      "seed": 811141,
+      "steps": 287,
+      "turns": 45,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:15",
+          "mobile:identity:18",
+          "mobile:identity:300"
+        ],
+        [
+          "mobile:identity:16",
+          "mobile:identity:17",
+          "mobile:identity:5"
+        ]
+      ]
+    },
+    {
+      "seed": 811142,
+      "steps": 565,
+      "turns": 83,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:20",
+          "mobile:identity:17"
+        ],
+        [
+          "mobile:identity:300",
+          "mobile:identity:7",
+          "mobile:identity:19"
+        ]
+      ]
+    },
+    {
+      "seed": 811143,
+      "steps": 531,
+      "turns": 83,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:20",
+          "mobile:identity:16",
+          "mobile:identity:18"
+        ],
+        [
+          "mobile:identity:7",
+          "mobile:identity:5",
+          "mobile:identity:21"
+        ]
+      ]
+    },
+    {
+      "seed": 811144,
+      "steps": 356,
+      "turns": 62,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:15",
+          "mobile:identity:16",
+          "mobile:identity:5"
+        ],
+        [
+          "mobile:identity:301",
+          "mobile:identity:300",
+          "mobile:identity:9"
+        ]
+      ]
+    },
+    {
+      "seed": 811145,
+      "steps": 275,
+      "turns": 42,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:20",
+          "mobile:identity:300",
+          "mobile:identity:17"
+        ],
+        [
+          "mobile:identity:6",
+          "mobile:identity:5",
+          "mobile:identity:301"
+        ]
+      ]
+    },
+    {
+      "seed": 811146,
+      "steps": 675,
+      "turns": 100,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:15",
+          "mobile:identity:21",
+          "mobile:identity:18"
+        ],
+        [
+          "mobile:identity:20",
+          "mobile:identity:6",
+          "mobile:identity:17"
+        ]
+      ]
+    },
+    {
+      "seed": 811147,
+      "steps": 261,
+      "turns": 35,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:20",
+          "mobile:identity:7",
+          "mobile:identity:17"
+        ],
+        [
+          "mobile:identity:300",
+          "mobile:identity:301",
+          "mobile:identity:23"
+        ]
+      ]
+    },
+    {
+      "seed": 811148,
+      "steps": 599,
+      "turns": 108,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:15",
+          "mobile:identity:7",
+          "mobile:identity:3"
+        ],
+        [
+          "mobile:identity:300",
+          "mobile:identity:16"
+        ]
+      ]
+    },
+    {
+      "seed": 811149,
+      "steps": 512,
+      "turns": 80,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:300",
+          "mobile:identity:5",
+          "mobile:identity:23"
+        ],
+        [
+          "mobile:identity:6",
+          "mobile:identity:3",
+          "mobile:identity:12"
+        ]
+      ]
+    },
+    {
+      "seed": 811150,
+      "steps": 501,
+      "turns": 71,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:299",
+          "mobile:identity:12",
+          "mobile:identity:8"
+        ],
+        [
+          "mobile:identity:20",
+          "mobile:identity:17",
+          "mobile:identity:18"
+        ]
+      ]
+    },
+    {
+      "seed": 811151,
+      "steps": 459,
+      "turns": 64,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:20",
+          "mobile:identity:16",
+          "mobile:identity:7"
+        ],
+        [
+          "mobile:identity:15",
+          "mobile:identity:18",
+          "mobile:identity:299"
+        ]
+      ]
+    },
+    {
+      "seed": 811152,
+      "steps": 597,
+      "turns": 82,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:23",
+          "mobile:identity:18",
+          "mobile:identity:8"
+        ],
+        [
+          "mobile:identity:21"
+        ]
+      ]
+    },
+    {
+      "seed": 811153,
+      "steps": 364,
+      "turns": 55,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:15",
+          "mobile:identity:17",
+          "mobile:identity:5"
+        ],
+        [
+          "mobile:identity:20",
+          "mobile:identity:16"
+        ]
+      ]
+    },
+    {
+      "seed": 811154,
+      "steps": 366,
+      "turns": 55,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:301",
+          "mobile:identity:17",
+          "mobile:identity:8"
+        ],
+        [
+          "mobile:identity:15",
+          "mobile:identity:19",
+          "mobile:identity:299"
+        ]
+      ]
+    },
+    {
+      "seed": 811155,
+      "steps": 463,
+      "turns": 65,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:15",
+          "mobile:identity:20",
+          "mobile:identity:18"
+        ],
+        [
+          "mobile:identity:7",
+          "mobile:identity:5",
+          "mobile:identity:300"
+        ]
+      ]
+    },
+    {
+      "seed": 811156,
+      "steps": 272,
+      "turns": 42,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:20",
+          "mobile:identity:21",
+          "mobile:identity:5"
+        ],
+        [
+          "mobile:identity:301",
+          "mobile:identity:300",
+          "mobile:identity:17"
+        ]
+      ]
+    },
+    {
+      "seed": 811157,
+      "steps": 729,
+      "turns": 125,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:300",
+          "mobile:identity:16",
+          "mobile:identity:8"
+        ],
+        [
+          "mobile:identity:6",
+          "mobile:identity:17",
+          "mobile:identity:301"
+        ]
+      ]
+    },
+    {
+      "seed": 811158,
+      "steps": 331,
+      "turns": 41,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:299",
+          "mobile:identity:7"
+        ],
+        [
+          "mobile:identity:20",
+          "mobile:identity:6",
+          "mobile:identity:23"
+        ]
+      ]
+    },
+    {
+      "seed": 811159,
+      "steps": 305,
+      "turns": 43,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:300",
+          "mobile:identity:18",
+          "mobile:identity:12"
+        ],
+        [
+          "mobile:identity:20",
+          "mobile:identity:17",
+          "mobile:identity:301"
+        ]
+      ]
+    },
+    {
+      "seed": 811160,
+      "steps": 444,
+      "turns": 66,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:7",
+          "mobile:identity:5",
+          "mobile:identity:301"
+        ],
+        [
+          "mobile:identity:300",
+          "mobile:identity:6",
+          "mobile:identity:299"
+        ]
+      ]
+    },
+    {
+      "seed": 811161,
+      "steps": 628,
+      "turns": 104,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:15",
+          "mobile:identity:20"
+        ],
+        [
+          "mobile:identity:5",
+          "mobile:identity:4",
+          "mobile:identity:12"
+        ]
+      ]
+    },
+    {
+      "seed": 811162,
+      "steps": 275,
+      "turns": 35,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:20",
+          "mobile:identity:21"
+        ],
+        [
+          "mobile:identity:301",
+          "mobile:identity:8",
+          "mobile:identity:9"
+        ]
+      ]
+    },
+    {
+      "seed": 811163,
+      "steps": 544,
+      "turns": 84,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:15",
+          "mobile:identity:21",
+          "mobile:identity:7"
+        ],
+        [
+          "mobile:identity:20",
+          "mobile:identity:6",
+          "mobile:identity:19"
+        ]
+      ]
+    },
+    {
+      "seed": 811164,
+      "steps": 380,
+      "turns": 59,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:299",
+          "mobile:identity:7",
+          "mobile:identity:16"
+        ],
+        [
+          "mobile:identity:15",
+          "mobile:identity:301",
+          "mobile:identity:9"
+        ]
+      ]
+    },
+    {
+      "seed": 811165,
+      "steps": 429,
+      "turns": 58,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:20",
+          "mobile:identity:17",
+          "mobile:identity:299"
+        ],
+        [
+          "mobile:identity:15",
+          "mobile:identity:8",
+          "mobile:identity:3"
+        ]
+      ]
+    },
+    {
+      "seed": 811166,
+      "steps": 609,
+      "turns": 71,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:300",
+          "mobile:identity:5",
+          "mobile:identity:299"
+        ],
+        [
+          "mobile:identity:20",
+          "mobile:identity:21",
+          "mobile:identity:17"
+        ]
+      ]
+    },
+    {
+      "seed": 811167,
+      "steps": 437,
+      "turns": 63,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:300",
+          "mobile:identity:17",
+          "mobile:identity:19"
+        ],
+        [
+          "mobile:identity:15",
+          "mobile:identity:21"
+        ]
+      ]
+    },
+    {
+      "seed": 811168,
+      "steps": 737,
+      "turns": 108,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:300",
+          "mobile:identity:12",
+          "mobile:identity:23"
+        ],
+        [
+          "mobile:identity:7",
+          "mobile:identity:21",
+          "mobile:identity:16"
+        ]
+      ]
+    },
+    {
+      "seed": 811169,
+      "steps": 613,
+      "turns": 104,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:5",
+          "mobile:identity:3",
+          "mobile:identity:17"
+        ],
+        [
+          "mobile:identity:7",
+          "mobile:identity:299"
+        ]
+      ]
+    },
+    {
+      "seed": 811170,
+      "steps": 575,
+      "turns": 94,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:299",
+          "mobile:identity:300",
+          "mobile:identity:17"
+        ],
+        [
+          "mobile:identity:23",
+          "mobile:identity:8",
+          "mobile:identity:19"
+        ]
+      ]
+    },
+    {
+      "seed": 811171,
+      "steps": 690,
+      "turns": 95,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:20"
+        ],
+        [
+          "mobile:identity:300",
+          "mobile:identity:18",
+          "mobile:identity:8"
+        ]
+      ]
+    },
+    {
+      "seed": 811172,
+      "steps": 678,
+      "turns": 111,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:15",
+          "mobile:identity:5",
+          "mobile:identity:301"
+        ],
+        [
+          "mobile:identity:300",
+          "mobile:identity:20"
+        ]
+      ]
+    },
+    {
+      "seed": 811173,
+      "steps": 423,
+      "turns": 51,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:7",
+          "mobile:identity:21",
+          "mobile:identity:16"
+        ],
+        [
+          "mobile:identity:6",
+          "mobile:identity:4",
+          "mobile:identity:12"
+        ]
+      ]
+    },
+    {
+      "seed": 811174,
+      "steps": 489,
+      "turns": 95,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:6",
+          "mobile:identity:3",
+          "mobile:identity:23"
+        ],
+        [
+          "mobile:identity:20",
+          "mobile:identity:18",
+          "mobile:identity:5"
+        ]
+      ]
+    },
+    {
+      "seed": 811175,
+      "steps": 236,
+      "turns": 33,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:15",
+          "mobile:identity:18"
+        ],
+        [
+          "mobile:identity:6",
+          "mobile:identity:16",
+          "mobile:identity:17"
+        ]
+      ]
+    },
+    {
+      "seed": 811176,
+      "steps": 218,
+      "turns": 30,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:299",
+          "mobile:identity:23",
+          "mobile:identity:17"
+        ],
+        [
+          "mobile:identity:16",
+          "mobile:identity:5",
+          "mobile:identity:12"
+        ]
+      ]
+    },
+    {
+      "seed": 811177,
+      "steps": 616,
+      "turns": 127,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:301",
+          "mobile:identity:17"
+        ],
+        [
+          "mobile:identity:300",
+          "mobile:identity:5",
+          "mobile:identity:19"
+        ]
+      ]
+    },
+    {
+      "seed": 811178,
+      "steps": 889,
+      "turns": 182,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:15",
+          "mobile:identity:20"
+        ],
+        [
+          "mobile:identity:16",
+          "mobile:identity:18",
+          "mobile:identity:5"
+        ]
+      ]
+    },
+    {
+      "seed": 811179,
+      "steps": 343,
+      "turns": 56,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:7"
+        ],
+        [
+          "mobile:identity:15",
+          "mobile:identity:18",
+          "mobile:identity:299"
+        ]
+      ]
+    },
+    {
+      "seed": 811180,
+      "steps": 351,
+      "turns": 40,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:20"
+        ],
+        [
+          "mobile:identity:7",
+          "mobile:identity:21",
+          "mobile:identity:16"
+        ]
+      ]
+    },
+    {
+      "seed": 811181,
+      "steps": 276,
+      "turns": 43,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:20",
+          "mobile:identity:6"
+        ],
+        [
+          "mobile:identity:15",
+          "mobile:identity:17",
+          "mobile:identity:300"
+        ]
+      ]
+    },
+    {
+      "seed": 811182,
+      "steps": 584,
+      "turns": 97,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:15",
+          "mobile:identity:18",
+          "mobile:identity:5"
+        ],
+        [
+          "mobile:identity:20"
+        ]
+      ]
+    },
+    {
+      "seed": 811183,
+      "steps": 273,
+      "turns": 34,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:6",
+          "mobile:identity:21",
+          "mobile:identity:17"
+        ],
+        [
+          "mobile:identity:7",
+          "mobile:identity:12",
+          "mobile:identity:23"
+        ]
+      ]
+    },
+    {
+      "seed": 811184,
+      "steps": 268,
+      "turns": 39,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:15",
+          "mobile:identity:19",
+          "mobile:identity:5"
+        ],
+        [
+          "mobile:identity:20"
+        ]
+      ]
+    },
+    {
+      "seed": 811185,
+      "steps": 485,
+      "turns": 92,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:15",
+          "mobile:identity:17",
+          "mobile:identity:18"
+        ],
+        [
+          "mobile:identity:16"
+        ]
+      ]
+    },
+    {
+      "seed": 811186,
+      "steps": 353,
+      "turns": 51,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:20",
+          "mobile:identity:5",
+          "mobile:identity:8"
+        ],
+        [
+          "mobile:identity:299",
+          "mobile:identity:17",
+          "mobile:identity:18"
+        ]
+      ]
+    },
+    {
+      "seed": 811187,
+      "steps": 729,
+      "turns": 131,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:16"
+        ],
+        [
+          "mobile:identity:15",
+          "mobile:identity:19",
+          "mobile:identity:299"
+        ]
+      ]
+    },
+    {
+      "seed": 811188,
+      "steps": 471,
+      "turns": 74,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:7"
+        ],
+        [
+          "mobile:identity:6",
+          "mobile:identity:300",
+          "mobile:identity:17"
+        ]
+      ]
+    },
+    {
+      "seed": 811189,
+      "steps": 784,
+      "turns": 137,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:21",
+          "mobile:identity:17"
+        ],
+        [
+          "mobile:identity:15",
+          "mobile:identity:16",
+          "mobile:identity:7"
+        ]
+      ]
+    },
+    {
+      "seed": 811190,
+      "steps": 390,
+      "turns": 67,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:300",
+          "mobile:identity:20",
+          "mobile:identity:16"
+        ],
+        [
+          "mobile:identity:6",
+          "mobile:identity:5"
+        ]
+      ]
+    },
+    {
+      "seed": 811191,
+      "steps": 267,
+      "turns": 45,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:6",
+          "mobile:identity:5"
+        ],
+        [
+          "mobile:identity:16",
+          "mobile:identity:18",
+          "mobile:identity:4"
+        ]
+      ]
+    },
+    {
+      "seed": 811192,
+      "steps": 356,
+      "turns": 57,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:301",
+          "mobile:identity:15",
+          "mobile:identity:6"
+        ],
+        [
+          "mobile:identity:299",
+          "mobile:identity:17"
+        ]
+      ]
+    },
+    {
+      "seed": 811193,
+      "steps": 422,
+      "turns": 69,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:20",
+          "mobile:identity:300",
+          "mobile:identity:17"
+        ],
+        [
+          "mobile:identity:6",
+          "mobile:identity:301",
+          "mobile:identity:23"
+        ]
+      ]
+    },
+    {
+      "seed": 811194,
+      "steps": 509,
+      "turns": 87,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:15",
+          "mobile:identity:18",
+          "mobile:identity:19"
+        ],
+        [
+          "mobile:identity:21",
+          "mobile:identity:5",
+          "mobile:identity:23"
+        ]
+      ]
+    },
+    {
+      "seed": 811195,
+      "steps": 606,
+      "turns": 89,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:16",
+          "mobile:identity:5",
+          "mobile:identity:12"
+        ],
+        [
+          "mobile:identity:300",
+          "mobile:identity:21",
+          "mobile:identity:18"
+        ]
+      ]
+    },
+    {
+      "seed": 811196,
+      "steps": 523,
+      "turns": 87,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:300",
+          "mobile:identity:6",
+          "mobile:identity:7"
+        ],
+        [
+          "mobile:identity:20",
+          "mobile:identity:17",
+          "mobile:identity:19"
+        ]
+      ]
+    },
+    {
+      "seed": 811197,
+      "steps": 214,
+      "turns": 29,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:6",
+          "mobile:identity:7"
+        ],
+        [
+          "mobile:identity:20",
+          "mobile:identity:18",
+          "mobile:identity:3"
+        ]
+      ]
+    },
+    {
+      "seed": 811198,
+      "steps": 623,
+      "turns": 119,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:301",
+          "mobile:identity:3",
+          "mobile:identity:19"
+        ],
+        [
+          "mobile:identity:6",
+          "mobile:identity:300"
+        ]
+      ]
+    },
+    {
+      "seed": 811199,
+      "steps": 324,
+      "turns": 41,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:21"
+        ],
+        [
+          "mobile:identity:300",
+          "mobile:identity:16",
+          "mobile:identity:18"
+        ]
+      ]
+    },
+    {
+      "seed": 811200,
+      "steps": 342,
+      "turns": 43,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:300",
+          "mobile:identity:19",
+          "mobile:identity:23"
+        ],
+        [
+          "mobile:identity:299",
+          "mobile:identity:21"
+        ]
+      ]
+    },
+    {
+      "seed": 811201,
+      "steps": 746,
+      "turns": 128,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:20",
+          "mobile:identity:21",
+          "mobile:identity:6"
+        ],
+        [
+          "mobile:identity:15",
+          "mobile:identity:16"
+        ]
+      ]
+    },
+    {
+      "seed": 811202,
+      "steps": 648,
+      "turns": 123,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:300",
+          "mobile:identity:6",
+          "mobile:identity:8"
+        ],
+        [
+          "mobile:identity:20"
+        ]
+      ]
+    },
+    {
+      "seed": 811203,
+      "steps": 446,
+      "turns": 74,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:300",
+          "mobile:identity:301",
+          "mobile:identity:299"
+        ],
+        [
+          "mobile:identity:6",
+          "mobile:identity:5",
+          "mobile:identity:21"
+        ]
+      ]
+    },
+    {
+      "seed": 811204,
+      "steps": 571,
+      "turns": 95,
+      "winner": "暖色胜利",
+      "deployed": [
+        [
+          "mobile:identity:15",
+          "mobile:identity:21",
+          "mobile:identity:7"
+        ],
+        [
+          "mobile:identity:16",
+          "mobile:identity:18",
+          "mobile:identity:299"
+        ]
+      ]
+    },
+    {
+      "seed": 811205,
+      "steps": 409,
+      "turns": 55,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:301",
+          "mobile:identity:8"
+        ],
+        [
+          "mobile:identity:15",
+          "mobile:identity:7",
+          "mobile:identity:23"
+        ]
+      ]
+    },
+    {
+      "seed": 811206,
+      "steps": 190,
+      "turns": 23,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:299",
+          "mobile:identity:9",
+          "mobile:identity:3"
+        ],
+        [
+          "mobile:identity:20",
+          "mobile:identity:7"
+        ]
+      ]
+    },
+    {
+      "seed": 811207,
+      "steps": 355,
+      "turns": 59,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:6",
+          "mobile:identity:16"
+        ],
+        [
+          "mobile:identity:15",
+          "mobile:identity:301",
+          "mobile:identity:3"
+        ]
+      ]
+    },
+    {
+      "seed": 811208,
+      "steps": 382,
+      "turns": 49,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:300",
+          "mobile:identity:299",
+          "mobile:identity:8"
+        ],
+        [
+          "mobile:identity:7",
+          "mobile:identity:16"
+        ]
+      ]
+    },
+    {
+      "seed": 811209,
+      "steps": 295,
+      "turns": 43,
+      "winner": "冷色胜利",
+      "deployed": [
+        [
+          "mobile:identity:15",
+          "mobile:identity:17"
+        ],
+        [
+          "mobile:identity:6",
+          "mobile:identity:3",
+          "mobile:identity:23"
+        ]
+      ]
+    }
+  ]
+}

@@ -16,6 +16,15 @@ function declarations(g:Game,seat:number){
 // remain outside the window, so both branches consume the card exactly once.
 export function ambushWindow(g:Game,from:number,name:string,normal:Task[],cancel:Task[]=[],playId?:number):Task[]{
   if(g.edition!=='mobile'||g.mode==='kingdoms')return normal
+  // An identified dead agent voids exactly this use, including a defensive card with no playId.
+  // Costs, usage counts, and disposal stay in the normal caller's continuation.
+  const forced=g.turn.frontierCancel
+  if(forced&&forced.from===from&&forced.name===name&&forced.playId===playId){
+    delete g.turn.frontierCancel
+    const pending=playId!=null?currentPlay(g,playId):undefined
+    if(pending)for(const row of pending.targets)targetResult(g,playId,row.key,'prevented',forced.reason,row.seat)
+    return cancel
+  }
   name=normalize(name)
   const queue=order(g,g.active).filter(seat=>seat!==g.active&&seat!==from&&
     g.players[seat].flags.shefu?.[name]!=null&&skill(g,seat,'设伏'))

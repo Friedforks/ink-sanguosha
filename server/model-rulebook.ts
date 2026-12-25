@@ -1,3 +1,4 @@
+import {duelHeroes} from '../game/ranked-pool'
 import { cardMeta, deck, heroesForRuleset, team3v3Heroes, rulesetName, validRuleset, type Card, type Hero } from '../game/catalog'
 import { cardOrigins } from '../game/card-sources'
 import { heroInEdition } from '../game/god-zhaoyun-version'
@@ -23,7 +24,7 @@ const identityRules = '身份场。主公公开先手，初始体力与上限通
 const kingdomRules = '国战。从四名私有候选中选两名不同的同势力武将，起初均暗置，体力上限为主副将阴阳鱼之和向下取整。准备阶段或技能窗口可明置。明置确定势力，加入后该势力已确定人数超过开局总人数一半则成为独立野心家，各野心家分别求胜。首亮可摸二，双将全亮且余半鱼可摸一，珠联璧合可摸二或回一点体力。存活者势力均确定且一致则胜。势力已确定者击杀同势力弃光手牌装备，击杀异势力摸其余存活已确定与被击杀者同势力人数加一张。'
 
 function publicModeRules(mode: TableMode) {
-  if(mode==='duel1v1')return '单挑擂台。打倒对方三名武将。每次换将回满体力并摸四张；先手首回合少摸一张。'
+  if(mode==='duel1v1')return '单挑擂台。打倒对方三名武将。首发和替补登场均回满体力，通常摸四张。牛金改为摸两张加待命将数。先手首回合少摸一张。'
   if(mode==='team2v2')return '欢乐成双。一、四席暖色，二、三席冷色。两名敌将全部阵亡获胜，同队存活者共享手牌。'
   if(mode==='team3v3')return '统率三军。前三席冷色、后三席暖色，二、五席为主帅。主帅从十六名明将轮选，各取八人，再从己方八人中依次布置主帅与两名前锋。名称以国战开头的武将为单将明置，不使用双将规则。击败敌主帅获胜，主帅调度本方行动，双前锋可连动。'
   return mode === 'kingdoms' ? kingdomRules : identityRules
@@ -88,9 +89,9 @@ function publicEdition(settings: Settings): Edition {
   if (cached) return cached
   const kingdoms = mode === 'kingdoms'
   const kingdomHeroes=kingdomHeroesForEdition(settings.edition)
-  const roster = kingdoms ? kingdomHeroes : (mode==='team3v3'?team3v3Heroes:heroesForRuleset)(ruleset,settings.edition).map(h => heroInEdition(h, edition))
+  const roster = kingdoms ? kingdomHeroes : (mode==='duel1v1'?duelHeroes(settings.edition):(mode==='team3v3'?team3v3Heroes:heroesForRuleset)(ruleset,settings.edition)).map(h => heroInEdition(h, edition))
   const heroNames = new Set(roster.map(h => h.name))
-  const physical = kingdoms ? kingdomDeck : mode === 'standard' ? deck : [...deck, ...militaryDeck]
+  const physical = kingdoms ? kingdomDeck : mode === 'standard' ? deck : [...deck, ...militaryDeck].filter(c=>mode!=='duel1v1'||c.name!=='闪电')
   const prints = new Map<string, Card[]>()
   for (const card of physical) {
     if (!prints.has(card.name)) prints.set(card.name, [])

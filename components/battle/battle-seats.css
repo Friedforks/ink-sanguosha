@@ -13,7 +13,7 @@
 .seat-faction[data-faction="吴"] { background: var(--mo-wu,#40755d); }
 .seat-faction[data-faction="群"] { background: var(--mo-qun,#84725b); }
 .seat-faction[data-faction="神"] { background: var(--mo-god,#916d2a); }
-.seat-position .seat-self { top: auto; bottom: 18px; right: 2px; left: auto; }
+.seat-owner .seat-self { position:static; flex:none; padding:0 2px; line-height:1; }
 .seat-mark-trigger, .seat-distance {
   position: absolute; z-index: 2; color: #f3e5bb;
   font: 700 10px/1.2 var(--sans,sans-serif); text-align: center;
@@ -110,6 +110,49 @@
 @container (max-height: 330px) {
   .center-play-stage { gap: 1px; }
   .center-play-stage .center-play-pile { height:30px; }
+}
+@media (orientation: landscape) and (min-width: 680px) and (max-height: 550px) {
+  /* The bottom seat is anchored at 84% of the stage. Leave enough height
+     for half the button plus its focus ring, with both controls beside it. */
+  .seat-position[data-ring-index="0"] {
+    margin-top: min(0px, calc(16cqh - 38px));
+    --side-controls: clamp(76px, 11cqw, 92px);
+  }
+  .seat-position[data-ring-index="0"] > :is(.seat-status-badge, .seat-gear) {
+    position: absolute;
+    left: calc(100% + 18px);
+    width: var(--side-controls);
+  }
+  .seat-position[data-ring-index="0"] > .seat-status-badge { top: 21px; min-height: 20px; }
+  .seat-position[data-ring-index="0"] > .seat-gear { top: 44px; transform: none; }
+  .seat-position[data-ring-index="0"] .seat-gear > :is(button, span) { min-height: 18px; }
+
+  @container (max-width: 800px) and (max-height: 228px) {
+    /* The diagonal pairs share a column. Place their equipment beside the
+       portrait, reserving a gap for the separate detail and zone buttons. */
+    .round-stage[data-seat-count="8"] {
+      & > .inspect-seat:not([data-ring-index="0"], [data-ring-index="2"], [data-ring-index="6"]) {
+        transform: translate(calc(-50% + 37px), calc(-50% - 4cqh));
+      }
+      & > .seat-position[data-ring-index="4"] { margin-top: max(0px, calc(38px - 16cqh)); }
+      & > .seat-position:not([data-ring-index="2"], [data-ring-index="6"]) {
+        --side-controls: clamp(40px, calc(13cqw - 48px), 64px);
+        & > :is(.seat-status-badge, .seat-gear) {
+          position: absolute; left: calc(100% + 17px); top: 2px;
+          width: var(--side-controls); min-height: 20px;
+        }
+        & > .seat-gear { top: 25px; transform: none; grid-template-columns: repeat(2,minmax(0,1fr)); }
+        &:is([data-ring-index="5"], [data-ring-index="7"]) > :is(.seat-status-badge, .seat-gear) {
+          left: auto; right: calc(100% + 17px);
+        }
+      }
+      & .seat-gear > .gear-all { top: auto; bottom: -1px; height: 18px; }
+      & :is([data-ring-index="5"], [data-ring-index="6"], [data-ring-index="7"]) .gear-all { left: 100%; right: auto; }
+      & :is([data-ring-index="2"], [data-ring-index="6"]) .seat-gear { width: 63px; }
+      & .seat-gear .gear-label { display: none; }
+      & .seat-gear .gear-compact { display: inline; }
+    }
+  }
 }
 /* Short eight-seat tables need separation in both axes. Give the diagonals
    their own columns so an adjacent portrait cannot cover an equipment slot. */

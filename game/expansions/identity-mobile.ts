@@ -1,3 +1,4 @@
+import { canSwapEquipment, swapEquipment } from '../shared'
 import {skillSourceId} from '../shared'
 import {handleOaths,oathsOptions} from './mobile-oaths'
 import {curseLoss,handleStratagems,stratagemOptions} from './mobile-stratagems'
@@ -22,7 +23,7 @@ import { handleMobileAssault, mobileAssaultDamage, mobileDodgeSteps } from './mo
 import { breakthroughOptions, handleBreakthrough } from './mobile-breakthrough'
 import { fame2015Options, fame2015Intercept, fame2015StartTurn, handleFame2015 } from './fame-2015'
 export { identityResponse, identityLimitBonus, identityDiscarded, identityEquipLoss } from './identity-fame'
-import { distance, playable } from '../cards'
+import { acquiredGear, distance, playable } from '../cards'
 import { ruleFor } from '../military'
 import { qiceTricks } from '../derived-card-rules'
 import { reveal } from '../reveals'
@@ -56,7 +57,7 @@ function kannanTargets(g:Game,seat:number) {
 }
 function legalEquipmentPairs(g:Game, seat:number, first:number) {
   const p=g.players[seat],a=g.players[first]
-  return order(g,seat).filter(i=>i!==first && (
+  return order(g,seat).filter(i=>canSwapEquipment(g,first,i) && (
     p.hero==='界吴国太'&&(first===seat||i===seat) || Math.abs(a.equip.length-g.players[i].equip.length)<=p.maxHp-p.hp))
 }
 function songTargets(g:Game, seat:number) {
@@ -296,11 +297,11 @@ export function handleIdentityMobile(g:Game,t:Task):boolean {
     case 'mobileSweetSecond':
       chooseSeats(g,seat,'甘露',legalEquipmentPairs(g,seat,to),{k:'mobileSwap',seat,first:to});break
     case 'mobileSwap': {
-      const a=g.players[t.first], b=g.players[to]
-      const fromA=[...a.equip],fromB=[...b.equip]
+      if(!legalEquipmentPairs(g,seat,t.first).includes(to))break
+      const result=swapEquipment(g,t.first,to)
+      if(!result)break
+      const {fromA,fromB}=result
       spend(g,'甘露')
-      for(const id of [...fromA,...fromB])remove(g,id)
-      a.equip.push(...fromB);b.equip.push(...fromA)
       emit(g,{type:'skill',from:seat,to:t.first,targets:[t.first,to],swapCounts:[fromA.length,fromB.length],label:'甘露'})
       if(fromA.length)reveal(g,'show','甘露 · 转入装备区',fromA,{seat:to})
       if(fromB.length)reveal(g,'show','甘露 · 转入装备区',fromB,{seat:t.first})
@@ -359,12 +360,14 @@ export function handleIdentityMobile(g:Game,t:Task):boolean {
     case 'mobileKangkaiGift':
       if(seat!==to)chooseCards(g,seat,'慷忾',owned(g,seat),{k:'mobileGift',seat,to},false)
       break
-    case 'mobileGift':
+    case 'mobileGift':{
       moveToHand(g,to,t.card)
+      if(!g.players[to].hand.includes(t.card))break
       reveal(g,'show','慷忾',[t.card],{seat:to})
-      if(cardClass(g,t.card)==='装备'&&playable(g,to,g.cards[t.card].name,[t.card]))
-        ask(g,to,'慷忾 · 立即使用收到的装备？',[opt('equip','使用 '+label(g,t.card),{k:'cardCommit',name:g.cards[t.card].name,from:to,costs:[t.card],chosen:[]}),opt('pass','留在手中')],{skill:'慷忾',revealed:[t.card]})
+      const use=acquiredGear(g,to,t.card)
+      if(use)ask(g,to,'慷忾 · 立即使用收到的装备？',[opt('equip','使用 '+label(g,t.card),use),opt('pass','留在手中')],{skill:'慷忾',revealed:[t.card]})
       break
+    }
     case 'mobileQice':
       ask(g,seat,'奇策 · 选择普通锦囊',[...qiceChoices(g,seat).map(name=>opt('trick:'+name,name,{k:'cardSelect',from:seat,name,costs:[...p.hand],chosen:[],conversion:'奇策'})),opt('pass','取消')],{skill:'奇策',selectedCards:[...p.hand]})
       break

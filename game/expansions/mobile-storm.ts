@@ -166,7 +166,7 @@ export function handleStorm(g:Game,t:Task):boolean{
     case 'mobileWave':{
       const ids=[...p[zone]]
       emit(g,{type:'skill',from:seat,label:'天涛 · '+areas[zone],targets:chosen})
-      push(g,...chosen.map(to=>({k:'mobileWavePick',seat,to,zone})),{k:'mobileWaveLoss',seat,chosen,losers:ids.some(id=>slash(g,id))?[]:[seat]})
+      push(g,...chosen.map(to=>({k:'mobileWavePick',seat,to,zone})),{k:'mobileWaveLoss',seat,chosen,losers:[]})
       for(const id of ids)discard(g,id)
       break
     }
@@ -180,7 +180,7 @@ export function handleStorm(g:Game,t:Task):boolean{
       break
     }
     case 'mobileWaveLoss':
-      push(g,...t.losers.filter((i:number)=>g.players[i].alive).map((to:number)=>({k:'loseHp',to,n:1,name:'天涛'})))
+      push(g,...t.losers.filter((i:number)=>i!==seat&&g.players[i].alive).map((to:number)=>({k:'loseHp',to,n:1,name:'天涛'})))
       break
     case 'mobileShenpei':
       if(p.alive&&p.hp<=0&&!f.shenpeiSpent){

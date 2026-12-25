@@ -1,3 +1,4 @@
+import { frontier } from './frontier'
 import { cardMeta } from '../catalog'
 import { ask, discard, draw, effectiveSuit, emit, label, moveToHand, opt, order, push, red, skill } from '../shared'
 import type { Game, Option, Task } from '../types'
@@ -12,7 +13,11 @@ function category(name:string){
   return type==='基本'?'基本':type==='锦囊'||type==='延时'?'锦囊':'装备'
 }
 export function jileiLocked(g:Game,seat:number,id:number){
-  return !!g.turn.jilei?.[seat]?.includes(category(g.cards[id].name))&&g.players[seat].hand.includes(id)
+  // Unprinted siege engines are never legal voluntary costs. An opponent may
+  // still try to move one, in which case the shared movement guard wears it.
+  if(g.cards[id]?.suit==='无花色')return true
+  return g.players[seat].hand.includes(id)&&(!!g.turn.jilei?.[seat]?.includes(category(g.cards[id].name))||
+    frontier(g,'handLocked').some(rule=>rule.handLocked?.(g,seat,id)))
 }
 function markType(g:Game,seat:number,name:string){
   if(seat!==g.active||!skill(g,seat,'定品'))return
